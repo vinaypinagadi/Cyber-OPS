@@ -1,0 +1,303 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" width="100%" height="100%">
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811" />
+      <stop offset="50%" stop-color="#0a101f" />
+      <stop offset="100%" stop-color="#03060d" />
+    </linearGradient>
+
+    <linearGradient id="cyberBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#3b82f6" />
+    </linearGradient>
+
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <linearGradient id="radarSweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Glowing Filters -->
+    <filter id="neonGlowCyan" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="neonGlowEmerald" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Grid Pattern -->
+    <pattern id="cyberGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#0e1a32" stroke-width="0.8" opacity="0.6" />
+      <circle cx="0" cy="0" r="1" fill="#06b6d4" opacity="0.3" />
+    </pattern>
+  </defs>
+
+  <style>
+    @keyframes scanline {
+      0% { transform: translateY(-10px); opacity: 0.1; }
+      50% { opacity: 0.35; }
+      100% { transform: translateY(380px); opacity: 0.1; }
+    }
+    @keyframes radarSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulseRing {
+      0% { r: 25px; opacity: 0.8; }
+      70% { r: 52px; opacity: 0; }
+      100% { r: 52px; opacity: 0; }
+    }
+    @keyframes packetFlowA {
+      0% { cx: 480px; cy: 260px; opacity: 0; }
+      10% { opacity: 1; }
+      48% { cx: 620px; cy: 260px; opacity: 1; }
+      52% { cx: 620px; cy: 260px; opacity: 0.2; }
+      55% { cx: 640px; cy: 260px; opacity: 1; }
+      90% { opacity: 1; }
+      100% { cx: 780px; cy: 260px; opacity: 0; }
+    }
+    @keyframes packetFlowB {
+      0% { cx: 780px; cy: 268px; opacity: 0; }
+      10% { opacity: 1; }
+      48% { cx: 640px; cy: 268px; opacity: 1; }
+      52% { cx: 620px; cy: 268px; opacity: 0.2; }
+      55% { cx: 600px; cy: 268px; opacity: 1; }
+      90% { opacity: 1; }
+      100% { cx: 480px; cy: 268px; opacity: 0; }
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+    @keyframes cyberBorderDash {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 400; }
+    }
+    @keyframes typingText1 {
+      0%, 10% { opacity: 0; }
+      15%, 100% { opacity: 1; }
+    }
+    @keyframes typingText2 {
+      0%, 30% { opacity: 0; }
+      35%, 100% { opacity: 1; }
+    }
+    @keyframes typingText3 {
+      0%, 55% { opacity: 0; }
+      60%, 100% { opacity: 1; }
+    }
+    @keyframes typingText4 {
+      0%, 75% { opacity: 0; }
+      80%, 100% { opacity: 1; }
+    }
+    .mono { font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .scan-beam {
+      animation: scanline 4s linear infinite;
+    }
+    .radar-arm {
+      transform-origin: 120px 185px;
+      animation: radarSpin 5s linear infinite;
+    }
+    .radar-pulse {
+      animation: pulseRing 2.4s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+    }
+    .pkt-forward {
+      animation: packetFlowA 3s ease-in-out infinite;
+    }
+    .pkt-return {
+      animation: packetFlowB 3.2s ease-in-out infinite 1.5s;
+    }
+    .status-blink {
+      animation: blink 1.2s infinite;
+    }
+    .term-line-1 { animation: typingText1 8s infinite; }
+    .term-line-2 { animation: typingText2 8s infinite; }
+    .term-line-3 { animation: typingText3 8s infinite; }
+    .term-line-4 { animation: typingText4 8s infinite; }
+  </style>
+
+  <!-- Background Canvas -->
+  <rect width="900" height="380" rx="16" fill="url(#bgGrad)" />
+  <rect width="900" height="380" rx="16" fill="url(#cyberGrid)" />
+
+  <!-- Animated Scanline Sweep -->
+  <line x1="0" y1="0" x2="900" y2="0" stroke="#06b6d4" stroke-width="1.5" opacity="0.25" class="scan-beam" filter="url(#neonGlowCyan)" />
+
+  <!-- Outer HUD Frame -->
+  <rect x="8" y="8" width="884" height="364" rx="12" fill="none" stroke="#1e293b" stroke-width="1.2" />
+  <rect x="8" y="8" width="884" height="364" rx="12" fill="none" stroke="url(#cyberBorder)" stroke-width="1.5" stroke-dasharray="16 320" style="animation: cyberBorderDash 12s linear infinite;" />
+
+  <!-- HUD Top Header Bar -->
+  <path d="M 8 44 L 892 44" stroke="#1e293b" stroke-width="1" />
+  <!-- Window Controls -->
+  <circle cx="28" cy="26" r="4.5" fill="#ef4444" opacity="0.85" />
+  <circle cx="44" cy="26" r="4.5" fill="#f59e0b" opacity="0.85" />
+  <circle cx="60" cy="26" r="4.5" fill="#10b981" opacity="0.85" />
+
+  <text x="82" y="30" fill="#94a3b8" font-size="11" font-weight="600" class="mono">CYBEROPS // DEFENSE-FIRST INTERACTIVE ENVIRONMENT</text>
+
+  <!-- Live Status Tag -->
+  <g transform="translate(740, 18)">
+    <rect width="134" height="18" rx="9" fill="#064e3b" stroke="#059669" stroke-width="0.8" />
+    <circle cx="12" cy="9" r="3.5" fill="#10b981" class="status-blink" />
+    <text x="22" y="13" fill="#34d399" font-size="9.5" font-weight="700" class="mono">SYSTEM ACTIVE</text>
+  </g>
+
+  <!-- LEFT SECTION: Isometric Radar & Shield System -->
+  <g id="radarGroup">
+    <!-- Radar Base Circles -->
+    <circle cx="120" cy="185" r="75" fill="#081428" stroke="#1e3a5f" stroke-width="1" opacity="0.6" />
+    <circle cx="120" cy="185" r="55" fill="none" stroke="#1e293b" stroke-width="1" />
+    <circle cx="120" cy="185" r="35" fill="none" stroke="#0e7490" stroke-width="0.8" opacity="0.5" />
+    <circle cx="120" cy="185" r="25" fill="none" stroke="#06b6d4" stroke-width="1.2" class="radar-pulse" />
+
+    <!-- Crosshairs -->
+    <line x1="45" y1="185" x2="195" y2="185" stroke="#1e3a5f" stroke-width="0.8" stroke-dasharray="3 3" />
+    <line x1="120" y1="110" x2="120" y2="260" stroke="#1e3a5f" stroke-width="0.8" stroke-dasharray="3 3" />
+
+    <!-- Rotating Radar Sweep -->
+    <g class="radar-arm">
+      <path d="M 120 185 L 120 110 A 75 75 0 0 1 173 132 Z" fill="url(#radarSweepGrad)" opacity="0.3" />
+      <line x1="120" y1="185" x2="120" y2="110" stroke="#06b6d4" stroke-width="1.5" filter="url(#neonGlowCyan)" />
+    </g>
+
+    <!-- Shield Icon Centerpiece -->
+    <g transform="translate(102, 166)">
+      <path d="M 18 2 L 32 8 L 32 24 C 32 31 18 36 18 36 C 18 36 4 31 4 24 L 4 8 Z" fill="#0f172a" stroke="#06b6d4" stroke-width="2" filter="url(#neonGlowCyan)" />
+      <path d="M 18 6 L 28 11 L 28 22 C 28 27 18 31 18 31 C 18 31 8 27 8 22 L 8 11 Z" fill="url(#shieldGrad)" opacity="0.75" />
+      <path d="M 13 18 L 17 22 L 24 14" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <!-- Radar Target Blips -->
+    <circle cx="152" cy="150" r="3" fill="#10b981" class="status-blink" />
+    <circle cx="85" cy="210" r="2.5" fill="#f59e0b" opacity="0.8" />
+    <circle cx="160" cy="225" r="2.5" fill="#06b6d4" />
+    <text x="120" y="280" text-anchor="middle" fill="#64748b" font-size="9" font-weight="600" class="mono">NODE INTEGRITY: 100%</text>
+  </g>
+
+  <!-- CENTER-RIGHT: Brand Title, Slogan, and Terminal View -->
+  <g transform="translate(230, 68)">
+    <!-- Main Logo Headline -->
+    <text x="0" y="32" fill="#ffffff" font-size="34" font-weight="900" letter-spacing="1.5" class="sans">
+      CYBER<tspan fill="#06b6d4">OPS</tspan>
+    </text>
+
+    <!-- Subtitle badge -->
+    <rect x="180" y="8" width="180" height="22" rx="4" fill="#0e7490" fill-opacity="0.2" stroke="#06b6d4" stroke-width="0.8" />
+    <text x="190" y="23" fill="#38bdf8" font-size="9.5" font-weight="700" class="mono">100% LOCAL-FIRST LAB</text>
+
+    <text x="0" y="56" fill="#94a3b8" font-size="13" font-weight="400" class="sans">
+      Defensive-first, offline-capable cybersecurity learning platform inside the Orbit Bank lab.
+    </text>
+
+    <!-- High-Tech Simulated Terminal Screen -->
+    <g transform="translate(0, 72)">
+      <!-- Terminal Box -->
+      <rect width="630" height="114" rx="8" fill="#070d19" stroke="#1e293b" stroke-width="1" />
+      <path d="M 0 24 L 630 24" stroke="#1e293b" stroke-width="0.8" />
+
+      <!-- Terminal Top Icons -->
+      <text x="12" y="16" fill="#475569" font-size="9.5" font-weight="600" class="mono">root@cyberops-defense-core:~#</text>
+      <text x="560" y="16" fill="#10b981" font-size="8.5" font-weight="700" class="mono">LAN: 10.10.0.0/16</text>
+
+      <!-- Terminal Lines (Animated Staggered Display) -->
+      <g transform="translate(14, 42)">
+        <text x="0" y="0" fill="#38bdf8" font-size="11" font-weight="500" class="mono term-line-1">
+          <tspan fill="#10b981">[INIT]</tspan> 14 Core Modules &amp; 106 Isometric Scenarios Loaded (Zero-Login / IndexedDB)
+        </text>
+        <text x="0" y="18" fill="#e2e8f0" font-size="11" font-weight="500" class="mono term-line-2">
+          <tspan fill="#f59e0b">[TELEMETRY]</tspan> Live Packet Animation • Split Attacker/Defender • Browser Voice Narration
+        </text>
+        <text x="0" y="36" fill="#e2e8f0" font-size="11" font-weight="500" class="mono term-line-3">
+          <tspan fill="#06b6d4">[MITRE]</tspan> ATT&amp;CK &amp; D3FEND Matrix Mappings • 31 Printable Interactive Cheat Sheets
+        </text>
+        <text x="0" y="54" fill="#a7f3d0" font-size="11" font-weight="600" class="mono term-line-4">
+          <tspan fill="#34d399">&gt; STATUS:</tspan> READY. Host on classroom Wi-Fi via <tspan fill="#facc15">npm run classroom</tspan>
+        </text>
+      </g>
+    </g>
+
+    <!-- BOTTOM ROW: Architecture Nodes & Moving Packet Simulation -->
+    <g transform="translate(0, 202)">
+      <!-- Node 1: Workstation -->
+      <g transform="translate(10, 0)">
+        <rect width="110" height="42" rx="6" fill="#0f172a" stroke="#0284c7" stroke-width="1" />
+        <text x="12" y="18" fill="#38bdf8" font-size="10" font-weight="700" class="mono">CLIENT NODE</text>
+        <text x="12" y="32" fill="#64748b" font-size="8.5" class="mono">10.10.10.5</text>
+      </g>
+
+      <!-- Connection Wire 1 -->
+      <line x1="120" y1="21" x2="230" y2="21" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4" />
+
+      <!-- Node 2: Firewall / Gateway -->
+      <g transform="translate(230, 0)">
+        <rect width="130" height="42" rx="6" fill="#111827" stroke="#10b981" stroke-width="1.2" />
+        <text x="12" y="18" fill="#34d399" font-size="10" font-weight="700" class="mono">FIREWALL / WAF</text>
+        <text x="12" y="32" fill="#64748b" font-size="8.5" class="mono">INSPECTING &amp; IDS</text>
+      </g>
+
+      <!-- Connection Wire 2 -->
+      <line x1="360" y1="21" x2="470" y2="21" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4" />
+
+      <!-- Node 3: Bank Server -->
+      <g transform="translate(470, 0)">
+        <rect width="150" height="42" rx="6" fill="#0f172a" stroke="#06b6d4" stroke-width="1" />
+        <text x="12" y="18" fill="#38bdf8" font-size="10" font-weight="700" class="mono">ORBIT APP SERVER</text>
+        <text x="12" y="32" fill="#64748b" font-size="8.5" class="mono">web01.orbitbank.lab</text>
+      </g>
+
+      <!-- Dynamic Moving Packets -->
+      <circle cx="140" cy="21" r="4.5" fill="#06b6d4" class="pkt-forward" filter="url(#neonGlowCyan)" />
+      <circle cx="450" cy="21" r="4" fill="#10b981" class="pkt-return" filter="url(#neonGlowEmerald)" />
+    </g>
+  </g>
+
+  <!-- Bottom Badges / Metrics -->
+  <g transform="translate(30, 328)">
+    <!-- Badge 1 -->
+    <g transform="translate(0, 0)">
+      <rect width="124" height="24" rx="12" fill="#0f172a" stroke="#334155" stroke-width="0.8" />
+      <circle cx="12" cy="12" r="3" fill="#06b6d4" />
+      <text x="22" y="15.5" fill="#cbd5e1" font-size="9" font-weight="600" class="mono">14 MODULES</text>
+    </g>
+    <!-- Badge 2 -->
+    <g transform="translate(136, 0)">
+      <rect width="134" height="24" rx="12" fill="#0f172a" stroke="#334155" stroke-width="0.8" />
+      <circle cx="12" cy="12" r="3" fill="#10b981" />
+      <text x="22" y="15.5" fill="#cbd5e1" font-size="9" font-weight="600" class="mono">106 LESSONS</text>
+    </g>
+    <!-- Badge 3 -->
+    <g transform="translate(282, 0)">
+      <rect width="150" height="24" rx="12" fill="#0f172a" stroke="#334155" stroke-width="0.8" />
+      <circle cx="12" cy="12" r="3" fill="#a855f7" />
+      <text x="22" y="15.5" fill="#cbd5e1" font-size="9" font-weight="600" class="mono">31 CHEAT SHEETS</text>
+    </g>
+    <!-- Badge 4 -->
+    <g transform="translate(444, 0)">
+      <rect width="170" height="24" rx="12" fill="#0f172a" stroke="#334155" stroke-width="0.8" />
+      <circle cx="12" cy="12" r="3" fill="#f59e0b" />
+      <text x="22" y="15.5" fill="#cbd5e1" font-size="9" font-weight="600" class="mono">INDEXEDDB STORAGE</text>
+    </g>
+    <!-- Badge 5 -->
+    <g transform="translate(626, 0)">
+      <rect width="214" height="24" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="0.8" />
+      <circle cx="12" cy="12" r="3" fill="#34d399" class="status-blink" />
+      <text x="22" y="15.5" fill="#a7f3d0" font-size="9" font-weight="700" class="mono">OFFLINE &amp; ZERO LOGIN</text>
+    </g>
+  </g>
+</svg>

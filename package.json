@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "readme:build": "tsx scripts/generate-readme-data.ts && tsx scripts/build-readme-html.ts"
   },
   "dependencies": {
     "argon2": "^0.45.2",

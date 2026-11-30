@@ -72,6 +72,18 @@ export function SiteHeader() {
             Legal
           </Link>
 
+          <Link
+            href="/readme"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2 py-1.5 text-xs font-semibold text-cyan-400 transition-all hover:bg-cyan-500/20 sm:px-2.5 sm:text-sm"
+            title="Interactive Auto-Playing Animated Tour & README"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
+            <span>Tour</span>
+          </Link>
+
           <GlobalSearchTrigger />
 
           <Link

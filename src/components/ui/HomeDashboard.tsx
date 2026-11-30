@@ -9,6 +9,7 @@ import {
   Layers,
   PlayCircle,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import { useIsClient } from '@/components/safety/AuthorisedNotice';
 import { LessonCatalog, type LessonCardSummary } from '@/components/ui/LessonCatalog';
@@ -75,6 +76,13 @@ export function HomeDashboard({ modules, lessons, cheatSheets }: HomeDashboardPr
             >
               <FileCode2 className="h-4 w-4" aria-hidden="true" />
               <span>Cheat Sheets ({cheatSheets.length})</span>
+            </Link>
+            <Link
+              href="/readme"
+              className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2.5 text-sm font-semibold text-cyan-400 transition-all hover:bg-cyan-500/20 hover:border-cyan-400"
+            >
+              <Sparkles className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+              <span>Animated Tour / README</span>
             </Link>
             <Link
               href="/legal"
