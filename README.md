@@ -18,19 +18,18 @@
 ---
 
 ### ⚡ [Launch Interactive Auto-Playing Animated README](README.html) ⚡
-> **Double-click `README.html` in your file manager or visit `http://localhost:3000/readme`!**<br/>
+> **Double-click `README.html` in your file manager to open it in any browser!**<br/>
 > Automatically steps topic-by-topic through all 14 modules with simulated terminal output, packet animations, sound effects, and Next/Previous navigation buttons.
 
 ---
 
 </div>
 
-## 📺 Animated Tour & Interactive README
+## 📺 Interactive Animated README (`README.html`)
 
-This repository features a **self-contained, auto-playing animated presentation** that guides you through every single module and topic in the entire curriculum:
+This repository features a **self-contained, auto-playing animated presentation file** (`README.html`) that guides you through every single module and topic in the entire curriculum:
 
-* 🖥️ **Standalone HTML (`README.html`)**: Double-click `README.html` from any folder. Works 100% offline without running any server or installing any package!
-* 🌐 **In-App Tour Route (`/readme`)**: Run `npm run dev` and navigate to `http://localhost:3000/readme` or click **"Tour"** in the top navigation bar.
+* 🖥️ **Standalone HTML (`README.html`)**: Double-click `README.html` from the project root. Works 100% offline without running any server or installing any package!
 
 ### 🎮 Autoplay & Interactive Controls
 
@@ -96,7 +95,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to explore the interactive courses, or visit [http://localhost:3000/readme](http://localhost:3000/readme) for the auto-playing animated tour!
+Open [http://localhost:3000](http://localhost:3000) with your browser to explore the interactive courses!
 
 ### 3. Open the Standalone Animated README
 
@@ -150,7 +149,7 @@ CyberOPS Architecture
 │   ├── cheatsheets/      # 31 printable terminal cheat sheets
 │   └── glossary.json     # 478 cybersecurity terms & definitions
 ├── src/
-│   ├── app/              # Next.js App Router (/modules, /cheatsheets, /readme, /progress)
+│   ├── app/              # Next.js App Router (/modules, /cheatsheets, /glossary, /progress)
 │   ├── components/       # Isometric SVG engine, PlayerControls, CaptionBar, QuizSection
 │   └── lib/              # IndexedDB client, Web Speech API synthesizer, MiniSearch
 ├── public/
