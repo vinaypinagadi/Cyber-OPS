@@ -1,0 +1,1144 @@
+{
+  "id": "identity-mfa",
+  "route": "network-identity/mfa",
+  "module": "network-identity",
+  "submodule": "",
+  "title": "Identity: Multi-Factor Authentication (MFA)",
+  "description": "Learn how Multi-Factor Authentication combines knowledge, possession, and inherence factors inside Orbit Bank's lab, why MFA fatigue and SIM swapping bypass weak second factors, and how FIDO2/WebAuthn prevents phishing.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's corporate identity lab, 10.20.10.0/24 (auth.orbitbank.lab)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1621",
+      "techniqueName": "Multi-Factor Authentication Request Generation",
+      "url": "https://attack.mitre.org/techniques/T1621/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1111",
+      "techniqueName": "Multi-Factor Authentication Interception",
+      "url": "https://attack.mitre.org/techniques/T1111/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Protecting Orbit Bank's Staff Logins",
+      "metrics": [
+        {
+          "label": "FACTORS REQUIRED",
+          "value": "1"
+        },
+        {
+          "label": "LOGIN RISK",
+          "value": "HIGH",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-workplace",
+          "label": "Orbit Bank Identity Lab · 10.20.10.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "user",
+          "label": "Bank Analyst",
+          "sub": "10.20.10.42",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "gateway",
+          "kind": "firewall",
+          "label": "Auth Gateway",
+          "sub": "10.20.10.5",
+          "x": 395,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Treasury Portal",
+          "sub": "portal.orbitbank.lab",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "staff",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "staff",
+          "to": "portal",
+          "pill": "password only",
+          "tone": "beige",
+          "duration": 2.2
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Target: portal.orbitbank.lab (10.20.10.20)\nGoal: Upgrade single-password logins to phishing-resistant MFA",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:10:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Single-factor password login allowed for analyst@orbitbank.lab from 10.20.10.42"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's identity lab. Today our staff sign into the Treasury Portal using only a password. If that password is ever reused or phished, anyone holding it walks straight in. Multi-Factor Authentication adds independent proof so a stolen password alone is no longer enough."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Three Authentication Factors",
+      "metrics": [
+        {
+          "label": "FACTORS REQUIRED",
+          "value": "2+",
+          "accent": "success"
+        },
+        {
+          "label": "PASSWORD ALONE",
+          "value": "INSUFFICIENT"
+        },
+        {
+          "label": "ASSURANCE",
+          "value": "AAL2+"
+        }
+      ],
+      "zones": [
+        {
+          "id": "factors-zone",
+          "label": "NIST SP 800-63B Independent Factors",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "knowledge",
+          "kind": "laptop",
+          "label": "Something You Know",
+          "sub": "Password or PIN",
+          "x": 155,
+          "y": 215,
+          "tone": "beige"
+        },
+        {
+          "id": "possession",
+          "kind": "access-point",
+          "label": "Something You Have",
+          "sub": "Hardware key / TOTP",
+          "x": 155,
+          "y": 330,
+          "tone": "teal"
+        },
+        {
+          "id": "inherence",
+          "kind": "user",
+          "label": "Something You Are",
+          "sub": "Fingerprint / Face ID",
+          "x": 405,
+          "y": 270,
+          "tone": "green"
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Orbit IdP",
+          "sub": "auth.orbitbank.lab",
+          "x": 645,
+          "y": 270,
+          "tone": "blue"
+        }
+      ],
+      "edges": [
+        {
+          "from": "knowledge",
+          "to": "idp"
+        },
+        {
+          "from": "possession",
+          "to": "idp"
+        },
+        {
+          "from": "inherence",
+          "to": "idp",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "knowledge",
+          "tone": "beige",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "highlight",
+          "target": "possession",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.4,
+          "action": "highlight",
+          "target": "inherence",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "possession",
+          "to": "idp",
+          "pill": "2 distinct factors",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE RULE",
+          "text": "True MFA = 2+ DIFFERENT factor types\n(2 passwords != MFA; password + FIDO2 key = MFA)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:11:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "Policy evaluation: Knowledge + Possession verified for analyst@orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Authentication factors fall into three classic buckets: something you know like a password, something you have like a physical security key or phone, and something you are like a fingerprint. Asking two security questions is still just one factor. Real MFA combines at least two distinct categories."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "FIDO2/WebAuthn Origin-Bound Cryptography",
+      "metrics": [
+        {
+          "label": "PRIVATE KEY",
+          "value": "ON DEVICE",
+          "accent": "success"
+        },
+        {
+          "label": "ORIGIN CHECK",
+          "value": "EXACT URL"
+        },
+        {
+          "label": "PHISHING RISK",
+          "value": "BLOCKED",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "client-zone",
+          "label": "User Device · 10.20.10.42",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "idp-zone",
+          "label": "Orbit Identity · 10.20.10.10",
+          "x": 410,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "key",
+          "kind": "access-point",
+          "label": "FIDO2 Key",
+          "sub": "Holds private key",
+          "x": 140,
+          "y": 270,
+          "tone": "teal"
+        },
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Workstation Browser",
+          "sub": "Binds origin URL",
+          "x": 310,
+          "y": 270
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Orbit IdP",
+          "sub": "auth.orbitbank.lab",
+          "x": 495,
+          "y": 270,
+          "tone": "blue"
+        },
+        {
+          "id": "pubdb",
+          "kind": "database",
+          "label": "Public Key Store",
+          "sub": "10.20.10.12",
+          "x": 655,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "from": "key",
+          "to": "browser"
+        },
+        {
+          "from": "browser",
+          "to": "idp"
+        },
+        {
+          "from": "idp",
+          "to": "pubdb",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "idp",
+          "to": "browser",
+          "pill": "random challenge",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "key",
+          "to": "browser",
+          "pill": "sign(challenge + origin)",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 4.2,
+          "action": "flow",
+          "from": "browser",
+          "to": "idp",
+          "pill": "signed assertion",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "WEBAUTHN FLOW",
+          "text": "origin = https://auth.orbitbank.lab\nsig = Sign(privateKey, challenge + origin)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:12:15",
+          "source": "auth",
+          "severity": "info",
+          "message": "WebAuthn challenge issued for rpId=auth.orbitbank.lab"
+        },
+        {
+          "at": 4.5,
+          "timestamp": "09:12:17",
+          "source": "auth",
+          "severity": "info",
+          "message": "ECDSA signature verified against stored public key; userPresence=true"
+        }
+      ],
+      "narration": {
+        "en": "Not all MFA methods are equal. With FIDO2 and WebAuthn, your security key stores a private key that never leaves the chip. When Orbit Bank sends a random challenge, your browser binds the exact website origin into the signature. A fake lookalike domain has a different origin, so the key simply refuses to sign."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Why Weak MFA Fails: Fatigue & SIM Swap",
+      "metrics": [
+        {
+          "label": "PUSH PROMPTS",
+          "value": "0"
+        },
+        {
+          "label": "CHANNEL RISK",
+          "value": "HIGH",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "weak-mfa-zone",
+          "label": "Target Identity Flow · 10.20.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Threat Actor",
+          "sub": "holds leaked password",
+          "x": 135,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Orbit IdP",
+          "sub": "auth.orbitbank.lab",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "phone",
+          "kind": "access-point",
+          "label": "Staff Phone",
+          "sub": "SMS / Push App",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.20.50.10",
+          "x": 540,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "idp"
+        },
+        {
+          "from": "idp",
+          "to": "phone"
+        },
+        {
+          "from": "idp",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "idp",
+          "pill": "repeated logins",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "idp",
+          "to": "phone",
+          "pill": "push spam x18",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 0,
+          "value": "18",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "WEAK CHANNEL RISKS",
+          "text": "Push Fatigue: 18 prompts at 02:00 until user taps Approve\nSIM Swap: Carrier ports number to hijack SMS OTP",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "idp",
+          "to": "siem",
+          "pill": "MFA burst alert",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "USER=analyst@orbitbank.lab\nEVENT=mfa.push.denied_burst COUNT=18 WINDOW=90s",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "02:14:03",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Repeated MFA push challenges triggered for analyst@orbitbank.lab from 172.16.99.40"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "02:15:18",
+          "source": "siem",
+          "severity": "alert",
+          "message": "18 denied or timed-out MFA prompts in 90s; possible MFA fatigue attempt",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Older MFA channels have human and telecom weak spots. With a stolen password, an attacker can flood a phone with push prompts until a tired user taps Approve, or convince a mobile carrier to port the victim's phone number in a SIM swap to steal SMS codes. Switch to Defender View to watch the SIEM spot that push burst."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting MFA Abuse in Auth Telemetry",
+      "metrics": [
+        {
+          "label": "DENIED PUSHES",
+          "value": "18",
+          "accent": "alert"
+        },
+        {
+          "label": "IMPOSSIBLE TRAVEL",
+          "value": "YES",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Monitoring · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Orbit IdP",
+          "sub": "auth.orbitbank.lab",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates auth events",
+          "x": 415,
+          "y": 225
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "revokes sessions",
+          "x": 655,
+          "y": 225
+        },
+        {
+          "id": "auditdb",
+          "kind": "database",
+          "label": "Auth Audit Store",
+          "sub": "10.20.50.15",
+          "x": 540,
+          "y": 340
+        }
+      ],
+      "edges": [
+        {
+          "from": "idp",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "auditdb",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "idp",
+          "to": "siem",
+          "pill": "mfa.denied x18",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "page SOC",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "1. >5 MFA failures or denials in 2 minutes\n2. New device/IP paired with late-night push\n3. Unexpected phone number or factor reset",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "02:15:20",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Login attempt from unrecognised subnet 172.16.99.40 outside business hours"
+        },
+        {
+          "at": 1.5,
+          "timestamp": "02:15:22",
+          "source": "siem",
+          "severity": "critical",
+          "message": "High-confidence MFA Fatigue alert: 18 denied prompts followed by factor lock"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "02:15:25",
+          "source": "system",
+          "severity": "info",
+          "message": "Automated playbook suspended password and notified account owner"
+        }
+      ],
+      "narration": {
+        "en": "Good identity logging turns quiet mistakes into clear warnings. Defenders alert on bursts of denied MFA prompts, unexpected factor changes, and logins from unfamiliar devices. When those signals fire together, the SOC locks the account and forces a password reset before an attacker succeeds."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Moving Orbit Bank to Phishing-Resistant MFA",
+      "metrics": [
+        {
+          "label": "PHISH RESISTANCE",
+          "value": "100%",
+          "accent": "success"
+        },
+        {
+          "label": "SMS / PUSH",
+          "value": "RETIRED"
+        },
+        {
+          "label": "AAL TIER",
+          "value": "AAL3",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-idp",
+          "label": "Hardened Identity Policy · AAL3",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Phishing Proxy",
+          "sub": "orbitbank-login.lab",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "webauthn",
+          "kind": "firewall",
+          "label": "FIDO2 Policy",
+          "sub": "origin-bound check",
+          "x": 385,
+          "y": 240,
+          "progress": {
+            "label": "policy adoption",
+            "value": 45
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Treasury Portal",
+          "sub": "auth.orbitbank.lab",
+          "x": 650,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "webauthn"
+        },
+        {
+          "from": "webauthn",
+          "to": "portal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "webauthn",
+          "pill": "fake origin probe",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "block",
+          "target": "webauthn"
+        },
+        {
+          "at": 2.2,
+          "action": "progress",
+          "target": "webauthn",
+          "value": 100,
+          "label": "policy adoption"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "HARDENING CHECKLIST",
+          "tone": "defence",
+          "text": "1. Require FIDO2 / WebAuthn security keys\n2. Disable SMS & unnumbered push approvals\n3. Rate-limit failed logins + alert on factor adds",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:20:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "Origin mismatch rejected: authenticator refused signature for orbitbank-login.lab"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:20:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Conditional access policy enforced: phishing-resistant FIDO2 required for Treasury Portal"
+        }
+      ],
+      "narration": {
+        "en": "The cleanest defence aligns with NIST SP 800-63B: replace SMS and one-tap push notifications with phishing-resistant FIDO2 hardware keys or passkeys. Where legacy push apps still exist during migration, enforce number matching and tight rate limits so push bombing cannot wear users down."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping MFA Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1621",
+          "techniqueName": "Multi-Factor Authentication Request Generation",
+          "url": "https://attack.mitre.org/techniques/T1621/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1111",
+          "techniqueName": "Multi-Factor Authentication Interception",
+          "url": "https://attack.mitre.org/techniques/T1111/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "abuse",
+          "kind": "attacker",
+          "label": "MFA Abuse",
+          "sub": "T1621 & T1111",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detections",
+          "sub": "IdP + SIEM rules",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "control",
+          "kind": "firewall",
+          "label": "FIDO2 Mitigation",
+          "sub": "M1032 MFA Control",
+          "x": 650,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "abuse",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "control",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "abuse",
+          "to": "siem",
+          "pill": "T1621 / T1111",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "control",
+          "pill": "FIDO2 enforced",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1621: MFA Request Generation (Push Fatigue)\nT1111: MFA Interception (SMS / SIM Swap)\nDefence: Phishing-resistant FIDO2/WebAuthn",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:22:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Detection coverage verified for MITRE ATT&CK T1621 and T1111"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, push bombing is tracked as T1621 Multi-Factor Authentication Request Generation, while intercepting SMS or one-time codes maps to T1111 Multi-Factor Authentication Interception. Mapping both techniques ensures Orbit Bank monitors the signals and retires weak channels."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Strong Factors Defeat Credential Theft",
+      "metrics": [
+        {
+          "label": "FACTORS",
+          "value": "2+ DISTINCT"
+        },
+        {
+          "label": "BEST TIER",
+          "value": "FIDO2",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "factors",
+          "kind": "user",
+          "label": "Distinct Factors",
+          "sub": "Know + Have + Are",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fido",
+          "kind": "access-point",
+          "label": "FIDO2 / WebAuthn",
+          "sub": "Origin-bound keys",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "MFA Telemetry",
+          "sub": "Burst & reset alerts",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "factors",
+          "to": "fido"
+        },
+        {
+          "from": "fido",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "factors",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fido",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Combine independent factor types\n2. Avoid SMS & unnumbered push prompts\n3. Use FIDO2/WebAuthn for phishing resistance",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:25:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for MFA knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Multi-Factor Authentication works best when it pairs truly independent factors and binds authentication cryptographically to the legitimate site. Retiring SMS codes and unnumbered push approvals in favour of FIDO2 WebAuthn keys closes both MFA fatigue and phishing gaps."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which combination represents valid Multi-Factor Authentication using two genuinely distinct factors?",
+      "options": [
+        "A strong password plus a second secret PIN",
+        "A password (knowledge) plus a FIDO2 hardware security key (possession)",
+        "Two different security questions remembered by the user",
+        "Typing the same password twice on two separate pages"
+      ],
+      "answer": 1,
+      "why": "True MFA requires at least two independent factor categories—such as something you know (password) and something you have (hardware key)."
+    },
+    {
+      "q": "Why are FIDO2/WebAuthn authenticators resistant to lookalike phishing sites?",
+      "options": [
+        "They send six-digit codes over encrypted SMS messages",
+        "They automatically reset the user's password after every login",
+        "The browser binds the exact website origin into the cryptographic signature",
+        "They block all HTTPS traffic from leaving the workstation"
+      ],
+      "answer": 2,
+      "why": "WebAuthn signs challenges using the exact origin URL; a fake domain produces a different origin, so the authenticator refuses to release a valid signature."
+    },
+    {
+      "q": "What makes SMS one-time codes and unnumbered push notifications weaker than FIDO2 keys?",
+      "options": [
+        "SMS codes can be intercepted via SIM swapping, and push prompts can be abused via MFA fatigue",
+        "SMS codes use asymmetric hardware enclaves that cannot be verified",
+        "Push notifications never generate logs in an identity provider",
+        "FIDO2 keys cannot work with corporate web browsers"
+      ],
+      "answer": 0,
+      "why": "Attackers can hijack SMS via carrier SIM swaps (T1111) or spam push prompts until a user approves one by mistake (T1621)."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes flooding a user with repeated MFA prompts to wear them down?",
+      "options": [
+        "T1621 — Multi-Factor Authentication Request Generation",
+        "T1046 — Network Service Discovery",
+        "T1558 — Steal or Forge Kerberos Tickets",
+        "T1078 — Valid Accounts"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1621 covers generating repeated MFA requests (MFA fatigue / push bombing) to trick or exhaust a user into approving access."
+    }
+  ],
+  "glossary": ["MFA", "FIDO2", "WebAuthn", "MFA Fatigue", "SIM Swapping", "SIEM", "MITRE ATT&CK"],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/63/b",
+    "https://pages.nist.gov/800-63-3/sp800-63b.html",
+    "https://attack.mitre.org/techniques/T1621/",
+    "https://attack.mitre.org/techniques/T1111/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/63/b",
+    "https://pages.nist.gov/800-63-3/sp800-63b.html",
+    "https://attack.mitre.org/techniques/T1621/",
+    "https://attack.mitre.org/techniques/T1111/"
+  ]
+}

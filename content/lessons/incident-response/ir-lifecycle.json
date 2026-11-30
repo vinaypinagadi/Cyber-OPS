@@ -1,0 +1,1177 @@
+{
+  "id": "ir-lifecycle",
+  "route": "incident-response/ir-lifecycle",
+  "module": "incident-response",
+  "title": "Incident Response: The IR Lifecycle",
+  "description": "Learn how Orbit Bank applies the NIST SP 800-61 incident response lifecycle from preparation and detection through containment, eradication, recovery, and post-incident lessons learned.",
+  "level": "beginner",
+  "scenario": "Orbit Bank incident handling lab across teller workstations and core servers in 10.10.20.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1566",
+      "techniqueName": "Phishing",
+      "url": "https://attack.mitre.org/techniques/T1566/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "An Unusual Nighttime Login at Orbit Bank",
+      "metrics": [
+        {
+          "label": "PHASE",
+          "value": "TRIAGE"
+        },
+        {
+          "label": "IMPACTED HOSTS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-branch",
+          "label": "Orbit Bank Lab · 10.10.20.0/24 & Core",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws14",
+          "kind": "laptop",
+          "label": "Teller Laptop 14",
+          "sub": "10.10.20.14",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Identity Provider",
+          "sub": "auth.orbitbank.internal",
+          "x": 400,
+          "y": 195
+        },
+        {
+          "id": "files",
+          "kind": "database",
+          "label": "Ledger Files",
+          "sub": "10.10.30.18",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "soc",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "02:14 UTC alert",
+          "x": 400,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws14",
+          "to": "idp"
+        },
+        {
+          "from": "idp",
+          "to": "files"
+        },
+        {
+          "from": "idp",
+          "to": "soc",
+          "dashed": true,
+          "label": "auth logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws14",
+          "to": "idp",
+          "pill": "02:14 UTC sign-in",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "idp",
+          "to": "soc",
+          "pill": "off-hours event",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "soc"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "INCIDENT BRIEF",
+          "text": "Host: ws-14.orbitbank.internal (10.10.20.14)\nAlert: Off-hours token used on Ledger Files",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "02:14:09",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Off-hours session started for teller04 from 10.10.20.14"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "02:14:14",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Incident candidate #IR-201 opened for Orbit Bank branch subnet"
+        }
+      ],
+      "narration": {
+        "en": "At 02:14 UTC, Orbit Bank's SIEM flags an off-hours sign-in from Teller Laptop 14 to the Ledger Files server. Without a clear incident response plan, teams waste minutes guessing who calls whom and risk destroying evidence. A repeatable lifecycle turns chaos into calm, ordered steps."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The NIST SP 800-61 Lifecycle Phases",
+      "metrics": [
+        {
+          "label": "NIST PHASES",
+          "value": "4"
+        },
+        {
+          "label": "SANS PICERL",
+          "value": "6 STEPS"
+        },
+        {
+          "label": "FEEDBACK",
+          "value": "CONTINUOUS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lifecycle-zone",
+          "label": "NIST SP 800-61 Four-Phase Response Cycle",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "prep",
+          "kind": "user",
+          "label": "1. Preparation",
+          "sub": "tools + playbooks",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "detect",
+          "kind": "siem",
+          "label": "2. Detection & Analysis",
+          "sub": "validate + scope",
+          "x": 315,
+          "y": 200
+        },
+        {
+          "id": "cer",
+          "kind": "firewall",
+          "label": "3. Contain, Eradicate, Recover",
+          "sub": "stop + clean + restore",
+          "x": 495,
+          "y": 255
+        },
+        {
+          "id": "post",
+          "kind": "server",
+          "label": "4. Post-Incident",
+          "sub": "lessons learned",
+          "x": 645,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "prep",
+          "to": "detect"
+        },
+        {
+          "from": "detect",
+          "to": "cer"
+        },
+        {
+          "from": "cer",
+          "to": "post"
+        },
+        {
+          "from": "post",
+          "to": "prep",
+          "dashed": true,
+          "label": "improve"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "prep",
+          "to": "detect",
+          "pill": "ready telemetry",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "detect",
+          "to": "cer",
+          "pill": "confirmed scope",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "cer",
+          "to": "post",
+          "pill": "clean restore",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 4.8,
+          "action": "flow",
+          "from": "post",
+          "to": "prep",
+          "pill": "lessons learned",
+          "tone": "beige",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LIFECYCLE MAP",
+          "text": "NIST SP 800-61: Prep -> Detect/Analyze -> Contain/Eradicate/Recover -> Post-Incident\nSANS PICERL: splits Contain, Eradicate, Recover into steps 3, 4, 5",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "02:15:00",
+          "source": "system",
+          "severity": "info",
+          "message": "NIST SP 800-61 Rev 2 defines 4 lifecycle phases; Rev 3 maps them across CSF 2.0 functions"
+        }
+      ],
+      "narration": {
+        "en": "NIST SP 800-61 organizes incident handling into four connected phases: Preparation, Detection and Analysis, Containment, Eradication, and Recovery, and Post-Incident Activity. Notice the loop back to Preparation. Every resolved incident strengthens playbooks and detections for next time."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Preparation Makes Detection Possible",
+      "metrics": [
+        {
+          "label": "LOG SOURCES",
+          "value": "SYNCED"
+        },
+        {
+          "label": "BACKUPS",
+          "value": "TESTED"
+        },
+        {
+          "label": "PLAYBOOKS",
+          "value": "READY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "prep-zone",
+          "label": "Phase 1 · Preparation",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "detect-zone",
+          "label": "Phase 2 · Detection & Analysis",
+          "x": 405,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "edr",
+          "kind": "laptop",
+          "label": "EDR & NTP Sync",
+          "sub": "host telemetry ready",
+          "x": 140,
+          "y": 210
+        },
+        {
+          "id": "runbook",
+          "kind": "server",
+          "label": "IR Contact Tree",
+          "sub": "roles + backups verified",
+          "x": 285,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Central SIEM",
+          "sub": "correlates timelines",
+          "x": 495,
+          "y": 255
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "IR Analyst",
+          "sub": "assesses severity",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "edr",
+          "to": "siem"
+        },
+        {
+          "from": "runbook",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "analyst"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "edr",
+          "to": "siem",
+          "pill": "UTC logs",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "enriched alert",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "analyst",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PREPARATION CHECK",
+          "text": "1. Centralise logs with synced UTC clocks\n2. Maintain offline backups & asset owners\n3. Pre-authorise isolation & legal contacts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "02:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Preparation baseline verified: NTP drift <50ms across Orbit Bank lab"
+        }
+      ],
+      "narration": {
+        "en": "Great response starts long before an alert fires. During Preparation, Orbit Bank syncs server clocks, forwards EDR and identity logs to the SIEM, and documents asset owners. When Detection begins, analysts already have trusted evidence ready to inspect."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Stolen Credentials Reach Internal Shares",
+      "metrics": [
+        {
+          "label": "SCOPE",
+          "value": "UNKNOWN"
+        },
+        {
+          "label": "COMPROMISED",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-core",
+          "label": "Orbit Bank Network · 10.10.20.0/24 -> 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "attacker",
+          "label": "Untrusted Host",
+          "sub": "198.51.100.44",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "ws14",
+          "kind": "laptop",
+          "label": "Teller Laptop 14",
+          "sub": "10.10.20.14",
+          "x": 370,
+          "y": 205
+        },
+        {
+          "id": "files",
+          "kind": "database",
+          "label": "Ledger Files",
+          "sub": "10.10.30.18",
+          "x": 650,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates anomalies",
+          "x": 510,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "ext",
+          "to": "ws14"
+        },
+        {
+          "from": "ws14",
+          "to": "files"
+        },
+        {
+          "from": "ws14",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ext",
+          "to": "ws14",
+          "pill": "phish token",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "ws14",
+          "to": "files",
+          "pill": "unusual share read",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "2",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "THREAT PATH",
+          "tone": "alert",
+          "text": "Step 1: Phished teller session (T1566 -> T1078)\nStep 2: Off-hours access attempt on Ledger Files",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "ws14",
+          "to": "siem",
+          "pill": "alert: off-hours SMB",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SIEM DETECTION",
+          "tone": "alert",
+          "text": "ALERT: teller04 logged in from 198.51.100.44\nPhase -> Enter Detection & Analysis immediately",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "02:14:05",
+          "source": "auth",
+          "severity": "warn",
+          "message": "New session for teller04 referencing external IP 198.51.100.44"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "02:14:15",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Impossible travel + off-hours share access detected on 10.10.20.14",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In Threat View, a phished credential lets an outsider use a valid account off hours and probe Ledger Files. Switch to Defender View to see the SIEM catch that impossible-travel sign-in and unusual share read so the team can begin Detection and Analysis."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Scoping & Severity Classification",
+      "metrics": [
+        {
+          "label": "SEVERITY",
+          "value": "SEV-2"
+        },
+        {
+          "label": "HOSTS SCOPED",
+          "value": "2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "analysis-zone",
+          "label": "Phase 2 · Detection & Analysis Triage",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws14",
+          "kind": "laptop",
+          "label": "Teller Laptop 14",
+          "sub": "10.10.20.14",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates logs",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "files",
+          "kind": "database",
+          "label": "Ledger Files",
+          "sub": "audit log checked",
+          "x": 385,
+          "y": 330
+        },
+        {
+          "id": "lead",
+          "kind": "user",
+          "label": "Incident Lead",
+          "sub": "declares Sev-2",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws14",
+          "to": "siem"
+        },
+        {
+          "from": "files",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "lead"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws14",
+          "to": "siem",
+          "pill": "EDR process tree",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "files",
+          "to": "siem",
+          "pill": "share read audit",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 2.6,
+          "action": "flow",
+          "from": "siem",
+          "to": "lead",
+          "pill": "Sev-2 declared",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 3.8,
+          "action": "alert",
+          "target": "lead"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ANALYSIS CHECKLIST",
+          "tone": "alert",
+          "text": "Confirm true positive -> Check blast radius\nAssign Severity 2 -> Notify Incident Lead",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "02:16:30",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Correlated IdP session ID with file audit: 3 files listed, 0 copied"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "02:17:45",
+          "source": "system",
+          "severity": "critical",
+          "message": "Incident #IR-201 confirmed Severity 2; moving to Containment phase"
+        }
+      ],
+      "narration": {
+        "en": "During Detection and Analysis, defenders confirm the alert is real and measure the blast radius. By checking identity, EDR, and file-server audit logs together, the analyst sees which account and host are affected and escalates a Severity 2 incident."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Containment, Eradication, and Recovery",
+      "metrics": [
+        {
+          "label": "CONTAINMENT",
+          "value": "ISOLATED"
+        },
+        {
+          "label": "ROOT CAUSE",
+          "value": "REMOVED"
+        },
+        {
+          "label": "RECOVERY",
+          "value": "VERIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cer-zone",
+          "label": "Phase 3 · Containment, Eradication & Recovery",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws14",
+          "kind": "laptop",
+          "label": "Teller Laptop 14",
+          "sub": "isolated -> rebuilt",
+          "x": 145,
+          "y": 255,
+          "progress": {
+            "label": "remediation",
+            "value": 30
+          }
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Contain & Revoke",
+          "sub": "block IP + sessions",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "backup",
+          "kind": "database",
+          "label": "Trusted Backup",
+          "sub": "clean golden restore",
+          "x": 395,
+          "y": 330
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Post-Restore Watch",
+          "sub": "enhanced monitoring",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws14",
+          "to": "fw"
+        },
+        {
+          "from": "backup",
+          "to": "ws14",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "block",
+          "target": "fw",
+          "pill": "session revoked"
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "backup",
+          "to": "ws14",
+          "pill": "clean restore",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "ws14",
+          "value": 100,
+          "label": "remediation"
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "watch active",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "PHASE 3 ACTIONS",
+          "tone": "defence",
+          "text": "Contain: Isolate host + block 198.51.100.44\nEradicate: Revoke tokens + rebuild from clean image\nRecover: Restore data + monitor closely",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "02:19:02",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Containment: ws-14.orbitbank.internal isolated; teller04 sessions revoked"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "02:45:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Eradication & Recovery complete: host rebuilt, password/MFA reset, monitoring active"
+        }
+      ],
+      "narration": {
+        "en": "Phase 3 happens in three disciplined waves. First, contain the spread by isolating Laptop 14 and revoking active tokens. Second, eradicate the foothold with credential resets and a clean rebuild. Third, recover safely from verified backups under heightened SIEM monitoring."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping IR Phases to ATT&CK Techniques",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1566",
+          "techniqueName": "Phishing",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "entry",
+          "kind": "attacker",
+          "label": "T1566 & T1078",
+          "sub": "phish + valid account",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Lifecycle Controls",
+          "sub": "detect + contain",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "post",
+          "kind": "user",
+          "label": "Phase 4 Update",
+          "sub": "hardens Preparation",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "entry",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "post",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "entry",
+          "to": "siem",
+          "pill": "T1566 / T1078",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "post",
+          "pill": "FIDO2 + rule added",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "POST-INCIDENT FEEDBACK",
+          "tone": "defence",
+          "text": "T1566 Phishing -> add mail quarantine rule\nT1078 Valid Accounts -> upgrade to FIDO2 MFA",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:00:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Post-incident review mapped T1566 and T1078 gaps back to Preparation controls"
+        }
+      ],
+      "narration": {
+        "en": "In Phase 4 Post-Incident Activity, teams map what happened to MITRE ATT&CK. Linking T1566 Phishing and T1078 Valid Accounts turns one painful night into concrete upgrades—like tighter email filtering and phishing-resistant FIDO2 MFA."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: The Full IR Loop",
+      "metrics": [
+        {
+          "label": "PHASES",
+          "value": "4 NIST"
+        },
+        {
+          "label": "LOOP",
+          "value": "CLOSED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "p1",
+          "kind": "server",
+          "label": "1. Prepare & Detect",
+          "sub": "logs + triage",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "p2",
+          "kind": "firewall",
+          "label": "2. Contain & Clean",
+          "sub": "isolate + eradicate",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "p3",
+          "kind": "user",
+          "label": "3. Recover & Learn",
+          "sub": "restore + improve",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "p1",
+          "to": "p2"
+        },
+        {
+          "from": "p2",
+          "to": "p3"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "p1",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "p2",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "p3",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Prepare telemetry and contacts before incidents\n2. Validate scope before containment & eradication\n3. Feed post-incident lessons back into Preparation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:05:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: NIST SP 800-61 lifecycle verified"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: the incident response lifecycle keeps teams calm and methodical. Prepare telemetry and contacts early, verify scope during Detection and Analysis, contain and eradicate thoroughly before recovery, and feed every lesson back into Preparation."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which NIST SP 800-61 phase includes setting up central logging, contact trees, and verified backups before an attack occurs?",
+      "options": ["Preparation", "Eradication", "Recovery", "Containment"],
+      "answer": 0,
+      "why": "Preparation builds the tools, telemetry, policies, and playbooks needed before an incident ever starts."
+    },
+    {
+      "q": "How does SANS PICERL relate to the four-phase NIST SP 800-61 Rev 2 lifecycle?",
+      "options": [
+        "PICERL skips Preparation entirely",
+        "PICERL expands Containment, Eradication, and Recovery into three separate operational steps",
+        "PICERL replaces SIEM logs with manual spreadsheets",
+        "PICERL applies only to hardware routers"
+      ],
+      "answer": 1,
+      "why": "NIST SP 800-61 Rev 2 groups Containment, Eradication, and Recovery into one phase, whereas SANS PICERL lists them as distinct steps."
+    },
+    {
+      "q": "Why should Orbit Bank analysts avoid skipping straight to Recovery without Eradication?",
+      "options": [
+        "Because backups never store timestamps",
+        "Because attacker persistence or stolen credentials left behind can immediately re-compromise restored systems",
+        "Because NTP servers stop syncing after Containment",
+        "Because firewalls delete all logs during Recovery"
+      ],
+      "answer": 1,
+      "why": "Restoring data without removing persistence or revoking compromised credentials leaves the door open for immediate re-entry."
+    },
+    {
+      "q": "What is the main goal of Phase 4 (Post-Incident Activity) in the IR lifecycle?",
+      "options": [
+        "Turning off SIEM alerts to reduce ticket counts",
+        "Turning incident findings into stronger detections, updated playbooks, and preventive controls",
+        "Deleting audit records after 24 hours",
+        "Replacing technical controls with verbal warnings"
+      ],
+      "answer": 1,
+      "why": "Post-incident lessons learned close the loop by feeding improvements back into Preparation."
+    }
+  ],
+  "glossary": [
+    "Incident Response",
+    "NIST SP 800-61",
+    "SANS PICERL",
+    "Containment",
+    "Eradication",
+    "Recovery",
+    "SIEM",
+    "EDR",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+    "https://www.sans.org/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+    "https://www.sans.org/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ]
+}

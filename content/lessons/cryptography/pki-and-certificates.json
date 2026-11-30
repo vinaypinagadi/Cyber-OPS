@@ -1,0 +1,1089 @@
+{
+  "id": "crypto-pki-and-certificates",
+  "route": "cryptography/pki-and-certificates",
+  "module": "cryptography",
+  "submodule": "",
+  "title": "Cryptography: PKI & X.509 Certificates",
+  "description": "Learn how Public Key Infrastructure (PKI) binds server identities to public keys using X.509 certificates, Certificate Authority trust chains, CRL and OCSP revocation, and automated short-lived certificates.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's internal PKI and portal services, 10.10.30.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1553/004",
+      "techniqueName": "Subvert Trust Controls: Install Root Certificate",
+      "url": "https://attack.mitre.org/techniques/T1553/004/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "How Orbit Bank Browsers Trust a Server Public Key",
+      "metrics": [
+        {
+          "label": "TARGET HOST",
+          "value": "portal.orbitbank.lab"
+        },
+        {
+          "label": "TRUST PROOF",
+          "value": "X.509 Needed"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-pki-lab",
+          "label": "Orbit Bank Lab · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Staff Browser",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.30.20",
+          "x": 405,
+          "y": 230
+        },
+        {
+          "id": "ca",
+          "kind": "server",
+          "label": "Orbit Internal CA",
+          "sub": "ca.orbitbank.internal",
+          "x": 645,
+          "y": 265,
+          "tone": "blue"
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "portal"
+        },
+        {
+          "from": "ca",
+          "to": "portal",
+          "dashed": true,
+          "label": "signs cert"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "HTTPS connect",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "portal",
+          "to": "client",
+          "pill": "Public Key + X.509 Cert",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "THE IDENTITY QUESTION",
+          "text": "Any server can generate a keypair.\nHow do we know this public key really belongs\nto portal.orbitbank.lab and not an imposter?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Staff workstation 192.168.56.15 initiated HTTPS lookup for portal.orbitbank.lab (10.10.30.20)"
+        }
+      ],
+      "narration": {
+        "en": "Imagine your browser connects to portal.orbitbank.lab for the first time. Receiving a public key alone is not enough, because an imposter could send you their own key. Orbit Bank uses Public Key Infrastructure and signed X.509 certificates to prove which public key belongs to the real server."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "X.509 Certificate Fields & CA Trust Hierarchy",
+      "metrics": [
+        {
+          "label": "FORMAT",
+          "value": "X.509 v3"
+        },
+        {
+          "label": "TRUST ROOT",
+          "value": "Root CA"
+        },
+        {
+          "label": "ISSUER",
+          "value": "Intermediate CA"
+        }
+      ],
+      "zones": [
+        {
+          "id": "chain-zone",
+          "label": "Three-Tier Certificate Chain",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "root",
+          "kind": "database",
+          "label": "Root CA (Offline)",
+          "sub": "in OS Trust Store",
+          "x": 145,
+          "y": 265,
+          "tone": "beige"
+        },
+        {
+          "id": "inter",
+          "kind": "server",
+          "label": "Intermediate CA",
+          "sub": "issues server certs",
+          "x": 400,
+          "y": 225
+        },
+        {
+          "id": "leaf",
+          "kind": "server",
+          "label": "Leaf Server Cert",
+          "sub": "SAN: portal.orbitbank.lab",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "root",
+          "to": "inter",
+          "label": "signs"
+        },
+        {
+          "from": "inter",
+          "to": "leaf",
+          "label": "signs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "root",
+          "tone": "beige",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "root",
+          "to": "inter",
+          "pill": "CA constraint",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "inter",
+          "to": "leaf",
+          "pill": "Leaf X.509 Cert",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "X.509 KEY FIELDS (RFC 5280)",
+          "text": "SAN: portal.orbitbank.lab\nPublic Key: ECDSA P-256 | Validity: NotBefore/NotAfter\nIssuer: Orbit Issuing CA | Signature: CA Private Key",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "10:01:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Inspected X.509 chain: Orbit Root CA -> Orbit Issuing CA -> portal.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "An X.509 certificate binds a server hostname in its Subject Alternative Name field to a public key and expiry window. Certificate Authorities rarely sign website certificates directly with their Root CA. Instead, the offline Root CA signs an Intermediate CA, which safely handles daily issuance."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Chain Validation, CRL & OCSP Stapling",
+      "metrics": [
+        {
+          "label": "CHAIN CHECK",
+          "value": "Verified"
+        },
+        {
+          "label": "REVOCATION",
+          "value": "OCSP Stapled"
+        },
+        {
+          "label": "STATUS",
+          "value": "Good"
+        }
+      ],
+      "zones": [
+        {
+          "id": "verify-zone",
+          "label": "Client Verification",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "server-zone",
+          "label": "Server & CA Status",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Staff Browser",
+          "sub": "walks trust chain",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "staples OCSP response",
+          "x": 495,
+          "y": 230
+        },
+        {
+          "id": "ocsp",
+          "kind": "database",
+          "label": "CRL / OCSP",
+          "sub": "ocsp.orbitbank.internal",
+          "x": 645,
+          "y": 310
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "portal"
+        },
+        {
+          "from": "ocsp",
+          "to": "portal",
+          "dashed": true,
+          "label": "signed status"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ocsp",
+          "to": "portal",
+          "pill": "OCSP: GOOD (signed)",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "portal",
+          "to": "client",
+          "pill": "Leaf + Inter + Stapled OCSP",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "VALIDATION & REVOCATION",
+          "text": "1. Verify signatures Leaf -> Inter -> Trusted Root\n2. Confirm SAN matches host & clock is in validity\n3. Check CRL list or OCSP staple for early revocation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.0,
+          "timestamp": "10:02:10",
+          "source": "web",
+          "severity": "info",
+          "message": "TLS client validated chain to Orbit Root CA and verified stapled OCSP status GOOD"
+        }
+      ],
+      "narration": {
+        "en": "When connecting, the client walks signatures from the leaf certificate up to a trusted root, checks the hostname and dates, and confirms the certificate was not revoked early. Traditional CRL files list revoked serial numbers periodically, while OCSP stapling lets the server attach a fresh CA-signed status directly inside the handshake."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Rogue Certificates & Root Store Tampering",
+      "metrics": [
+        {
+          "label": "CERT STATUS",
+          "value": "Untrusted"
+        },
+        {
+          "label": "TRUST STORE",
+          "value": "Probed"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "endpoint-zone",
+          "label": "Endpoint Trust Boundary · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Spoofed Proxy",
+          "sub": "192.168.56.99",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Staff Host",
+          "sub": "verifies CA store",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.30.20",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "trust store audit",
+          "x": 535,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "client"
+        },
+        {
+          "from": "client",
+          "to": "portal",
+          "dashed": true
+        },
+        {
+          "from": "client",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "client",
+          "pill": "rogue SAN cert",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "block",
+          "target": "client",
+          "pill": "SEC_ERROR_UNKNOWN_ISSUER",
+          "view": "attacker"
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 1,
+          "value": "Blocked",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "UNTRUSTED CHAIN REJECTED",
+          "tone": "alert",
+          "text": "Browser fails closed on unknown issuer or expired cert.\nAn attacker can only forge trust by sneaking a\nrogue Root CA into the host trust store (T1553/004).",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "client",
+          "to": "siem",
+          "pill": "alert: unknown CA + store edit",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: TLS unknown_ca from 192.168.56.99\nEDR: Blocked unauthorized write to CA trust store\nMitigation: Root store locked via MDM policy",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:03:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "TLS handshake aborted: unknown issuer for portal.orbitbank.lab presented by 192.168.56.99"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:03:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Alert T1553/004: Endpoint blocked unauthorized Root CA installation attempt on 192.168.56.15",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "If an attacker intercepts traffic and presents a fake certificate, browsers reject the unknown issuer right away. To trick a host, an adversary would need to install a rogue root certificate into its trust store. Switch to Defender View to watch endpoint telemetry alert the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Watching Trust Stores, CT Logs & Expiry Drift",
+      "metrics": [
+        {
+          "label": "CT WATCH",
+          "value": "Active"
+        },
+        {
+          "label": "REVOKED CHECK",
+          "value": "Fail-Closed"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Staff Host",
+          "sub": "trust-store monitor",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "TLS Telemetry",
+          "sub": "logs cert alerts",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "ct",
+          "kind": "cloud",
+          "label": "CT & Inventory",
+          "sub": "tracks issued certs",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates PKI events",
+          "x": 535,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "ct",
+          "dashed": true
+        },
+        {
+          "from": "proxy",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "proxy",
+          "pill": "bad_certificate / revoked",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "proxy",
+          "to": "siem",
+          "pill": "PKI anomaly alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "4"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "PKI DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "1. Alert on Root Store modifications (T1553/004)\n2. Monitor Certificate Transparency for rogue certs\n3. Alert on spikes in unknown_ca or cert_revoked",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:04:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "TLS alert spike: 6 unknown_ca errors from subnet 192.168.56.0/24"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "PKI Watch: unexpected certificate issued for login.orbitbank.lab spotted in CT feed"
+        }
+      ],
+      "narration": {
+        "en": "Defenders monitor PKI health from multiple angles. Endpoint agents alert whenever a root store changes, Certificate Transparency feeds reveal unexpected issuances for your domains, and TLS telemetry catches clusters of revoked or unknown-issuer handshake errors."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "ACME Automation & Short-Lived Certificates",
+      "metrics": [
+        {
+          "label": "LIFETIME",
+          "value": "24 Hours"
+        },
+        {
+          "label": "RENEWAL",
+          "value": "ACME Auto"
+        },
+        {
+          "label": "ROOT CA",
+          "value": "Offline"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-pki",
+          "label": "Automated Short-Lived PKI · RFC 8555",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "acme",
+          "kind": "server",
+          "label": "ACME Server",
+          "sub": "acme.orbitbank.internal",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "Policy Gate",
+          "sub": "domain + mTLS check",
+          "x": 385,
+          "y": 225,
+          "progress": {
+            "label": "auto-rotation coverage",
+            "value": 45
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "fresh cert every 16h",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "acme",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "portal",
+          "to": "gate",
+          "pill": "ACME challenge + CSR",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "gate",
+          "value": 100,
+          "label": "auto-rotation coverage"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "acme",
+          "to": "portal",
+          "pill": "24h X.509 Cert",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "PKI HARDENING",
+          "tone": "defence",
+          "text": "1. Automate issuance via ACME (RFC 8555)\n2. Use short lifetimes so stolen keys expire fast\n3. Enable OCSP stapling & lock OS root trust stores",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "10:05:02",
+          "source": "system",
+          "severity": "info",
+          "message": "ACME client on 10.10.30.20 renewed 24-hour X.509 certificate automatically"
+        }
+      ],
+      "narration": {
+        "en": "Instead of sharing one certificate for a full year, Orbit Bank automates short-lived certificates with the ACME protocol. Fresh keys rotate every day without human effort, cutting outage risk and shrinking the window if a private key ever leaks. Meanwhile, the Root CA remains locked offline."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping PKI Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1553/004",
+          "techniqueName": "Subvert Trust Controls: Install Root Certificate",
+          "url": "https://attack.mitre.org/techniques/T1553/004/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Rogue Root / AitM",
+          "sub": "T1553/004 · T1557",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps PKI detections",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "revokes & isolates",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1553/004 / T1557",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "containment playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1553/004 Install Root Cert -> Lock & audit trust stores\nT1557 AitM -> Enforce strict X.509 validation & mTLS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped PKI trust-store and TLS validation detections to T1553/004 and T1557"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, sneaking an untrusted certificate authority into a system store maps to T1553 sub-technique 004, Install Root Certificate. Intercepting sessions with spoofed identities maps to T1557, Adversary-in-the-Middle. Locking trust stores and auditing issuances closes both paths."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Chains, Revocation & Short Lifetimes",
+      "metrics": [
+        {
+          "label": "TRUST",
+          "value": "Root -> Leaf"
+        },
+        {
+          "label": "STATUS",
+          "value": "OCSP Stapled"
+        },
+        {
+          "label": "LIFECYCLE",
+          "value": "ACME Auto"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "chain",
+          "kind": "database",
+          "label": "CA Trust Chain",
+          "sub": "Root -> Inter -> Leaf",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "rev",
+          "kind": "firewall",
+          "label": "CRL & OCSP",
+          "sub": "checks revocation",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "auto",
+          "kind": "server",
+          "label": "Short-Lived ACME",
+          "sub": "automated rotation",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "chain",
+          "to": "rev"
+        },
+        {
+          "from": "rev",
+          "to": "auto"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "chain",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "rev",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "auto",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. X.509 chains link leaf SANs to trusted Root CAs\n2. CRLs & stapled OCSP verify certs were not revoked\n3. Short-lived ACME certs minimize key exposure",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for PKI & X.509 knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To summarize: X.509 certificates tie hostnames to public keys through signed CA chains. Clients verify signatures, validity windows, and revocation status via CRLs or stapled OCSP. Finally, ACME automation and short lifetimes make Orbit Bank's certificates resilient and easy to rotate."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do PKIs place an Intermediate CA between the Root CA and server leaf certificates?",
+      "options": [
+        "So the Root CA private key can stay offline while the Intermediate CA handles routine signing",
+        "Because X.509 certificates cannot store domain names without two issuers",
+        "To skip TLS encryption on internal servers",
+        "To disable certificate expiration checks"
+      ],
+      "answer": 0,
+      "why": "Keeping the Root CA offline dramatically lowers compromise risk; if an Intermediate CA is ever exposed, the Root CA can revoke it without replacing every client's root store."
+    },
+    {
+      "q": "Which X.509 extension do modern browsers require to verify that a certificate matches portal.orbitbank.lab?",
+      "options": [
+        "Subject Alternative Name (SAN)",
+        "Serial Number",
+        "OCSP Responder URL",
+        "CRL Distribution Point"
+      ],
+      "answer": 0,
+      "why": "Modern TLS clients validate hostnames strictly against the Subject Alternative Name (SAN) extension rather than relying on the legacy Common Name field."
+    },
+    {
+      "q": "What advantage does OCSP stapling provide over direct client-to-CA OCSP requests?",
+      "options": [
+        "It lets the server attach a fresh CA-signed revocation response during the TLS handshake, improving speed and privacy",
+        "It replaces all asymmetric signatures with plain hashes",
+        "It extends certificate validity from 90 days to 10 years",
+        "It removes the need for a Root CA"
+      ],
+      "answer": 0,
+      "why": "With OCSP stapling, the server fetches the signed OCSP response ahead of time and includes it in the handshake so the CA never learns which sites a user visits."
+    },
+    {
+      "q": "How do automated short-lived certificates (such as via ACME) strengthen PKI security?",
+      "options": [
+        "They prevent manual renewal outages and limit how long a compromised private key remains valid",
+        "They allow anyone on the internet to edit the OS root store",
+        "They disable hostname verification in browsers",
+        "They store private keys inside public Certificate Transparency logs"
+      ],
+      "answer": 0,
+      "why": "Short-lived automated certs rotate routinely without human error and shrink the usable lifetime of any leaked key."
+    }
+  ],
+  "glossary": [
+    "PKI",
+    "X.509 Certificate",
+    "Certificate Authority",
+    "Trust Chain",
+    "Intermediate CA",
+    "CRL",
+    "OCSP",
+    "ACME",
+    "Public Key",
+    "Digital Signature",
+    "mTLS"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc5280",
+    "https://datatracker.ietf.org/doc/html/rfc6960",
+    "https://datatracker.ietf.org/doc/html/rfc8555",
+    "https://attack.mitre.org/techniques/T1553/004/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc5280",
+    "https://datatracker.ietf.org/doc/html/rfc6960",
+    "https://datatracker.ietf.org/doc/html/rfc8555",
+    "https://attack.mitre.org/techniques/T1553/004/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ]
+}

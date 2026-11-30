@@ -1,0 +1,1112 @@
+{
+  "id": "stego-network-steganography",
+  "route": "steganography/network-steganography",
+  "module": "steganography",
+  "submodule": "",
+  "title": "Steganography: Network Covert Channels",
+  "description": "Understand how network covert storage and timing channels hide bits inside unused protocol headers or inter-packet arrival delays, and how defenders defeat them via IDS/NDR inspection and protocol normalisation.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's perimeter egress & NDR lab, 172.16.20.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071",
+      "techniqueName": "Application Layer Protocol",
+      "url": "https://attack.mitre.org/techniques/T1071/"
+    },
+    {
+      "tactic": "Exfiltration",
+      "techniqueId": "T1048",
+      "techniqueName": "Exfiltration Over Alternative Protocol",
+      "url": "https://attack.mitre.org/techniques/T1048/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Routine Traffic Crossing Orbit Bank's Perimeter",
+      "metrics": [
+        {
+          "label": "OUTBOUND PORT",
+          "value": "443 / ICMP"
+        },
+        {
+          "label": "PAYLOAD CHECK",
+          "value": "Clean"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "egress-lab",
+          "label": "Orbit Bank Egress Lab · 172.16.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "workstation",
+          "kind": "laptop",
+          "label": "Lab Workstation",
+          "sub": "172.16.20.44",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Perimeter Firewall",
+          "sub": "172.16.20.1",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "sink",
+          "kind": "cloud",
+          "label": "Remote Endpoint",
+          "sub": "198.51.100.77",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "workstation",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "sink"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "workstation",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "workstation",
+          "to": "sink",
+          "pill": "routine keepalive packets",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB QUESTION",
+          "text": "Firewall allows HTTPS & diagnostic health pings\nPacket body carries normal telemetry or empty bytes\nCan the network flow itself still carry hidden bits?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:40:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Permitted outbound connection 172.16.20.44 -> 198.51.100.77 over port 443"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's perimeter firewall tightly blocks unknown ports and inspects file uploads. Yet packets carry more than application payloads: they include protocol headers and exact arrival timestamps. Even when packet contents appear completely normal, covert network channels can still signal information silently."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Covert Storage vs Timing Channels",
+      "metrics": [
+        {
+          "label": "STORAGE",
+          "value": "Header Bits"
+        },
+        {
+          "label": "TIMING",
+          "value": "Packet Gaps"
+        },
+        {
+          "label": "PAYLOAD BYTES",
+          "value": "Normal"
+        }
+      ],
+      "zones": [
+        {
+          "id": "channels-zone",
+          "label": "Two Classes of Network Covert Channels",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Sender Host",
+          "sub": "172.16.20.44",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "storage",
+          "kind": "router",
+          "label": "Storage Channel",
+          "sub": "unused header fields",
+          "x": 405,
+          "y": 190,
+          "tone": "blue"
+        },
+        {
+          "id": "timing",
+          "kind": "switch",
+          "label": "Timing Channel",
+          "sub": "inter-packet delays",
+          "x": 405,
+          "y": 325,
+          "tone": "teal"
+        },
+        {
+          "id": "receiver",
+          "kind": "cloud",
+          "label": "Covert Receiver",
+          "sub": "198.51.100.77",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "storage"
+        },
+        {
+          "from": "host",
+          "to": "timing"
+        },
+        {
+          "from": "storage",
+          "to": "receiver"
+        },
+        {
+          "from": "timing",
+          "to": "receiver"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "storage",
+          "pill": "IP ID / padding bits",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "host",
+          "to": "timing",
+          "pill": "40 ms vs 220 ms gap",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "STORAGE VS TIMING",
+          "text": "Storage Channel: hides bits in unused/optional header fields\nTiming Channel: hides bits in delays between normal packets\nBoth violate boundary policies without changing payload text",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:41:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Network covert channels split into storage (header fields) and timing (inter-arrival gaps)"
+        }
+      ],
+      "narration": {
+        "en": "Network covert channels come in two primary forms. A covert storage channel places secret bits inside unused, reserved, or discretionary protocol fields such as IP Identification values or TCP padding. A covert timing channel leaves every header and byte completely normal, instead encoding zeros and ones in the pause between packets."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Header Packing & Inter-Arrival Modulation",
+      "metrics": [
+        {
+          "label": "NORMAL GAP",
+          "value": "Uniform 100ms"
+        },
+        {
+          "label": "COVERT GAP",
+          "value": "40ms / 220ms"
+        },
+        {
+          "label": "BANDWIDTH",
+          "value": "Low / Stealth"
+        }
+      ],
+      "zones": [
+        {
+          "id": "normal-zone",
+          "label": "Normal Flow · Steady Cadence",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "green"
+        },
+        {
+          "id": "covert-zone",
+          "label": "Covert Flow · Encoded Gaps & Headers",
+          "x": 410,
+          "y": 120,
+          "width": 340,
+          "height": 300,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "norm_a",
+          "kind": "laptop",
+          "label": "Normal Client",
+          "sub": "100 ms steady",
+          "x": 130,
+          "y": 265
+        },
+        {
+          "id": "norm_b",
+          "kind": "server",
+          "label": "Normal Header",
+          "sub": "zeroed reserved bits",
+          "x": 310,
+          "y": 265,
+          "tone": "green"
+        },
+        {
+          "id": "cov_a",
+          "kind": "laptop",
+          "label": "Modulated Sender",
+          "sub": "short=0, long=1",
+          "x": 495,
+          "y": 265,
+          "tone": "pink"
+        },
+        {
+          "id": "cov_b",
+          "kind": "cloud",
+          "label": "Collector",
+          "sub": "decodes delta + ID",
+          "x": 665,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "norm_a",
+          "to": "norm_b"
+        },
+        {
+          "from": "cov_a",
+          "to": "cov_b"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "norm_a",
+          "to": "norm_b",
+          "pill": "100ms, 100ms, 100ms",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "cov_a",
+          "to": "cov_b",
+          "pill": "40ms(0) 220ms(1)",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HOW CHANNELS SIGNAL",
+          "text": "Timing: short pause (40 ms)=0, long pause (220 ms)=1\nStorage: custom IP ID / DSCP bits when DF=1 is set\nPayload bytes stay ordinary HTTPS or ICMP echo text",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:42:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Conceptual comparison: steady heartbeat cadence vs bimodal timing intervals"
+        }
+      ],
+      "narration": {
+        "en": "Think of a covert timing channel like Morse code sent with ordinary traffic. A short 40 millisecond gap between two normal TLS packets signals a zero, while a 220 millisecond pause signals a one. Meanwhile, a storage channel stuffs small values into header fields that standard proxies rarely scrutinise, keeping bandwidth low but stealth high."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Beaconing Slowly Past a Naive Packet Filter",
+      "metrics": [
+        {
+          "label": "ACL CHECK",
+          "value": "Permitted"
+        },
+        {
+          "label": "PAYLOAD SIGNATURES",
+          "value": "None"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "perimeter-zone",
+          "label": "Orbit Bank Perimeter · 172.16.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "compromised",
+          "kind": "attacker",
+          "label": "Infected Host",
+          "sub": "172.16.20.44",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Packet Firewall",
+          "sub": "172.16.20.1 + NDR",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "c2",
+          "kind": "cloud",
+          "label": "External Receiver",
+          "sub": "198.51.100.77",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "NDR timing stats",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "compromised",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "c2"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "NDR flow log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "compromised",
+          "to": "c2",
+          "pill": "HTTPS keepalives (40/220ms)",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "compromised",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 1,
+          "value": "Evaded",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "COVERT EGRESS VIEW",
+          "tone": "alert",
+          "text": "Stateless firewall sees allowed TCP/443 traffic\nEvery packet body is valid empty ACK or keepalive\nReceiver reconstructs secret bits from arrival deltas",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: bimodal jitter",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=172.16.20.44 DST=198.51.100.77\nNDR_FLAG=Bimodal inter-arrival distribution (40ms/220ms)\nHEADER_FLAG=Non-standard IP ID pattern with DF=1",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:43:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Long-lived outbound session 172.16.20.44 -> 198.51.100.77 shows repeated 40ms/220ms spacing"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:43:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "NDR alert: covert timing & header-field entropy anomaly on perimeter flow",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "A basic stateless firewall only checks IPs and ports, so a slow covert flow on port 443 passes unblocked. Because no malware bytes appear inside the payload, signature rules stay quiet too. Switch to Defender View to see how NDR timing analysis and header profiling catch the hidden pattern."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "NDR Timing Histograms & Header Inspection",
+      "metrics": [
+        {
+          "label": "TIME DELTAS",
+          "value": "Bimodal"
+        },
+        {
+          "label": "HEADER AUDIT",
+          "value": "Non-Standard"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tap",
+          "kind": "switch",
+          "label": "SPAN / Tap",
+          "sub": "mirrors PCAPs",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "ndr",
+          "kind": "firewall",
+          "label": "IDS / NDR Sensor",
+          "sub": "time-delta + headers",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "zeek",
+          "kind": "server",
+          "label": "Protocol Profiler",
+          "sub": "checks reserved bits",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates anomalies",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "tap",
+          "to": "ndr"
+        },
+        {
+          "from": "ndr",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "zeek",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tap",
+          "to": "ndr",
+          "pill": "packet timestamps + headers",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ndr",
+          "to": "siem",
+          "pill": "bimodal delay clusters",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "zeek",
+          "to": "siem",
+          "pill": "reserved bit violation",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "NDR & IDS SIGNALS",
+          "tone": "alert",
+          "text": "1. Inter-arrival histogram shows two sharp clusters\n2. Non-zero reserved TCP/IP flags or unusual TTL shifts\n3. Unexpected persistent flows from idle internal hosts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:44:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "IDS protocol audit: non-zero reserved bits and predictable IP ID sequence from 172.16.20.44"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:44:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-319: Potential covert timing/storage channel flagged by NDR telemetry"
+        }
+      ],
+      "narration": {
+        "en": "Even without reading encrypted payloads, IDS and NDR sensors spot covert network channels statistically. Natural traffic creates smooth or bursty timing curves, while binary timing channels form unnatural two-peak clusters. Protocol profilers also flag non-zero reserved bits, odd IP ID patterns, and irregular ICMP echo payloads."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Protocol Normalisation & Traffic Pacing",
+      "metrics": [
+        {
+          "label": "PROXY TERMINATE",
+          "value": "Enforced"
+        },
+        {
+          "label": "HEADER SCRUB",
+          "value": "Normalised"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "Low"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Normalising Boundary Proxy · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Internal Host",
+          "sub": "172.16.20.44",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Normalising Proxy",
+          "sub": "terminates + rewrites",
+          "x": 395,
+          "y": 255,
+          "progress": {
+            "label": "headers normalised",
+            "value": 45
+          }
+        },
+        {
+          "id": "ext",
+          "kind": "cloud",
+          "label": "External Network",
+          "sub": "fresh headers + jitter",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "ext"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "proxy",
+          "pill": "crafted IP ID + timing",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "proxy"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "proxy",
+          "value": 100,
+          "label": "headers normalised"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "proxy",
+          "to": "ext",
+          "pill": "re-paced clean TCP/IP",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Terminate sessions at application proxy (fresh IP/TCP headers)\n2. Scrub/zero reserved & discretionary header bits\n3. Block direct external ICMP & add buffering/pacing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:45:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Protocol normaliser cleared reserved TCP bits and rewrote fresh IP IDs at perimeter"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:45:03",
+          "source": "system",
+          "severity": "info",
+          "message": "Outbound proxy buffering disrupted fine-grained inter-packet timing signals"
+        }
+      ],
+      "narration": {
+        "en": "The strongest architectural fix for network covert channels is protocol normalisation at a boundary proxy. Terminating and re-originating connections generates brand-new IP IDs, TTLs, and TCP options, wiping out storage channels completely. Adding traffic buffering and blocking raw outbound ICMP collapses subtle timing signals too."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Covert Channels to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0011/10"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071",
+          "techniqueName": "Application Layer Protocol",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        },
+        {
+          "tactic": "Exfiltration",
+          "techniqueId": "T1048",
+          "techniqueName": "Exfiltration Over Alternative Protocol",
+          "url": "https://attack.mitre.org/techniques/T1048/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "flow",
+          "kind": "attacker",
+          "label": "Covert Channel",
+          "sub": "T1071 · T1048",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1071 & T1048",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "NIST SC-7 / SC-39",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "flow",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "flow",
+          "to": "siem",
+          "pill": "T1071 / T1048",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "proxy + NDR",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "ATT&CK T1071: Covert signalling in HTTPS/DNS protocols\nATT&CK T1048: Exfiltration via ICMP / non-standard channels\nNIST SP 800-53 SC-7, SC-39 & SP 800-94 IDPS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:46:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped NDR timing/header alerts to MITRE ATT&CK T1071 & T1048"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, disguising covert signalling inside standard web or DNS traffic maps to T1071 Application Layer Protocol. Sneaking data out over ICMP or custom fields maps to T1048 Exfiltration Over Alternative Protocol. NIST SP 800-53 SC-7 and SP 800-94 guide boundary proxies and IDPS inspection to stop both."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Network Covert Channels",
+      "metrics": [
+        {
+          "label": "STORAGE",
+          "value": "Header Bits"
+        },
+        {
+          "label": "TIMING",
+          "value": "Time Deltas"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "storage",
+          "kind": "router",
+          "label": "Storage Channels",
+          "sub": "unused headers",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "timing",
+          "kind": "switch",
+          "label": "Timing Channels",
+          "sub": "packet gap modulation",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "norm",
+          "kind": "siem",
+          "label": "NDR + Normalise",
+          "sub": "proxy & IDPS",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "storage",
+          "to": "timing"
+        },
+        {
+          "from": "timing",
+          "to": "norm"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "storage",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "timing",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "norm",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Storage channels hide bits in unused header fields\n2. Timing channels hide bits in inter-packet spacing\n3. Defeat via NDR timing analytics & proxy normalisation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:47:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: network steganography turns protocol headers into storage channels and packet spacing into timing channels. Even when packet payloads look completely ordinary, NDR sensors detect bimodal time-delta clusters and header anomalies. Terminating traffic at normalising proxies eliminates both channels reliably."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the key difference between a covert storage channel and a covert timing channel?",
+      "options": [
+        "Storage channels embed bits into header fields or padding, whereas timing channels encode bits in delays between packets",
+        "Timing channels only work on local USB drives",
+        "Storage channels require disabling TCP/IP completely",
+        "Timing channels modify image pixels inside PNG files"
+      ],
+      "answer": 0,
+      "why": "Storage channels write secret data into protocol locations (headers, reserved bits), while timing channels modulate when packets are sent or delayed."
+    },
+    {
+      "q": "How can an NDR or IDS sensor spot a covert timing channel even when packet payloads are encrypted with TLS?",
+      "options": [
+        "By decrypting every TLS session without keys",
+        "By analysing inter-packet time-delta histograms for artificial bimodal clusters and unusual session persistence",
+        "By checking the user's browser bookmark list",
+        "By renaming the PCAP file to .csv"
+      ],
+      "answer": 1,
+      "why": "Timing metadata stays visible outside encryption, and encoding 0s and 1s with fixed short/long gaps leaves sharp statistical clusters in inter-arrival times."
+    },
+    {
+      "q": "Why does terminating connections at an application proxy defeat covert storage channels?",
+      "options": [
+        "The proxy copies every reserved header bit verbatim to the internet",
+        "The proxy generates completely fresh IP, TCP, and application headers on the outbound leg, scrubbing sender-crafted field values",
+        "The proxy turns off firewall logging automatically",
+        "Proxies force all traffic to use unencrypted HTTP"
+      ],
+      "answer": 1,
+      "why": "Protocol normalisation at an application proxy re-originates outbound connections with clean, freshly generated headers, erasing hidden header bits."
+    },
+    {
+      "q": "Which control helps weaken or disrupt covert timing channels at the network boundary?",
+      "options": [
+        "Allowing direct unproxied ICMP echo packets from every workstation to the internet",
+        "Traffic buffering/pacing at proxies combined with blocking unnecessary outbound protocols like raw ICMP",
+        "Disabling NTP time synchronisation on SOC sensors",
+        "Removing all IDS sensors from SPAN ports"
+      ],
+      "answer": 1,
+      "why": "Buffering or adding jitter at a proxy smears fine-grained timing gaps, while restricting unnecessary outbound protocols removes alternate channels."
+    }
+  ],
+  "glossary": [
+    "Covert Timing Channel",
+    "Covert Storage Channel",
+    "Protocol Normalisation",
+    "Steganography",
+    "IDS",
+    "PCAP",
+    "Time Delta",
+    "D3-NTA",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1048/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/94/final",
+    "https://www.sans.org/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1048/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/94/final",
+    "https://www.sans.org/"
+  ]
+}

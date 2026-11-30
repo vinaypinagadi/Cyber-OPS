@@ -1,0 +1,92 @@
+{
+  "id": "subnetting-cidr",
+  "title": "Subnetting & CIDR Quick Reference",
+  "module": "networking",
+  "tags": ["network", "cidr"],
+  "summary": "Fast reference for /24 to /30 CIDR masks, usable host math, subnet boundary checks, RFC 1918 private and RFC 5737 doc blocks, and VLAN segmentation checks.",
+  "whenToUse": "Use when sizing lab subnets, calculating network and broadcast boundaries, writing firewall CIDR allowlists, or isolating workloads across VLANs.",
+  "labWarning": "Allocate lab virtual networks inside private RFC 1918 or RFC 5737 documentation blocks that do not overlap with your host LAN.",
+  "groups": [
+    {
+      "name": "CIDR prefix table (/24 to /30) & boundaries",
+      "commands": [
+        {
+          "cmd": "Prefix Table: /24 to /30 (Netmask | Total IPs | Usable Hosts)",
+          "explain": "Incrementing a prefix by 1 bit halves the block size; usable hosts equal 2^(32 - prefix) - 2 because the first address is the network ID and the last is broadcast.",
+          "output": "/24  255.255.255.0    256 total  (254 usable)\n/25  255.255.255.128  128 total  (126 usable)\n/26  255.255.255.192   64 total   (62 usable)\n/27  255.255.255.224   32 total   (30 usable)\n/28  255.255.255.240   16 total   (14 usable)\n/29  255.255.255.248    8 total    (6 usable)\n/30  255.255.255.252    4 total    (2 usable)"
+        },
+        {
+          "cmd": "ipcalc 192.168.56.64/26",
+          "explain": "Calculate exact subnet boundaries (network ID, usable host range, and broadcast IP) before assigning static host addresses or firewall rules.",
+          "output": "Network:   192.168.56.64/26\nHostMin:   192.168.56.65\nHostMax:   192.168.56.126\nBroadcast: 192.168.56.127"
+        },
+        {
+          "cmd": "python3 -c \"import ipaddress; n=ipaddress.ip_network('10.10.20.0/28'); print(n.network_address, n.broadcast_address, n.num_addresses-2)\"",
+          "explain": "Verify subnet boundaries offline with Python's built-in ipaddress library when ipcalc is not installed.",
+          "output": "10.10.20.0 10.10.20.15 14"
+        }
+      ]
+    },
+    {
+      "name": "RFC 1918 private & RFC 5737 doc blocks",
+      "commands": [
+        {
+          "cmd": "RFC 1918 Private IPv4 Allocations",
+          "explain": "Three internal-only address blocks not routed on the public internet; gateways use NAT/PAT to share external connectivity.",
+          "output": "10.0.0.0/8      (10.0.0.0    - 10.255.255.255)  16,777,216 IPs\n172.16.0.0/12   (172.16.0.0  - 172.31.255.255)   1,048,576 IPs\n192.168.0.0/16  (192.168.0.0 - 192.168.255.255)     65,536 IPs"
+        },
+        {
+          "cmd": "RFC 5737 Documentation Blocks (TEST-NET-1/2/3)",
+          "explain": "Non-routable IPv4 ranges dedicated exclusively to documentation, architecture diagrams, and classroom examples.",
+          "output": "192.0.2.0/24     (TEST-NET-1)\n198.51.100.0/24  (TEST-NET-2)\n203.0.113.0/24   (TEST-NET-3)"
+        },
+        {
+          "cmd": "ip -4 route get 10.10.30.50",
+          "explain": "Verify which interface, source IP, and next-hop gateway the Linux routing table picks for a destination subnet.",
+          "output": "10.10.30.50 via 192.168.56.1 dev eth0 src 192.168.56.10 uid 1000",
+          "defenderSees": "Purely local kernel route lookup; emits no packets on the wire."
+        }
+      ]
+    },
+    {
+      "name": "VLAN segmentation & isolation rules",
+      "commands": [
+        {
+          "cmd": "ip -d link show type vlan",
+          "explain": "Inspect 802.1Q VLAN subinterfaces and numeric VLAN tags active on a Linux router or multi-homed server.",
+          "output": "4: eth0.20@eth0: <BROADCAST,MULTICAST,UP> ... vlan protocol 802.1Q id 20"
+        },
+        {
+          "cmd": "sudo ufw allow in on eth0.10 to 10.10.30.0/24 port 443 proto tcp",
+          "explain": "Permit workstations on VLAN 10 to reach only HTTPS on the server subnet (VLAN 30) while keeping database and admin VLANs blocked.",
+          "defenderSees": "Cross-VLAN flows hit the Layer 3 firewall, generating explicit allow/deny logs per zone."
+        },
+        {
+          "cmd": "sudo tcpdump -i eth0 -c 5 vlan",
+          "explain": "Verify 802.1Q VLAN headers on a lab trunk link to confirm traffic remains isolated by VLAN ID.",
+          "defenderSees": "Local passive packet capture requiring elevated network capture privileges."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Assigning a subnet's network address (.64 in /26) or broadcast address (.127) to a server interface",
+    "Picking 192.168.1.0/24 for a virtual lab when the host's physical Wi-Fi router already uses 192.168.1.0/24",
+    "Configuring separate VLANs on a switch without Layer 3 firewall ACLs between them, leaving lateral movement open"
+  ],
+  "defence": [
+    "Assign one dedicated subnet per security zone (Users, App Servers, Databases, Management) and deny inter-VLAN traffic by default",
+    "Right-size server subnets (/27–/29) instead of flat /16 networks to contain broadcast traffic and lateral scanning",
+    "Enforce DHCP snooping and egress source-IP filtering (BCP 38) so hosts cannot spoof addresses from other subnets"
+  ],
+  "relatedLessons": ["networking-subnetting-and-cidr", "networking-dhcp-and-nat"],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc4632",
+    "https://datatracker.ietf.org/doc/rfc1918/",
+    "https://datatracker.ietf.org/doc/html/rfc5737",
+    "https://datatracker.ietf.org/doc/html/rfc2131",
+    "https://datatracker.ietf.org/doc/html/rfc3022",
+    "https://man7.org/linux/man-pages/man8/ip-link.8.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

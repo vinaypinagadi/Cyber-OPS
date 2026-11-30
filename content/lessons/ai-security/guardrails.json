@@ -1,0 +1,1125 @@
+{
+  "id": "ai-guardrails",
+  "route": "ai-security/guardrails",
+  "module": "ai-security",
+  "title": "AI Security: Layered Guardrails & Telemetry",
+  "description": "Learn why probabilistic models need deterministic input/output guardrails, strict JSON schema validation, rate limiting, and central SIEM telemetry outside the model.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's AI API Gateway (guard.orbitbank.internal, 10.10.28.10) protecting the Lending Assistant (10.10.28.50)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1565",
+      "techniqueName": "Data Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1565/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Wrapping Orbit Bank's Lending AI in Controls",
+      "metrics": [
+        {
+          "label": "GATEWAY IP",
+          "value": "10.10.28.10"
+        },
+        {
+          "label": "MODEL IP",
+          "value": "10.10.28.50"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "guard-lab",
+          "label": "Orbit Bank AI Gateway Zone · 10.10.28.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "user",
+          "label": "Loan Officer",
+          "sub": "192.168.56.40",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "AI Gateway",
+          "sub": "10.10.28.10",
+          "x": 380,
+          "y": 260,
+          "tone": "teal"
+        },
+        {
+          "id": "llm",
+          "kind": "server",
+          "label": "Lending Model",
+          "sub": "10.10.28.50",
+          "x": 645,
+          "y": 195
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.28.90",
+          "x": 645,
+          "y": 325,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "llm",
+          "label": "checked traffic"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "gw",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "client",
+          "to": "gw",
+          "pill": "loan check req",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 2.7,
+          "action": "flow",
+          "from": "gw",
+          "to": "llm",
+          "pill": "validated prompt",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Gateway: guard.orbitbank.internal (10.10.28.10)\nPrinciple: Enforce hard security rules in code outside the LLM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:00:01",
+          "source": "web",
+          "severity": "info",
+          "message": "AI Gateway active in front of Lending Assistant (10.10.28.50)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank places a deterministic AI Gateway in front of its Lending Assistant. Every prompt and model response passes through software checks before touching backend systems. The gateway also streams structured telemetry straight to the SOC."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Probabilistic Models vs Deterministic Code",
+      "metrics": [
+        {
+          "label": "MODEL RULE",
+          "value": "PROBABILISTIC"
+        },
+        {
+          "label": "CODE RULE",
+          "value": "DETERMINISTIC"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "prob-zone",
+          "label": "Model Reasoning (Soft)",
+          "x": 45,
+          "y": 128,
+          "width": 325,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "det-zone",
+          "label": "Outer Guardrail (Hard)",
+          "x": 400,
+          "y": 120,
+          "width": 355,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "prompt",
+          "kind": "laptop",
+          "label": "System Prompt",
+          "sub": "best-effort guidance",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "llm",
+          "kind": "server",
+          "label": "LLM Output",
+          "sub": "predicts tokens",
+          "x": 300,
+          "y": 260
+        },
+        {
+          "id": "pep",
+          "kind": "firewall",
+          "label": "Policy Engine",
+          "sub": "strict allow/deny",
+          "x": 485,
+          "y": 260
+        },
+        {
+          "id": "api",
+          "kind": "database",
+          "label": "Lending Core",
+          "sub": "10.10.40.20",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "prompt",
+          "to": "llm"
+        },
+        {
+          "from": "llm",
+          "to": "pep"
+        },
+        {
+          "from": "pep",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "prompt",
+          "to": "llm",
+          "pill": "soft rule",
+          "tone": "beige",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "llm",
+          "to": "pep",
+          "pill": "JSON draft",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 3.5,
+          "action": "flow",
+          "from": "pep",
+          "to": "api",
+          "pill": "verified call",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CORE PRINCIPLE",
+          "text": "Prompt rules = probabilistic (can vary)\nCode guardrails = deterministic (always enforced)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:01:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Policy Enforcement Point decoupled from LLM text generation"
+        }
+      ],
+      "narration": {
+        "en": "Language models predict probable text, so prompt instructions alone are never hard security guarantees. Deterministic guardrails live in ordinary code outside the model. They apply exact business limits, allowlists, and types every single time."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Input, Schema & Output Validation Pipeline",
+      "metrics": [
+        {
+          "label": "STAGES",
+          "value": "3 GATES"
+        },
+        {
+          "label": "SCHEMA",
+          "value": "JSON STRICT"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pipe-zone",
+          "label": "Layered Guardrail Pipeline",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "in-gate",
+          "kind": "firewall",
+          "label": "Input Guardrail",
+          "sub": "rate + length + policy",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "llm",
+          "kind": "server",
+          "label": "Lending Model",
+          "sub": "10.10.28.50",
+          "x": 335,
+          "y": 260
+        },
+        {
+          "id": "out-gate",
+          "kind": "firewall",
+          "label": "Schema Check",
+          "sub": "types + ranges",
+          "x": 510,
+          "y": 260
+        },
+        {
+          "id": "app",
+          "kind": "database",
+          "label": "Safe Execution",
+          "sub": "business rules",
+          "x": 655,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "in-gate",
+          "to": "llm"
+        },
+        {
+          "from": "llm",
+          "to": "out-gate"
+        },
+        {
+          "from": "out-gate",
+          "to": "app"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "in-gate",
+          "to": "llm",
+          "pill": "1. input ok",
+          "tone": "blue",
+          "duration": 1.5
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "llm",
+          "to": "out-gate",
+          "pill": "2. typed JSON",
+          "tone": "teal",
+          "duration": 1.5
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "out-gate",
+          "to": "app",
+          "pill": "3. policy pass",
+          "tone": "green",
+          "duration": 1.5
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PIPELINE GATES",
+          "text": "Ingress: Token quotas, rate limits, input classifiers\nEgress: JSON Schema check + numeric bounds + allowlist",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:02:14",
+          "source": "web",
+          "severity": "info",
+          "message": "Request passed input quota and output JSON schema checks"
+        }
+      ],
+      "narration": {
+        "en": "A layered pipeline checks traffic twice. Input guardrails enforce rate limits, token caps, and policy filters before inference. Output guardrails then validate the model's JSON schema and numeric ranges before any backend code executes."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Out-of-Bounds Outputs & Burst Probing",
+      "metrics": [
+        {
+          "label": "REQ RATE",
+          "value": "HIGH"
+        },
+        {
+          "label": "SCHEMA ERR",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "gw-target",
+          "label": "AI Gateway Perimeter · 10.10.28.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Automated Prober",
+          "sub": "192.0.2.77",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "AI Gateway",
+          "sub": "10.10.28.10",
+          "x": 380,
+          "y": 215
+        },
+        {
+          "id": "llm",
+          "kind": "server",
+          "label": "Lending Model",
+          "sub": "10.10.28.50",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.28.90",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "llm"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "guardrail logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "gw",
+          "pill": "burst + bad field",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "llm",
+          "to": "gw",
+          "pill": "invalid amount",
+          "tone": "pink",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 1,
+          "value": "4",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "THREAT CONCEPT",
+          "text": "Output candidate: {\"loan_amount\": -50000, \"tier\": \"override\"}\n# Invalid fields & rapid bursts test outer bounds",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "schema + rate alert",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "5",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "GW=guard-01 EVENT=schema_validation_fail RATE=throttled\nSRC=192.0.2.77 ACTION=DROPPED_422",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:04:05",
+          "source": "web",
+          "severity": "warn",
+          "message": "Output schema validator rejected negative loan_amount and unknown tier enum"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "12:04:06",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Token rate limit and repeated schema-failure alert triggered for 192.0.2.77",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When a tester fires rapid bursts or tricks the model into outputting negative numbers and unexpected fields, the outer schema check rejects the output cleanly. Switch to Defender View to watch the gateway throttle the burst and alert the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Tracking Guardrail Rejections & Token Spikes",
+      "metrics": [
+        {
+          "label": "GATEWAY",
+          "value": "THROTTLED"
+        },
+        {
+          "label": "SCHEMA ERR",
+          "value": "BLOCKED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "5"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "source",
+          "kind": "laptop",
+          "label": "Caller Endpoint",
+          "sub": "192.0.2.77",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "AI Gateway",
+          "sub": "emits metrics",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "llm",
+          "kind": "server",
+          "label": "Lending Model",
+          "sub": "10.10.28.50",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.28.90",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "source",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "llm",
+          "dashed": true
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "source",
+          "to": "gw",
+          "pill": "burst traffic",
+          "tone": "threat",
+          "duration": 1.5
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "alert stream",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "ALERT: Repeated guardrail blocks or token quota bursts\nFields: user_id, guardrail_rule, latency, token_count",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:05:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Per-identity token bucket exceeded on guard.orbitbank.internal"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "12:05:02",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Case #OB-430: Repeated schema rejections correlated to automated probing"
+        }
+      ],
+      "narration": {
+        "en": "AI telemetry records guardrail decisions alongside token usage, latency, and caller identity. A sudden spike in schema rejections or token consumption signals probing or abuse. Correlating those signals in the SIEM helps teams throttle bad sessions fast."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Deterministic Validation & Rate Limiting",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "LOW"
+        },
+        {
+          "label": "VALIDATION",
+          "value": "STRICT"
+        },
+        {
+          "label": "QUOTAS",
+          "value": "ENFORCED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Gateway Zone · 10.10.28.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "user",
+          "label": "Caller",
+          "sub": "token bucket limit",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Deterministic Gate",
+          "sub": "schema + allowlist",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "guardrails active",
+            "value": 40
+          }
+        },
+        {
+          "id": "api",
+          "kind": "database",
+          "label": "Lending Core",
+          "sub": "verified requests",
+          "x": 650,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "api",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "gw",
+          "pill": "bad schema",
+          "tone": "threat",
+          "duration": 1.5
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "gw"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "gw",
+          "value": 96,
+          "label": "guardrails active"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "POLICY-AS-CODE",
+          "tone": "defence",
+          "text": "schema: { loan_amount: int(100..50000), tier: enum(A,B) }\nrate_limit: 30 req/min + 8k tokens/min per user\nfailsafe: reject invalid JSON with generic error ID",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:06:10",
+          "source": "web",
+          "severity": "info",
+          "message": "Deterministic schema check and token rate limiter blocked malformed request"
+        }
+      ],
+      "narration": {
+        "en": "Strong AI guardrails combine strict JSON schemas, explicit business rules in application code, and per-user rate and token limits. If validation fails, fail closed with a safe generic message and log a trace ID for defenders."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Guardrail Controls to Frameworks",
+      "metrics": [
+        {
+          "label": "NIST RMF",
+          "value": "MEASURE"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1565",
+          "techniqueName": "Data Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1565/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "nist",
+          "kind": "server",
+          "label": "NIST Measure",
+          "sub": "telemetry & quotas",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "attck",
+          "kind": "siem",
+          "label": "ATT&CK Mapping",
+          "sub": "T1190 & T1565",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Platform Team",
+          "sub": "tunes thresholds",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "nist",
+          "to": "attck"
+        },
+        {
+          "from": "attck",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "nist",
+          "to": "attck",
+          "pill": "T1190 / T1565",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "attck",
+          "to": "soc",
+          "pill": "policy update",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "ATT&CK T1190: Endpoint abuse | T1565: Output/data tampering\nNIST AI RMF Measure + Manage: monitor drift & enforce gates",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Guardrail telemetry mapped to ATT&CK T1190, T1565 and NIST Measure"
+        }
+      ],
+      "narration": {
+        "en": "Unvalidated model outputs risk endpoint abuse mapped to T1190 and data integrity manipulation mapped to T1565. Continuous guardrail telemetry also fulfills the NIST AI RMF Measure and Manage functions by tracking real runtime behavior."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Deterministic Guardrails Around AI",
+      "metrics": [
+        {
+          "label": "ENFORCEMENT",
+          "value": "IN CODE"
+        },
+        {
+          "label": "CONTROL",
+          "value": "SCHEMA + RATE"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "input",
+          "kind": "firewall",
+          "label": "Input Limits",
+          "sub": "rate + token caps",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "schema",
+          "kind": "server",
+          "label": "Schema Gate",
+          "sub": "strict types + rules",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Telemetry",
+          "sub": "alert on anomalies",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "schema"
+        },
+        {
+          "from": "schema",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "input",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "schema",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Treat model rules as probabilistic, never hard enforcement\n2. Validate outputs with strict schemas & bounds outside the LLM\n3. Rate-limit requests/tokens and stream events to SIEM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Guardrails & Telemetry knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: never rely on prompt wording alone for security enforcement. Wrap your AI service with deterministic input quotas, strict output schema validation, and central SIEM telemetry."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why must critical business limits and validation live outside the language model in deterministic code?",
+      "options": [
+        "Because LLMs are probabilistic and prompt rules alone can be bypassed or mispredicted",
+        "Because JSON files cannot be transmitted over HTTPS",
+        "Because deterministic code automatically runs without a CPU",
+        "Because rate limiting turns off TLS encryption"
+      ],
+      "answer": 0,
+      "why": "Language models generate probabilistic outputs, whereas deterministic code guarantees strict type, range, and policy checks every time."
+    },
+    {
+      "q": "What does strict JSON schema validation accomplish before an AI output calls a backend API?",
+      "options": [
+        "It replaces the need for user authentication",
+        "It verifies exact field names, data types, enums, and value bounds before execution",
+        "It trains the model on customer records automatically",
+        "It disables SIEM logging to reduce storage"
+      ],
+      "answer": 1,
+      "why": "Schema validation rejects malformed, unexpected, or out-of-range fields generated by an LLM before downstream systems consume them."
+    },
+    {
+      "q": "Why do AI gateways enforce both request rate limits and token-per-minute quotas?",
+      "options": [
+        "To let anonymous users run unlimited parallel prompts",
+        "To protect availability, control compute cost, and slow automated probing",
+        "To disable input validation during traffic bursts",
+        "To expose stack traces to every caller"
+      ],
+      "answer": 1,
+      "why": "Rate and token limits prevent resource exhaustion, runaway costs, and high-speed automated probing of guardrails."
+    },
+    {
+      "q": "Which telemetry signal best warns SOC analysts that someone is probing an AI gateway's boundaries?",
+      "options": [
+        "A single scheduled health check returning HTTP 200",
+        "Repeated schema-validation failures, policy blocks, and token velocity spikes from one identity",
+        "Normal NTP clock synchronization messages",
+        "Daily static HTML documentation hits"
+      ],
+      "answer": 1,
+      "why": "Clusters of guardrail rejections and abnormal token bursts indicate active testing or abuse against the AI endpoint."
+    }
+  ],
+  "glossary": [
+    "Guardrail",
+    "Schema Validation",
+    "Rate Limiting",
+    "Telemetry",
+    "Policy Enforcement Point",
+    "Input Validation",
+    "Allowlist",
+    "SIEM"
+  ],
+  "references": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ],
+  "sources": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "tls-and-pki",
+  "title": "TLS 1.3 & PKI Certificate Cheat Sheet",
+  "module": "cryptography",
+  "tags": ["crypto", "tls", "pki"],
+  "summary": "TLS 1.3 and X.509 Public Key Infrastructure authenticate endpoints, encrypt traffic with forward-secret ciphers, and enforce certificate chain and revocation validation.",
+  "whenToUse": "Use when auditing HTTPS endpoints, inspecting X.509 Subject Alternative Names and expiry dates, verifying TLS 1.3 ciphers, or troubleshooting chain and OCSP issues.",
+  "labWarning": "Probe TLS handshakes and certificate chains only against your own lab servers or internal domains (such as api.lab:443, gateway.internal:443, or 192.168.56.x).",
+  "groups": [
+    {
+      "name": "TLS 1.3 handshake & cipher verification",
+      "commands": [
+        {
+          "cmd": "openssl s_client -connect api.lab:443 -servername api.lab -tls1_3 < /dev/null",
+          "explain": "Test that a lab TLS endpoint negotiates TLS 1.3 with SNI (-servername) and inspect the selected cipher suite, peer chain, and verification status.",
+          "output": "Protocol  : TLSv1.3\nCipher    : TLS_AES_256_GCM_SHA384\nVerify return code: 0 (ok)",
+          "defenderSees": "Server TLS logs record negotiated protocol versions, cipher suites, and alert codes for failed client handshakes."
+        },
+        {
+          "cmd": "openssl s_client -connect api.lab:443 -servername api.lab -tls1_2 -no_tls1_3 < /dev/null",
+          "explain": "Confirm TLS 1.2 compatibility (if permitted) restricts connections to forward-secret ECDHE + AEAD suites, while legacy TLS 1.0/1.1 probes (-tls1 / -tls1_1) are rejected.",
+          "defenderSees": "Load-balancer telemetry flags deprecated TLS 1.0/1.1 handshake attempts and outdated client inventories."
+        },
+        {
+          "cmd": "openssl s_client -connect gateway.internal:443 -cert client.crt -key client.key -CAfile lab-ca.crt < /dev/null",
+          "explain": "Verify mutual TLS (mTLS) between internal services by presenting a client certificate signed by the lab Certificate Authority.",
+          "defenderSees": "Ingress proxies log client certificate Subject/serial numbers and deny requests missing a trusted client cert."
+        }
+      ]
+    },
+    {
+      "name": "X.509 certificate inspection & SAN checks",
+      "commands": [
+        {
+          "cmd": "openssl x509 -in server.crt -noout -subject -issuer -dates -ext subjectAltName",
+          "explain": "Inspect a PEM certificate's Subject, issuer CA, validity dates (notBefore/notAfter), and Subject Alternative Name (SAN) DNS entries required by modern TLS clients.",
+          "output": "subject=CN=api.lab\nissuer=CN=CyberOps Lab Intermediate CA\nnotAfter=Nov 30 12:00:00 2027 GMT\nX509v3 Subject Alternative Name:\n    DNS:api.lab, DNS:*.api.lab",
+          "defenderSees": "Certificate monitors alert ahead of notAfter expiry and verify SAN entries match authorized hostnames."
+        },
+        {
+          "cmd": "openssl x509 -in server.crt -noout -pubkey | openssl pkey -pubin -outform der | openssl dgst -sha256",
+          "explain": "Compute the Subject Public Key Info (SPKI) fingerprint to verify key continuity or match a leaf certificate to its private key."
+        },
+        {
+          "cmd": "openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout api.key -out api.csr -subj \"/CN=api.lab\" -addext \"subjectAltName=DNS:api.lab\"",
+          "explain": "Generate an ECDSA P-256 private key and Certificate Signing Request (CSR) with explicit SAN entries for lab CA signing."
+        }
+      ]
+    },
+    {
+      "name": "Chain validation & OCSP revocation",
+      "commands": [
+        {
+          "cmd": "openssl verify -CAfile lab-root-ca.crt -untrusted lab-intermediate-ca.crt server.crt",
+          "explain": "Verify the complete X.509 trust path from the leaf certificate through intermediate CA certificates up to the trusted root CA.",
+          "output": "server.crt: OK",
+          "defenderSees": "Missing intermediate certificates trigger client trust-chain failures even when the leaf certificate has not expired."
+        },
+        {
+          "cmd": "openssl s_client -connect api.lab:443 -servername api.lab -status < /dev/null | grep -A 6 \"OCSP Response Status\"",
+          "explain": "Verify that the TLS server attaches a valid stapled OCSP response confirming the certificate is active and unrevoked.",
+          "output": "OCSP Response Status: successful (0x0)\nCert Status: good",
+          "defenderSees": "Proxy health checks monitor OCSP staple freshness so clients do not fall back to unstapled revocation queries."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Issuing a certificate with only a Common Name (CN) and no Subject Alternative Name (SAN), which modern browsers reject",
+    "Serving only the leaf certificate without its intermediate CA chain, causing intermittent validation failures",
+    "Leaving TLS 1.0/1.1 or static RSA key-exchange ciphers enabled alongside TLS 1.3",
+    "Disabling certificate verification in application HTTP clients instead of configuring the proper CA trust bundle"
+  ],
+  "defence": [
+    "Enforce TLS 1.3 (and optionally hardened TLS 1.2 with ECDHE + AEAD suites only) on all endpoints",
+    "Automate short-lived certificate issuance and renewal (ACME/PKI) with expiration alerting well before notAfter",
+    "Serve full intermediate certificate chains, enable OCSP stapling, and enforce strict HSTS headers",
+    "Require mutual TLS (mTLS) with a dedicated internal CA for internal service-to-service traffic"
+  ],
+  "relatedLessons": [
+    "crypto-pki-and-certificates",
+    "crypto-tls-in-depth",
+    "networking-tls-and-vpns"
+  ],
+  "sources": [
+    "https://docs.openssl.org/master/man1/openssl-s_client/",
+    "https://docs.openssl.org/master/man1/openssl-x509/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html",
+    "https://www.rfc-editor.org/rfc/rfc8446"
+  ],
+  "lastReviewed": "2026-11-30"
+}

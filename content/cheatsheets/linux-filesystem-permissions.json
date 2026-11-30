@@ -1,0 +1,89 @@
+{
+  "id": "linux-filesystem-permissions",
+  "title": "Linux Filesystem & Permissions Cheat Sheet",
+  "module": "linux",
+  "tags": ["linux", "permissions"],
+  "summary": "Quick reference for inspecting Linux file permissions, fixing ownership, auditing SUID binaries, and verifying /etc/shadow and sticky-bit protections.",
+  "whenToUse": "Use during host hardening, troubleshooting permission denied errors, or auditing unexpected world-writable and privileged files in a lab.",
+  "labWarning": "Test permission changes inside a lab VM before applying them on live servers; incorrect modes on /etc or sudo binaries can break logins.",
+  "groups": [
+    {
+      "name": "Inspecting files & sensitive paths",
+      "commands": [
+        {
+          "cmd": "ls -la /etc/passwd /etc/shadow",
+          "explain": "Compare standard account metadata (/etc/passwd, world-readable) against password hashes (/etc/shadow, restricted to root and the shadow group).",
+          "output": "-rw-r--r-- 1 root root   2140 Nov 10 09:12 /etc/passwd\n-rw-r----- 1 root shadow 1184 Nov 10 09:12 /etc/shadow",
+          "defenderSees": "Read-only metadata check; unprivileged attempts to read /etc/shadow trigger permission-denied audit events if watched."
+        },
+        {
+          "cmd": "ls -ld /tmp /var/tmp",
+          "explain": "Confirm the sticky bit ('t' in drwxrwxrwt) is set on shared temporary directories so users can delete or rename only files they own.",
+          "output": "drwxrwxrwt 12 root root 4096 Nov 30 10:15 /tmp\ndrwxrwxrwt  4 root root 4096 Nov 30 09:40 /var/tmp"
+        },
+        {
+          "cmd": "stat -c '%a %U:%G %n' /etc/sudoers ~/.ssh/authorized_keys",
+          "explain": "Display exact octal modes alongside owner and group names when verifying strict SSH and sudo access controls."
+        }
+      ]
+    },
+    {
+      "name": "Updating permissions & ownership",
+      "commands": [
+        {
+          "cmd": "chmod 600 ~/.ssh/id_ed25519",
+          "explain": "Restrict private SSH key access to owner read/write only so OpenSSH does not reject an exposed key.",
+          "defenderSees": "Permission change syscall logged when audit rules monitor user key directories."
+        },
+        {
+          "cmd": "chmod 1777 /srv/lab-drop",
+          "explain": "Set the sticky bit (leading 1) on a shared drop directory so contributors cannot delete one another's files."
+        },
+        {
+          "cmd": "sudo chown root:www-data /var/www/app.conf && sudo chmod 640 /var/www/app.conf",
+          "explain": "Keep write ownership with root while allowing only the web service group to read configuration secrets.",
+          "defenderSees": "Sudo command execution logged in /var/log/auth.log and the systemd journal."
+        }
+      ]
+    },
+    {
+      "name": "Auditing risky permissions with find",
+      "commands": [
+        {
+          "cmd": "find / -xdev -type f -perm -4000 2>/dev/null",
+          "explain": "Locate SUID executables on the root filesystem that run with the file owner's privileges (typically root).",
+          "output": "/usr/bin/passwd\n/usr/bin/sudo\n/usr/bin/su",
+          "defenderSees": "Broad directory traversal; unusual non-admin invocation can trigger host discovery alerts."
+        },
+        {
+          "cmd": "find /var /srv /tmp -xdev -type d \\( -perm -0002 -a ! -perm -1000 \\) 2>/dev/null",
+          "explain": "Identify world-writable directories missing the sticky bit where any local user could tamper with another user's files."
+        },
+        {
+          "cmd": "find /home /etc -xdev -nouser -o -nogroup 2>/dev/null",
+          "explain": "Find orphaned files belonging to deleted users or groups before a recycled UID/GID inherits access."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Running chmod 777 to bypass an access error instead of assigning proper user/group ownership",
+    "Using chmod -R 644 on a folder and stripping the execute (+x) bit required to enter subdirectories",
+    "Leaving /etc/shadow readable by regular users or failing to check sticky bits on shared directories"
+  ],
+  "defence": [
+    "Enforce least-privilege modes (umask 027 on services, 600 on private keys, 640 on service configs)",
+    "Compare SUID/SGID binaries and world-writable paths periodically against a clean host baseline",
+    "Configure auditd watches on /etc/passwd, /etc/shadow, and /etc/sudoers to alert on unauthorized edits"
+  ],
+  "relatedLessons": ["linux-filesystem-layout", "linux-users-groups-permissions"],
+  "sources": [
+    "https://man7.org/linux/man-pages/man1/ls.1.html",
+    "https://man7.org/linux/man-pages/man1/chmod.1.html",
+    "https://man7.org/linux/man-pages/man1/chown.1.html",
+    "https://man7.org/linux/man-pages/man1/find.1.html",
+    "https://man7.org/linux/man-pages/man5/shadow.5.html",
+    "https://man7.org/linux/man-pages/man7/hier.7.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

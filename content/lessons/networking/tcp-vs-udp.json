@@ -1,0 +1,1092 @@
+{
+  "id": "networking-tcp-vs-udp",
+  "route": "networking/tcp-vs-udp",
+  "module": "networking",
+  "title": "Networking: TCP vs UDP Trade-offs",
+  "description": "Compare connection-oriented TCP reliability against stateless low-latency UDP datagrams, understand UDP reflection amplification risks, and configure defensive firewall rules.",
+  "level": "beginner",
+  "scenario": "Orbit Bank branch client talking to HTTPS Ledger Portal (TCP 443) and internal DNS/NTP services (UDP 53/123)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1498",
+      "techniqueName": "Network Denial of Service",
+      "url": "https://attack.mitre.org/techniques/T1498/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Choosing the Right Transport at Orbit Bank",
+      "metrics": [
+        {
+          "label": "TCP SERVICE",
+          "value": "HTTPS :443"
+        },
+        {
+          "label": "UDP SERVICE",
+          "value": "DNS :53"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch",
+          "label": "Orbit Bank Transport Lab · 10.10.20.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Teller App",
+          "sub": "10.10.20.25",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Segment Firewall",
+          "sub": "TCP & UDP policies",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "Ledger Portal",
+          "sub": "TCP 443 · Reliable",
+          "x": 650,
+          "y": 200
+        },
+        {
+          "id": "dns",
+          "kind": "server",
+          "label": "Branch DNS",
+          "sub": "UDP 53 · Fast lookup",
+          "x": 650,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "web"
+        },
+        {
+          "from": "fw",
+          "to": "dns",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "dns",
+          "pill": "UDP :53 query",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "client",
+          "to": "web",
+          "pill": "TCP :443 transfer",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TRANSPORT CHOICE",
+          "text": "DNS lookup (UDP 53): single fast datagram\nBank transfer (TCP 443): ordered, verified stream",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:20:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Permitted UDP 53 lookup and stateful TCP 443 session from 10.10.20.25"
+        }
+      ],
+      "narration": {
+        "en": "Layer 4 transport protocols decide how applications send data across IP networks. Orbit Bank's teller app uses UDP for quick single-packet DNS lookups and TCP for banking transfers where every single byte must arrive intact and in order."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "TCP Reliability vs UDP Simplicity",
+      "metrics": [
+        {
+          "label": "TCP HEADER",
+          "value": "20+ bytes"
+        },
+        {
+          "label": "UDP HEADER",
+          "value": "8 bytes"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tcp-zone",
+          "label": "TCP (RFC 9293) · Stateful & Ordered",
+          "x": 40,
+          "y": 128,
+          "width": 345,
+          "height": 297,
+          "tone": "green"
+        },
+        {
+          "id": "udp-zone",
+          "label": "UDP (RFC 768) · Stateless Datagrams",
+          "x": 410,
+          "y": 115,
+          "width": 345,
+          "height": 310,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tcp-c",
+          "kind": "laptop",
+          "label": "TCP Sender",
+          "sub": "tracks Seq/ACK",
+          "x": 125,
+          "y": 265
+        },
+        {
+          "id": "tcp-s",
+          "kind": "server",
+          "label": "TCP Receiver",
+          "sub": "reorders + retries",
+          "x": 300,
+          "y": 265
+        },
+        {
+          "id": "udp-c",
+          "kind": "laptop",
+          "label": "UDP Sender",
+          "sub": "no handshake",
+          "x": 495,
+          "y": 265
+        },
+        {
+          "id": "udp-s",
+          "kind": "server",
+          "label": "UDP Receiver",
+          "sub": "processes on arrival",
+          "x": 665,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "tcp-c",
+          "to": "tcp-s"
+        },
+        {
+          "from": "udp-c",
+          "to": "udp-s",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tcp-c",
+          "to": "tcp-s",
+          "pill": "Data + Seq",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "tcp-s",
+          "to": "tcp-c",
+          "pill": "ACK received",
+          "tone": "green",
+          "duration": 1.5
+        },
+        {
+          "at": 0.4,
+          "action": "flow",
+          "from": "udp-c",
+          "to": "udp-s",
+          "pill": "Datagram (no ACK)",
+          "tone": "blue",
+          "duration": 1.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "HEADER COMPARISON",
+          "text": "TCP (RFC 9293): 20-byte base header, ACKs, flow control\nUDP (RFC 768):  8-byte header (Src/Dst Port, Len, Checksum)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:21:05",
+          "source": "system",
+          "severity": "info",
+          "message": "TCP acknowledged ordered stream; UDP delivered datagram without session state"
+        }
+      ],
+      "narration": {
+        "en": "TCP adds a 20-byte header with sequence numbers, acknowledgments, and congestion control so lost packets are resent automatically. UDP keeps only an 8-byte header with ports, length, and checksum, trading delivery guarantees for minimal latency on voice, DNS, or time sync."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Handling Packet Loss in TCP vs UDP",
+      "metrics": [
+        {
+          "label": "TCP RETRY",
+          "value": "Automatic"
+        },
+        {
+          "label": "UDP RETRY",
+          "value": "App-level"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "loss-zone",
+          "label": "Congested Link · Behaviour Under Packet Drop",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sender",
+          "kind": "laptop",
+          "label": "Branch Client",
+          "sub": "sends 3 segments",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "rtr",
+          "kind": "router",
+          "label": "Busy Link",
+          "sub": "drops #2 briefly",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "srv",
+          "kind": "server",
+          "label": "Core Service",
+          "sub": "receives stream",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "sender",
+          "to": "rtr"
+        },
+        {
+          "from": "rtr",
+          "to": "srv"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sender",
+          "to": "rtr",
+          "pill": "TCP #2 dropped",
+          "tone": "threat",
+          "duration": 1.4
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "sender",
+          "to": "srv",
+          "pill": "TCP retransmits #2",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "RELIABILITY TRADE-OFF",
+          "text": "TCP: Retransmits missing bytes; pauses head-of-line\nUDP: Skips lost datagram; avoids retry stall",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.8,
+          "timestamp": "09:22:08",
+          "source": "system",
+          "severity": "info",
+          "message": "TCP detected missing segment #2 and retransmitted; UDP video/audio skips gap"
+        }
+      ],
+      "narration": {
+        "en": "When a busy router drops packet number two, TCP detects the missing acknowledgment and retransmits so the application receives complete data. UDP never stalls waiting for a lost datagram, which is why real-time calls prefer UDP while file transfers and banking APIs rely on TCP."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "UDP Reflection and Amplification Risk",
+      "metrics": [
+        {
+          "label": "REQUEST SIZE",
+          "value": "64 B"
+        },
+        {
+          "label": "REPLY SIZE",
+          "value": "3.2 KB"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "amp-zone",
+          "label": "Stateless UDP Spoofing · Reflection Path",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Spoofed Sender",
+          "sub": "forges src = 203.0.113.5",
+          "x": 140,
+          "y": 215
+        },
+        {
+          "id": "reflector",
+          "kind": "server",
+          "label": "Open UDP Service",
+          "sub": "unfiltered DNS/NTP",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "victim",
+          "kind": "firewall",
+          "label": "Orbit Edge",
+          "sub": "203.0.113.5",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "flags UDP spike",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "reflector"
+        },
+        {
+          "from": "reflector",
+          "to": "victim"
+        },
+        {
+          "from": "victim",
+          "to": "siem",
+          "dashed": true,
+          "label": "netflow"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "reflector",
+          "pill": "Small UDP (spoofed src)",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "reflector",
+          "to": "victim",
+          "pill": "50x Amplified Reply!",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "WHY UDP AMPLIFIES",
+          "tone": "alert",
+          "text": "No handshake -> reflector cannot verify source IP\nSmall query triggers large response to victim IP",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "victim",
+          "to": "siem",
+          "pill": "Unsolicited UDP flood",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "9",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "Inbound UDP replies with no matching outbound query\nBandwidth ratio > 30:1 from external UDP :53/:123",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "09:23:12",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Unsolicited large UDP responses arriving at 203.0.113.5 without prior state",
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "09:23:13",
+          "source": "siem",
+          "severity": "critical",
+          "message": "UDP reflection signature: High inbound volume from port 53/123 reflectors",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Because UDP does not require a handshake, a sender can forge someone else's source IP address. An open UDP service then sends a much larger response straight to the spoofed victim, creating a reflection amplification flood. Switch to Defender View to inspect the unsolicited reply spike."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Unsolicited UDP and Asymmetric Flows",
+      "metrics": [
+        {
+          "label": "UNMATCHED UDP",
+          "value": "94%"
+        },
+        {
+          "label": "SOURCE PORT",
+          "value": "53 / 123"
+        },
+        {
+          "label": "ALERTS",
+          "value": "6"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank Perimeter Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "cloud",
+          "label": "External Reflectors",
+          "sub": "high UDP bytes in",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "state table miss",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "ids",
+          "kind": "server",
+          "label": "NetFlow Collector",
+          "sub": "tracks byte ratio",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "alerts on flood",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "ext",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "ids"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ext",
+          "to": "fw",
+          "pill": "UDP replies (no state)",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "State miss burst",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "STATEFUL DETECTION",
+          "tone": "alert",
+          "text": "Firewall state table shows 0 matching outbound queries\nNetFlow flags sudden inbound UDP/53 & UDP/123 spike",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:24:02",
+          "source": "firewall",
+          "severity": "alert",
+          "message": "Stateful inspection dropped unsolicited UDP packets from external port 123"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:24:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "NetFlow threshold crossed: inbound UDP > 10x baseline"
+        }
+      ],
+      "narration": {
+        "en": "Stateful firewalls catch reflected UDP right away because the firewall has no record of Orbit Bank ever sending the original request. Combined with NetFlow byte counters, SOC analysts spot asymmetric inbound UDP spikes within seconds."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Firewall State, Rate Limiting, and Clean Egress",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "70"
+        },
+        {
+          "label": "BLOCKED UDP",
+          "value": "0"
+        },
+        {
+          "label": "FIREWALL",
+          "value": "STATEFUL"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Transport Perimeter",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "flood",
+          "kind": "attacker",
+          "label": "Unsolicited UDP",
+          "sub": "unmatched replies",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Stateful Firewall",
+          "sub": "drops + rate limits",
+          "x": 395,
+          "y": 235,
+          "progress": {
+            "label": "UDP policy filter",
+            "value": 40
+          }
+        },
+        {
+          "id": "dns",
+          "kind": "server",
+          "label": "Internal DNS",
+          "sub": "LAN-only recursion",
+          "x": 650,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "flood",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "dns",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "flood",
+          "to": "fw",
+          "pill": "Reflected UDP",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "UDP policy filter"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 0,
+          "value": "15"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 1,
+          "value": "420"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TRANSPORT HARDENING",
+          "tone": "defence",
+          "text": "1. Allow only stateful return UDP & internal resolvers\n2. Disable open recursion; apply UDP rate limits\n3. Enforce BCP 38 so our hosts cannot spoof",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.6,
+          "timestamp": "09:25:10",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Stateful policy dropped unmatched inbound UDP and enforced rate limit"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:25:11",
+          "source": "dns",
+          "severity": "info",
+          "message": "DNS recursion restricted to internal RFC 1918 subnets only"
+        }
+      ],
+      "narration": {
+        "en": "Defenders protect both sides of UDP traffic. Stateful firewall rules drop unsolicited replies, internal resolvers disable open recursion so Orbit Bank never acts as a reflector, and BCP 38 egress filtering prevents local machines from spoofing source addresses."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Transport Floods to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0040"
+        },
+        {
+          "label": "TECHNIQUE",
+          "value": "T1498"
+        },
+        {
+          "label": "CONTROL",
+          "value": "BCP 38 + ACLs"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1498",
+          "techniqueName": "Network Denial of Service",
+          "url": "https://attack.mitre.org/techniques/T1498/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "amp",
+          "kind": "attacker",
+          "label": "UDP Amplification",
+          "sub": "T1498 · Impact",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Stateful + Scrubbing",
+          "sub": "rate limits + BCP 38",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "siem",
+          "label": "Availability Guard",
+          "sub": "NetFlow playbooks",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "amp",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "amp",
+          "to": "fw",
+          "pill": "T1498 Mitigated",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "soc",
+          "pill": "Flow Telemetry",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK COVERAGE",
+          "tone": "defence",
+          "text": "T1498: Network Denial of Service (Impact)\nMitigation: Filter inbound UDP, disable open reflectors",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:26:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "UDP reflection rules and NetFlow baselines mapped to MITRE ATT&CK T1498"
+        }
+      ],
+      "narration": {
+        "en": "Volumetric floods and reflection amplification map to MITRE ATT&CK T1498 Network Denial of Service under the Impact tactic. Closing open UDP reflectors, rate-limiting edge traffic, and coordinating upstream scrubbing keep Orbit Bank's availability intact."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Reliability, Speed & UDP Hygiene",
+      "metrics": [
+        {
+          "label": "TCP",
+          "value": "Reliable Stream"
+        },
+        {
+          "label": "UDP",
+          "value": "Fast Datagram"
+        },
+        {
+          "label": "DEFENCE",
+          "value": "Stateful + BCP 38"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tcp",
+          "kind": "server",
+          "label": "TCP (RFC 9293)",
+          "sub": "Ordered + Retries",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "udp",
+          "kind": "laptop",
+          "label": "UDP (RFC 768)",
+          "sub": "Low-latency 8B header",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Firewall Hygiene",
+          "sub": "No open reflectors",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "tcp",
+          "to": "udp"
+        },
+        {
+          "from": "udp",
+          "to": "fw"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "tcp",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "udp",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. TCP guarantees ordered delivery; UDP minimises latency\n2. Stateless UDP enables source-spoofed amplification\n3. Use stateful rules, rate limits, and closed recursion",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:27:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: TCP trades a larger header and handshake for reliable, ordered delivery, while UDP keeps an 8-byte stateless header for speed. Because stateless UDP can be abused for reflection amplification, defenders enforce stateful firewall rules, close open reflectors, and apply egress filtering."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which statement accurately compares TCP (RFC 9293) and UDP (RFC 768)?",
+      "options": [
+        "TCP uses an 8-byte header and skips acknowledgments; UDP uses a 20-byte header with retransmissions",
+        "TCP provides a connection-oriented, ordered byte stream with retries; UDP sends stateless datagrams with minimal overhead",
+        "Both TCP and UDP require a three-way handshake before sending data",
+        "UDP automatically encrypts payloads whereas TCP sends plaintext"
+      ],
+      "answer": 1,
+      "why": "TCP manages connection state, ordering, and retransmissions, while UDP provides lightweight connectionless datagrams."
+    },
+    {
+      "q": "Why are stateless UDP services such as open DNS or NTP servers frequently abused in reflection amplification attacks?",
+      "options": [
+        "Because UDP has no handshake, a sender can spoof the victim's source IP and trigger larger replies toward the victim",
+        "Because UDP packets bypass all Layer 3 routers",
+        "Because UDP forces a 60-second TIME_WAIT state on the sender",
+        "Because UDP requires TLS certificates before replying"
+      ],
+      "answer": 0,
+      "why": "Without a handshake to verify the sender's IP, an open UDP responder sends oversized replies to whichever spoofed source address is in the packet."
+    },
+    {
+      "q": "What immediate clue helps a stateful firewall identify reflected UDP traffic arriving at Orbit Bank's perimeter?",
+      "options": [
+        "The packets carry a TCP FIN flag",
+        "Inbound UDP responses arrive without any matching outbound request in the firewall's state table",
+        "The packets use 48-bit MAC addresses",
+        "Every UDP packet has TTL set to 255"
+      ],
+      "answer": 1,
+      "why": "A stateful firewall tracks outbound requests and drops unsolicited UDP responses that do not match an active session."
+    },
+    {
+      "q": "Which pair of controls helps prevent Orbit Bank from either causing or suffering UDP amplification floods?",
+      "options": [
+        "Enabling open DNS recursion to the public internet and turning off firewall logging",
+        "Disabling stateful firewall rules and removing rate limits",
+        "Restricting UDP recursion to internal subnets, enforcing stateful firewall rules, and applying BCP 38 egress filtering",
+        "Switching HTTPS port 443 to unauthenticated UDP"
+      ],
+      "answer": 2,
+      "why": "Closing open reflectors stops abuse of your servers, stateful filtering blocks unsolicited replies, and BCP 38 prevents source-IP spoofing."
+    }
+  ],
+  "glossary": [
+    "TCP",
+    "UDP",
+    "Amplification Attack",
+    "Rate Limiting",
+    "Egress Filtering",
+    "SIEM",
+    "Availability",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc9293",
+    "https://datatracker.ietf.org/doc/html/rfc768",
+    "https://datatracker.ietf.org/doc/html/rfc2827",
+    "https://attack.mitre.org/techniques/T1498/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc9293",
+    "https://datatracker.ietf.org/doc/html/rfc768",
+    "https://datatracker.ietf.org/doc/html/rfc2827",
+    "https://attack.mitre.org/techniques/T1498/"
+  ]
+}

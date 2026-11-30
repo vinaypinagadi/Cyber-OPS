@@ -1,0 +1,1175 @@
+{
+  "id": "nmap-detecting-and-slowing-scans",
+  "route": "tools/nmap/detecting-and-slowing-scans",
+  "module": "tools",
+  "submodule": "nmap",
+  "title": "Nmap: Detecting & Slowing Scans",
+  "description": "See how Orbit Bank's SOC spots fast and low-and-slow port scans using IDS thresholds, firewall rate limits, switch port security, and decoy honeypot ports.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's DMZ and internal switch fabric, 172.16.10.0/24 -> 10.10.30.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1046",
+      "techniqueName": "Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/"
+    },
+    {
+      "tactic": "Reconnaissance",
+      "techniqueId": "T1595",
+      "techniqueName": "Active Scanning",
+      "url": "https://attack.mitre.org/techniques/T1595/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "When Unapproved Probes Hit Orbit Bank's DMZ",
+      "metrics": [
+        {
+          "label": "PROBES / SEC",
+          "value": "0"
+        },
+        {
+          "label": "CANARY HITS",
+          "value": "0"
+        },
+        {
+          "label": "CONTROLS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dmz-zone",
+          "label": "Orbit Bank Lab DMZ · 172.16.10.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe-host",
+          "kind": "laptop",
+          "label": "Test Scanner",
+          "sub": "172.16.10.50",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "DMZ Firewall",
+          "sub": "SYN rate guard",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Access Switch",
+          "sub": "port security",
+          "x": 385,
+          "y": 330
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Gateway",
+          "sub": "172.16.10.10",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "IDS + canary feeds",
+          "x": 645,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe-host",
+          "to": "fw"
+        },
+        {
+          "from": "probe-host",
+          "to": "sw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 2.2
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "siem",
+          "tone": "teal",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB DEFENCE GOAL",
+          "text": "Test 4 layered scan controls in Orbit Bank lab:\nIDS rules, FW rate limits, port security, honeypot ports",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:15:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Purple-team drill started in isolated lab DMZ 172.16.10.0/24"
+        }
+      ],
+      "narration": {
+        "en": "In our previous Nmap lessons, we used scanning for legitimate asset inventory. Now let's sit on the blue-team side of the desk. Orbit Bank wants to test whether four layered defences—IDS rules, firewall rate limiting, switch port security, and honeypot ports—reliably catch and slow down unexpected network scans."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Why Scan Detection Needs Multiple Layers",
+      "metrics": [
+        {
+          "label": "PROBES / SEC",
+          "value": "0"
+        },
+        {
+          "label": "CANARY HITS",
+          "value": "0"
+        },
+        {
+          "label": "CONTROLS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "layers-zone",
+          "label": "Defence-in-Depth Against Reconnaissance",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Layer 2 Switch",
+          "sub": "MAC port security",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Perimeter FW",
+          "sub": "connection throttling",
+          "x": 400,
+          "y": 205
+        },
+        {
+          "id": "canary",
+          "kind": "server",
+          "label": "Honeypot Ports",
+          "sub": "unused listener traps",
+          "x": 400,
+          "y": 330
+        },
+        {
+          "id": "ids",
+          "kind": "siem",
+          "label": "IDS + SIEM",
+          "sub": "windowed correlation",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "sw",
+          "to": "fw"
+        },
+        {
+          "from": "sw",
+          "to": "canary",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "ids",
+          "dashed": true
+        },
+        {
+          "from": "canary",
+          "to": "ids",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sw",
+          "to": "fw",
+          "pill": "MAC verified",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "ids",
+          "pill": "SYN rate telemetry",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "canary",
+          "to": "ids",
+          "pill": "zero false positives",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "FOUR CONTROL ROLES",
+          "text": "1. Port Security: stops rogue plug-ins & MAC churn\n2. FW Rate Limit: slows automated sweeps\n3. IDS Rules: counts distinct ports over time\n4. Honeypot Ports: high-confidence canary alerts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:16:05",
+          "source": "ids",
+          "severity": "info",
+          "message": "Baseline rules active: rate thresholds, long-window tracking, and canary ports"
+        }
+      ],
+      "narration": {
+        "en": "No single control catches every scan style. Fast sweeps trip rate limits and burst rules easily, while slow scans spread probes over minutes or hours. By combining switch port security, firewall throttling, windowed IDS correlation, and decoy honeypot ports, Orbit Bank catches both noisy and patient reconnaissance."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "How Thresholds, Rate Limits, and Canaries Work",
+      "metrics": [
+        {
+          "label": "PROBES / SEC",
+          "value": "12"
+        },
+        {
+          "label": "CANARY HITS",
+          "value": "1"
+        },
+        {
+          "label": "STATE WINDOW",
+          "value": "60m"
+        }
+      ],
+      "zones": [
+        {
+          "id": "mech-zone",
+          "label": "Inspection Pipeline · DMZ & Core",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe-host",
+          "kind": "laptop",
+          "label": "Scanner",
+          "sub": "tries ports 21..445",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Rate Limiter",
+          "sub": "token bucket cap",
+          "x": 390,
+          "y": 210
+        },
+        {
+          "id": "canary",
+          "kind": "server",
+          "label": "Canary Listener",
+          "sub": "172.16.10.99:2323",
+          "x": 390,
+          "y": 330
+        },
+        {
+          "id": "ids",
+          "kind": "siem",
+          "label": "IDS Correlation",
+          "sub": "tracks port diversity",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe-host",
+          "to": "fw"
+        },
+        {
+          "from": "probe-host",
+          "to": "canary",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "ids",
+          "dashed": true
+        },
+        {
+          "from": "canary",
+          "to": "ids",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe-host",
+          "to": "fw",
+          "pill": "SYN burst",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "probe-host",
+          "to": "canary",
+          "pill": "probe :2323",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "canary",
+          "to": "ids",
+          "pill": "instant trigger",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "DETECTION MECHANICS",
+          "text": "Token bucket: drops excess SYN/ICMP replies\nIDS window: >15 distinct ports per source / 60m\nHoneypot port: normal users never connect here",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.8,
+          "timestamp": "10:17:10",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "ICMP/RST throttling engaged: scanner forced to wait on timeouts"
+        },
+        {
+          "at": 3.2,
+          "timestamp": "10:17:12",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Canary port 2323 touched on 172.16.10.99 — zero legitimate business use"
+        }
+      ],
+      "narration": {
+        "en": "Firewall rate limiting restricts how many new SYNs or reset replies a host gets per second, forcing automated scanners to stall while waiting for timeouts. Meanwhile, IDS sensors count how many distinct ports one source touches over a long window. Best of all, a honeypot port listens on an unused service number that no real employee ever touches—turning even a single probe into a crisp alert."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Fast Sweeps vs Low-and-Slow Probes",
+      "metrics": [
+        {
+          "label": "PROBES SENT",
+          "value": "0"
+        },
+        {
+          "label": "PORTS MAPPED",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "test-zone",
+          "label": "Lab Target Segment · 172.16.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Rogue / Tester",
+          "sub": "172.16.10.50",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "DMZ Firewall",
+          "sub": "rate limits + drops",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Gateway",
+          "sub": "172.16.10.10",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "IDS / SIEM",
+          "sub": "correlates slow scans",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "flow logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "fw",
+          "pill": "paced probes (-T1 / -T4)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "portal",
+          "pill": "443 only",
+          "tone": "blue",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 0,
+          "value": "120",
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "text": "Fast timing (-T4): blocked & noisy immediately\nSlow timing (-T1): 15s+ between probes, still logged",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: port sweep + canary",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "5",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "IDS CORRELATION",
+          "tone": "alert",
+          "text": "Windowed flow tracker spotted 172.16.10.50\ntouching 18 distinct ports + canary port 2323",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:18:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Rate limit delayed SYN retries from 172.16.10.50 on closed ports"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:18:19",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Low-and-slow scan correlation: 172.16.10.50 touched canary port 2323",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "An intruder might slow down their timing template—like Nmap's sneaky minus T 1 setting, which waits fifteen seconds between probes—hoping to slip under short burst thresholds. Yet because stateful firewalls and flow collectors keep long windows and honeypot ports trigger on a single hit, Defender View still lights up."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Reading IDS Rules, Flow Logs, and Port Alarms",
+      "metrics": [
+        {
+          "label": "PROBES BLOCKED",
+          "value": "119"
+        },
+        {
+          "label": "CANARY HITS",
+          "value": "2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "5"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank SOC · Detection Stack",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "172.16.10.50",
+          "sub": "unapproved source",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Access Switch",
+          "sub": "port-security trap",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "DMZ Firewall",
+          "sub": "drops + flow export",
+          "x": 385,
+          "y": 330
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "auto-quarantine alert",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "fw"
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sw",
+          "to": "siem",
+          "pill": "SNMP port trap",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "IDS: scan + canary",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ANALYST TRIAGE",
+          "tone": "alert",
+          "text": "Alert A: >15 ports probed in 60 min\nAlert B: Connection to canary port 2323\nAction: No maintenance ticket -> isolate source",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:19:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Suricata scan threshold: 172.16.10.50 probed 18 ports across 172.16.10.0/24"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:19:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "High-confidence alert: canary port 2323 probed by unapproved host 172.16.10.50"
+        }
+      ],
+      "narration": {
+        "en": "Here is what Orbit Bank's SOC sees on the dashboard. Long-window IDS rules combine with firewall drop counts and canary port hits to separate background noise from an active scan. Once the analyst confirms no approved ticket exists for 172.16.10.50, containment begins right away."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing Rate Limits, Port Security & Honeypots",
+      "metrics": [
+        {
+          "label": "SCAN SPEED",
+          "value": "Throttled"
+        },
+        {
+          "label": "BLOCKED PROBES",
+          "value": "240"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "12"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Hardened Fabric · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Blocked Source",
+          "sub": "quarantined port",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Port Security",
+          "sub": "802.1X + MAC limit",
+          "x": 385,
+          "y": 205,
+          "progress": {
+            "label": "switch lockdown",
+            "value": 45
+          }
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Rate-Limit Policy",
+          "sub": "drop + tarpit",
+          "x": 385,
+          "y": 330
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Gateway",
+          "sub": "protected",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "sw",
+          "pill": "excess probes",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "sw"
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "sw",
+          "value": 100,
+          "label": "switch lockdown"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HARDENING CHECKLIST",
+          "tone": "defence",
+          "text": "Switch: Port security + 802.1X stops rogue laptops\nFirewall: SYN/ICMP rate limit + default drop\nDeception: Canary port forwards straight to SIEM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:20:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Dynamic blocklist applied to 172.16.10.50 after canary port trigger"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "10:20:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Switch port security verified: unused wall jacks disabled via admin shutdown"
+        }
+      ],
+      "narration": {
+        "en": "To make scanning slow, expensive, and obvious, Orbit Bank applies four practical controls. Switch port security and 802.1X keep unauthorised laptops off the wire. Firewall default-drop policies and rate limits starve scanners of feedback, while a few low-maintenance honeypot ports give the SOC an unmistakable tripwire."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Aligning Scan Defences with MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "DETECTION",
+          "value": "LAYERED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1046",
+          "techniqueName": "Network Service Discovery",
+          "url": "https://attack.mitre.org/techniques/T1046/"
+        },
+        {
+          "tactic": "Reconnaissance",
+          "techniqueId": "T1595",
+          "techniqueName": "Active Scanning",
+          "url": "https://attack.mitre.org/techniques/T1595/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "recon",
+          "kind": "attacker",
+          "label": "Active Probes",
+          "sub": "T1595 & T1046",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Detection Rules",
+          "sub": "rate + canary + flow",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Blue Team",
+          "sub": "mitigates exposure",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "recon",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "recon",
+          "to": "siem",
+          "pill": "T1595 / T1046",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "containment",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "MITRE ATT&CK CONTROLS",
+          "tone": "defence",
+          "text": "T1595 Active Scanning -> perimeter rate limits\nT1046 Network Service Discovery -> IDS + canaries\nBoth -> network segmentation & least exposure",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:21:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "MITRE ATT&CK coverage verified for T1595 and T1046 across DMZ sensors"
+        }
+      ],
+      "narration": {
+        "en": "Mapping these controls to MITRE ATT&CK shows clear coverage: perimeter throttling blunts T1595 Active Scanning, while internal flow tracking, port security, and canary ports catch T1046 Network Service Discovery before lateral movement begins."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Four Layers to Detect & Slow Scans",
+      "metrics": [
+        {
+          "label": "CONTROLS",
+          "value": "4 / 4"
+        },
+        {
+          "label": "CANARY CONF.",
+          "value": "HIGH"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Port Security",
+          "sub": "access control",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Rate Limiting",
+          "sub": "slows sweeps",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "IDS + Canaries",
+          "sub": "catches slow scans",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sw",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sw",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "fw",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "siem",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Rate limits slow noisy scans & starve feedback\n2. Long-window IDS rules catch low-and-slow probes\n3. Honeypot ports + port security block rogue access",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:22:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To summarise: slow timing templates can dodge short burst counters, so defenders pair firewall rate limits with long-window IDS rules, switch port security, and honeypot ports. Together, those layers turn stealthy reconnaissance into clear, actionable alerts."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do honeypot (canary) ports produce fewer false positives than general traffic-rate alerts?",
+      "options": [
+        "They run critical banking databases",
+        "No legitimate user or service needs to connect to them, so any probe is suspicious",
+        "They automatically decrypt TLS traffic",
+        "They only listen on loopback 127.0.0.1"
+      ],
+      "answer": 1,
+      "why": "Because normal applications never connect to decoy canary ports, even a single probe packet provides high-confidence signal of scanning."
+    },
+    {
+      "q": "How can an IDS still detect a slow scan that waits 15 seconds between probes (such as -T1)?",
+      "options": [
+        "By tracking distinct destination ports per source across a longer time window (e.g., 60 minutes)",
+        "By disabling all firewall logs",
+        "By only checking packets larger than 1500 bytes",
+        "By trusting every packet with source port 53"
+      ],
+      "answer": 0,
+      "why": "Long-window stateful and flow-based correlation accumulates distinct port touches over minutes or hours, catching slow sweeps."
+    },
+    {
+      "q": "What is the main effect of firewall SYN and ICMP/RST rate limiting during an unauthorised scan?",
+      "options": [
+        "It gives the scanner full admin credentials",
+        "It slows the scanner down by starving it of timely replies and capping probe throughput",
+        "It disables switch port security",
+        "It forwards internal database traffic to the internet"
+      ],
+      "answer": 1,
+      "why": "Throttling SYN bursts and error responses forces scanners to wait through timeouts and drastically increases scan duration."
+    },
+    {
+      "q": "How does switch port security help Orbit Bank prevent unauthorised internal Nmap scans?",
+      "options": [
+        "It restricts which MAC addresses or authenticated devices (802.1X) can send frames on a switch port",
+        "It replaces DNS with ARP broadcasts",
+        "It hides open ports by renaming TCP to UDP",
+        "It increases scan speed from -T3 to -T5"
+      ],
+      "answer": 0,
+      "why": "Port security and 802.1X stop unapproved laptops from plugging into office or lab jacks and scanning internal VLANs."
+    }
+  ],
+  "glossary": [
+    "IDS",
+    "Rate Limiting",
+    "Port Security",
+    "Honeypot Port",
+    "SIEM",
+    "Timing Template",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://nmap.org/book/man-bypass-firewalls-ids.html",
+    "https://nmap.org/book/man.html",
+    "https://attack.mitre.org/techniques/T1046/",
+    "https://attack.mitre.org/techniques/T1595/"
+  ],
+  "sources": [
+    "https://nmap.org/book/man-bypass-firewalls-ids.html",
+    "https://nmap.org/book/man.html",
+    "https://attack.mitre.org/techniques/T1046/",
+    "https://attack.mitre.org/techniques/T1595/"
+  ]
+}

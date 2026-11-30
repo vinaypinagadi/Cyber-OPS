@@ -1,0 +1,1050 @@
+{
+  "id": "foundations-mitre-attack-and-d3fend",
+  "route": "security-foundations/mitre-attack-and-d3fend",
+  "module": "security-foundations",
+  "title": "Foundations: MITRE ATT&CK & D3FEND",
+  "description": "Learn how MITRE ATT&CK describes adversary tactics and techniques and how MITRE D3FEND maps specific defensive countermeasures—Harden, Detect, Isolate, Deceive, Evict—back to them.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank SOC mapping ATT&CK detections and D3FEND countermeasures across API, Identity, and Network layers (10.10.30.0/24)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Pairing Offense Knowledge with Defense Engineering",
+      "metrics": [
+        {
+          "label": "THREAT KB",
+          "value": "ATT&CK"
+        },
+        {
+          "label": "DEFENSE KB",
+          "value": "D3FEND"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-bridge",
+          "label": "Orbit Bank Detection Engineering · 10.10.30.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "red",
+          "kind": "attacker",
+          "label": "ATT&CK Behaviors",
+          "sub": "what adversaries do",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Knowledge Graph",
+          "sub": "links artifacts",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "blue",
+          "kind": "firewall",
+          "label": "D3FEND Controls",
+          "sub": "what defenders build",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "red",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "blue"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "red",
+          "duration": 1.6
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "red",
+          "to": "blue",
+          "pill": "Shared Digital Artifacts",
+          "tone": "teal",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TWO COMPLEMENTARY FRAMEWORKS",
+          "text": "ATT&CK = Adversary Tactics, Techniques & Procedures\nD3FEND = Defensive Countermeasures linked via Digital Artifacts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "15:00:02",
+          "source": "siem",
+          "severity": "info",
+          "message": "Orbit Bank SOC reviewing ATT&CK-to-D3FEND control coverage"
+        }
+      ],
+      "narration": {
+        "en": "Knowing what attackers do is only half of the job—defenders also need a precise vocabulary for what to build in response. Orbit Bank pairs MITRE ATT&CK, which catalogs adversary behaviours, with MITRE D3FEND, which catalogs technical countermeasures and detections."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Inside MITRE ATT&CK and MITRE D3FEND",
+      "metrics": [
+        {
+          "label": "ATT&CK",
+          "value": "TACTIC -> TECH"
+        },
+        {
+          "label": "D3FEND",
+          "value": "5 TACTICS"
+        },
+        {
+          "label": "BRIDGE",
+          "value": "ARTIFACTS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "kb-structure",
+          "label": "Framework Anatomy · Tactics & Digital Artifacts",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "attack",
+          "kind": "server",
+          "label": "ATT&CK Matrix",
+          "sub": "14 Enterprise Tactics",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "artifact",
+          "kind": "database",
+          "label": "Digital Artifacts",
+          "sub": "packets, certs, logins",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "d3fend",
+          "kind": "firewall",
+          "label": "D3FEND Matrix",
+          "sub": "Harden · Detect · Isolate · Deceive · Evict",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "attack",
+          "to": "artifact",
+          "label": "modifies / accesses"
+        },
+        {
+          "from": "d3fend",
+          "to": "artifact",
+          "label": "monitors / hardens"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "attack",
+          "to": "artifact",
+          "pill": "Produces Artifact",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "d3fend",
+          "to": "artifact",
+          "pill": "Protects / Analyses",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "D3FEND TACTICS",
+          "text": "Harden (prevent) | Detect (observe) | Isolate (contain)\nDeceive (mislead) | Evict (remove) | Model / Restore",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "15:01:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Digital artifacts connect offensive ATT&CK actions to defensive D3FEND controls"
+        }
+      ],
+      "narration": {
+        "en": "In ATT&CK, Tactics describe the adversary's goal—like Initial Access or Credential Access—while Techniques describe how it is done. D3FEND organizes defense into tactics such as Harden, Detect, Isolate, Deceive, and Evict. The bridge between them is the Digital Artifact: the network packet, certificate, process, or login event both sides touch."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Mapping Specific ATT&CK Techniques to D3FEND",
+      "metrics": [
+        {
+          "label": "D3-MFA",
+          "value": "HARDEN"
+        },
+        {
+          "label": "D3-NTA",
+          "value": "DETECT"
+        },
+        {
+          "label": "D3-NTF",
+          "value": "ISOLATE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "mapping-zone",
+          "label": "Direct Technique-to-Countermeasure Graph",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "t1078",
+          "kind": "user",
+          "label": "T1078 Valid Accounts",
+          "sub": "-> D3-MFA / D3-ANCI",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "t1040",
+          "kind": "router",
+          "label": "T1040 Sniffing",
+          "sub": "-> D3-CP / D3-CA",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "t1059",
+          "kind": "server",
+          "label": "T1059 Scripting",
+          "sub": "-> D3-NTA / D3-NTF",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "t1078",
+          "to": "t1040",
+          "dashed": true
+        },
+        {
+          "from": "t1040",
+          "to": "t1059",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "t1078",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "highlight",
+          "target": "t1040",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "highlight",
+          "target": "t1059",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "D3FEND COUNTERMEASURE EXAMPLES",
+          "tone": "defence",
+          "text": "D3-MFA: Multi-factor Auth | D3-ANCI: Auth Cache Invalidation\nD3-NTF: Network Traffic Filtering | D3-NTA: Network Traffic Analysis",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "15:02:10",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped T1078 -> D3-MFA/D3-ANCI; T1040 -> D3-CP/D3-CA; T1059 -> D3-NTA/D3-NTF"
+        }
+      ],
+      "narration": {
+        "en": "Watch how directly they pair. Against T1078 Valid Accounts, D3FEND recommends D3-MFA Multi-factor Authentication and D3-ANCI Authentication Cache Invalidation. Against network sniffing or spoofing, D3-CP Certificate Pinning hardens trust while D3-NTA Network Traffic Analysis and D3-NTF Traffic Filtering detect and isolate anomalies."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Simulating Unmapped Telemetry Gaps",
+      "metrics": [
+        {
+          "label": "TECHNIQUE",
+          "value": "T1078 / T1059"
+        },
+        {
+          "label": "BLIND SPOT",
+          "value": "NO D3-NTA"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lab-gap",
+          "label": "Purple Team Exercise · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sim",
+          "kind": "attacker",
+          "label": "Purple Team Test",
+          "sub": "simulates T1078 login",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Admin Console",
+          "sub": "10.10.30.80",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Ledger Store",
+          "sub": "10.10.40.20",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "gains D3-NTA + auth",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "sim",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        },
+        {
+          "from": "app",
+          "to": "siem",
+          "dashed": true,
+          "label": "D3-NTA + auth logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sim",
+          "to": "app",
+          "pill": "T1078 anomalous login",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "app",
+          "to": "db",
+          "pill": "T1059 script query",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "COVERAGE GAP TEST",
+          "tone": "alert",
+          "text": "Without D3FEND controls mapped to T1078 & T1059,\nanomalous logins and admin scripts blend into normal traffic.",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "app",
+          "to": "siem",
+          "pill": "D3-NTA + Auth Alert",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: D3-NTA flagged unexpected admin script traffic\nD3-ANCI queued session token invalidation",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "15:04:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Simulated T1078 off-hours login from unfamiliar subnet to 10.10.30.80",
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "15:04:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "D3-NTA telemetry detected atypical script-driven admin session toward 10.10.40.20",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "During an authorised purple-team check, Orbit Bank tests whether an off-hours valid-account login followed by an admin script triggers an alert. Without D3FEND detections wired in, the activity blends into background noise. Flip to Defender View to see D3-NTA network analysis and auth rules catch the sequence."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Verifying D3FEND Detections in the SIEM",
+      "metrics": [
+        {
+          "label": "D3-NTA",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "D3-CA",
+          "value": "VERIFIED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · D3FEND Detect Layer",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sensor",
+          "kind": "firewall",
+          "label": "Network Sensor",
+          "sub": "D3-NTA + D3-CA",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "edr",
+          "kind": "laptop",
+          "label": "Host Telemetry",
+          "sub": "process + auth events",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "ATT&CK <-> D3FEND",
+          "x": 625,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "sensor",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "edr",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sensor",
+          "to": "siem",
+          "pill": "D3-NTA + D3-CA",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "edr",
+          "to": "siem",
+          "pill": "T1059 script event",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "D3FEND DETECT TELEMETRY",
+          "tone": "alert",
+          "text": "D3-NTA: Summarized flow & protocol anomaly detection\nD3-CA: Certificate Analysis checks for rogue or expired certs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "15:05:10",
+          "source": "ids",
+          "severity": "info",
+          "message": "D3-CA Certificate Analysis verified valid issuer chains across DMZ hosts"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "15:05:12",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Correlated T1078 + T1059 simulation against D3-NTA rulebook"
+        }
+      ],
+      "narration": {
+        "en": "When D3FEND Detect techniques are wired into the SIEM, every alert references both the threat behaviour and the defensive sensor catching it. D3-NTA Network Traffic Analysis spots unusual east-west connections, while D3-CA Certificate Analysis inspects TLS certificates for spoofing or misconfiguration."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Closing Gaps with Harden, Isolate & Evict",
+      "metrics": [
+        {
+          "label": "D3-MFA",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "D3-ITF",
+          "value": "ISOLATED"
+        },
+        {
+          "label": "D3-ANCI",
+          "value": "READY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "D3FEND Countermeasure Stack · Orbit Bank",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "harden",
+          "kind": "user",
+          "label": "Harden (D3-MFA / D3-CP)",
+          "sub": "prevent before execution",
+          "x": 150,
+          "y": 250,
+          "progress": {
+            "label": "D3FEND coverage",
+            "value": 45
+          }
+        },
+        {
+          "id": "isolate",
+          "kind": "firewall",
+          "label": "Isolate (D3-NTF / D3-ITF)",
+          "sub": "filter untrusted flows",
+          "x": 405,
+          "y": 250
+        },
+        {
+          "id": "evict",
+          "kind": "siem",
+          "label": "Evict (D3-ANCI)",
+          "sub": "revoke cached tokens",
+          "x": 650,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "from": "harden",
+          "to": "isolate"
+        },
+        {
+          "from": "isolate",
+          "to": "evict"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "progress",
+          "target": "harden",
+          "value": 100,
+          "label": "D3FEND coverage"
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "isolate",
+          "pill": "D3-ITF Filtered"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "isolate",
+          "to": "evict",
+          "pill": "Revoke Session Cache",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "COUNTERMEASURE PLAYBOOK",
+          "tone": "defence",
+          "text": "Harden:  D3-MFA + D3-CP (Certificate Pinning)\nIsolate: D3-ITF (Inbound Traffic Filtering)\nEvict:   D3-ANCI (Authentication Cache Invalidation)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "15:07:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "D3-ITF Inbound Traffic Filtering restricted admin console to trusted bastion subnet"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "15:07:03",
+          "source": "auth",
+          "severity": "info",
+          "message": "D3-MFA enforced and D3-ANCI token revocation automated on high-severity alerts"
+        }
+      ],
+      "narration": {
+        "en": "D3FEND gives engineers concrete actions beyond detection. Harden identity and transport with D3-MFA and D3-CP Certificate Pinning. Isolate sensitive enclaves using D3-ITF Inbound Traffic Filtering. And when an account looks suspicious, Evict stale access fast with D3-ANCI Authentication Cache Invalidation."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Unified ATT&CK <-> D3FEND Matrix View",
+      "metrics": [
+        {
+          "label": "ATT&CK",
+          "value": "T1059/T1040/T1078"
+        },
+        {
+          "label": "D3FEND",
+          "value": "D3-MFA/NTF/NTA"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "MAPPED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "attck",
+          "kind": "attacker",
+          "label": "ATT&CK Techniques",
+          "sub": "T1078 · T1040 · T1059",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Artifact Mapping",
+          "sub": "D3-NTA · D3-CA",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "d3f",
+          "kind": "firewall",
+          "label": "D3FEND Controls",
+          "sub": "D3-MFA · D3-NTF · D3-ANCI",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "attck",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "d3f"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "attck",
+          "to": "siem",
+          "pill": "T1078 / T1040 / T1059",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "d3f",
+          "pill": "Harden + Isolate + Evict",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK <-> D3FEND MATRIX",
+          "tone": "defence",
+          "text": "T1078 Valid Accounts -> D3-MFA + D3-ANCI\nT1040 Network Sniffing -> D3-CP + D3-CA\nT1059 Scripting -> D3-NTF + D3-NTA",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "15:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Published ATT&CK-to-D3FEND coverage scorecard for Orbit Bank core"
+        }
+      ],
+      "narration": {
+        "en": "Together, MITRE ATT&CK and D3FEND give Orbit Bank a balanced defensive scorecard. Every priority ATT&CK technique—like Valid Accounts, Network Sniffing, or Scripting—links to concrete D3FEND detections and preventive controls, making coverage gaps easy to spot and close."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Mapping Threats Directly to Countermeasures",
+      "metrics": [
+        {
+          "label": "ATT&CK",
+          "value": "BEHAVIORS"
+        },
+        {
+          "label": "D3FEND",
+          "value": "CONTROLS"
+        },
+        {
+          "label": "LINK",
+          "value": "ARTIFACTS"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "attck",
+          "kind": "attacker",
+          "label": "1. Know ATT&CK",
+          "sub": "adversary techniques",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "art",
+          "kind": "siem",
+          "label": "2. Trace Artifacts",
+          "sub": "logs, certs, flows",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "d3f",
+          "kind": "firewall",
+          "label": "3. Apply D3FEND",
+          "sub": "Harden · Detect · Isolate",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "attck",
+          "to": "art"
+        },
+        {
+          "from": "art",
+          "to": "d3f"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "attck",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "art",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "d3f",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. ATT&CK catalogs adversary tactics and techniques\n2. D3FEND catalogs defensive controls (Harden, Detect, Isolate, Deceive, Evict)\n3. Digital artifacts link what attackers touch to what defenders protect",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "15:09:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for MITRE ATT&CK & D3FEND knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let us wrap up. MITRE ATT&CK explains how adversaries operate, while MITRE D3FEND organizes the defensive countermeasures that harden, detect, isolate, deceive, and evict them. Connecting both through shared digital artifacts turns threat intelligence into measurable engineering."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How do MITRE ATT&CK and MITRE D3FEND connect offensive techniques to defensive countermeasures?",
+      "options": [
+        "Through shared digital artifacts (such as network traffic, certificates, processes, or authentication sessions)",
+        "Only through software purchase order numbers",
+        "By replacing firewalls with plain HTTP",
+        "By assigning the exact same ID codes to both frameworks"
+      ],
+      "answer": 0,
+      "why": "MITRE D3FEND's knowledge graph links defensive techniques to ATT&CK behaviors via the underlying digital artifacts both sides interact with."
+    },
+    {
+      "q": "Which MITRE D3FEND tactic describes controls like Multi-factor Authentication (D3-MFA) and Certificate Pinning (D3-CP)?",
+      "options": ["Deceive", "Harden", "Evict", "Reconnaissance"],
+      "answer": 1,
+      "why": "Harden techniques proactively strengthen credentials, applications, or platforms to prevent adversary techniques from succeeding."
+    },
+    {
+      "q": "What is the role of D3-NTA (Network Traffic Analysis) in MITRE D3FEND?",
+      "options": [
+        "Deceiving attackers with fake passwords",
+        "Analysing intercepted or summarized network traffic to detect unauthorized activity",
+        "Deleting SIEM audit databases",
+        "Disabling X.509 certificate verification"
+      ],
+      "answer": 1,
+      "why": "D3-NTA sits under the Detect tactic and focuses on inspecting or summarizing network flows (including certificate and protocol metadata) to spot suspicious activity."
+    },
+    {
+      "q": "If a valid account (ATT&CK T1078) shows suspicious session reuse, which D3FEND countermeasure specifically invalidates cached authentication tokens?",
+      "options": [
+        "D3-ANCI — Authentication Cache Invalidation",
+        "D3-CP — Certificate Pinning",
+        "T1595 — Active Scanning",
+        "Split Tunneling"
+      ],
+      "answer": 0,
+      "why": "D3-ANCI (Authentication Cache Invalidation) clears cached credentials or tokens so compromised sessions cannot be reused."
+    }
+  ],
+  "glossary": [
+    "MITRE ATT&CK",
+    "MITRE D3FEND",
+    "Digital Artifact",
+    "D3-NTA",
+    "D3-NTF",
+    "D3-MFA",
+    "D3-CP",
+    "SIEM"
+  ],
+  "references": [
+    "https://attack.mitre.org/",
+    "https://d3fend.mitre.org/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/",
+    "https://d3fend.mitre.org/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ]
+}

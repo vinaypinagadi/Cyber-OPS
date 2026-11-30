@@ -1,0 +1,1137 @@
+{
+  "id": "web-broken-access-control",
+  "route": "web-security/broken-access-control",
+  "module": "web-security",
+  "title": "Web Security: Broken Access Control",
+  "description": "Understand why Broken Access Control ranks #1 in the OWASP Top 10, how IDOR and horizontal or vertical privilege escalation occur, and how Orbit Bank enforces server-side RBAC and ownership checks.",
+  "level": "beginner",
+  "scenario": "Orbit Bank customer statement API (api.orbitbank.lab/v1/statements, 10.10.30.80 -> Account DB 10.10.40.20)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Statement Lookup API",
+      "metrics": [
+        {
+          "label": "USER",
+          "value": "acct-1042"
+        },
+        {
+          "label": "ENDPOINT",
+          "value": "/statements"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-app",
+          "label": "Orbit Bank Web & API Tier · 10.10.20–40.x",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 300,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "alice",
+          "kind": "user",
+          "label": "Customer Alice",
+          "sub": "198.51.100.12 · acct 1042",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Web Portal",
+          "sub": "10.10.20.10",
+          "x": 325,
+          "y": 265
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Statements API",
+          "sub": "10.10.30.80",
+          "x": 500,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Account DB",
+          "sub": "10.10.40.20",
+          "x": 655,
+          "y": 320
+        }
+      ],
+      "edges": [
+        {
+          "from": "alice",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "alice",
+          "to": "portal",
+          "pill": "GET /statements?id=1042",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "api",
+          "to": "db",
+          "pill": "fetch acct 1042",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 3.6,
+          "action": "flow",
+          "from": "portal",
+          "to": "alice",
+          "pill": "200 OK (own PDF)",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "EXPECTED FLOW",
+          "text": "Session user: Alice (owner of acct 1042)\nRequest: GET /api/v1/statements?id=1042 -> Allowed",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:00:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Authenticated user alice fetched statement id=1042 (HTTP 200)"
+        }
+      ],
+      "narration": {
+        "en": "In Orbit Bank's online portal, customer Alice logs in to view her monthly bank statement. Her browser sends a request to the Statements API with account ID 1042, and the database returns her PDF. Everything looks normal—until we ask what happens if someone changes that ID."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Authentication vs Authorisation",
+      "metrics": [
+        {
+          "label": "STEP 1",
+          "value": "AuthN (Who)"
+        },
+        {
+          "label": "STEP 2",
+          "value": "AuthZ (Allowed?)"
+        },
+        {
+          "label": "OWASP RANK",
+          "value": "A01:2021"
+        }
+      ],
+      "zones": [
+        {
+          "id": "policy-zone",
+          "label": "Two Separate Security Gates",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 287,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "caller",
+          "kind": "user",
+          "label": "Logged-In Caller",
+          "sub": "valid session cookie",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "authn",
+          "kind": "firewall",
+          "label": "1. Authentication",
+          "sub": "Verifies identity",
+          "x": 330,
+          "y": 265,
+          "tone": "green"
+        },
+        {
+          "id": "authz",
+          "kind": "firewall",
+          "label": "2. Authorisation",
+          "sub": "Verifies permissions",
+          "x": 505,
+          "y": 265,
+          "tone": "teal"
+        },
+        {
+          "id": "resource",
+          "kind": "database",
+          "label": "Protected Record",
+          "sub": "10.10.40.20",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "caller",
+          "to": "authn"
+        },
+        {
+          "from": "authn",
+          "to": "authz"
+        },
+        {
+          "from": "authz",
+          "to": "resource"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "caller",
+          "to": "authn",
+          "pill": "Who are you?",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "authn",
+          "to": "authz",
+          "pill": "Can you open 1043?",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "highlight",
+          "target": "authz",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE DISTINCTION",
+          "text": "Authentication = Proving who the caller is\nAuthorisation = Checking if THIS caller may access THIS object or action",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "AuthN confirmed caller identity; policy requires AuthZ check before record read"
+        }
+      ],
+      "narration": {
+        "en": "Broken Access Control—number one in the OWASP Top 10—almost always begins with confusing authentication and authorisation. Authentication proves who logged in. Authorisation checks whether that specific user is allowed to read a record or run an action. Passing gate one never guarantees gate two."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "IDOR, Horizontal, and Vertical Escalation",
+      "metrics": [
+        {
+          "label": "HORIZONTAL",
+          "value": "Peer Data"
+        },
+        {
+          "label": "VERTICAL",
+          "value": "Admin Action"
+        },
+        {
+          "label": "PATTERN",
+          "value": "IDOR"
+        }
+      ],
+      "zones": [
+        {
+          "id": "horiz-zone",
+          "label": "Horizontal Escalation (IDOR)",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "vert-zone",
+          "label": "Vertical Escalation (Missing Role Check)",
+          "x": 405,
+          "y": 115,
+          "width": 345,
+          "height": 300,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user-a",
+          "kind": "user",
+          "label": "User A (Standard)",
+          "sub": "acct 1042",
+          "x": 140,
+          "y": 215
+        },
+        {
+          "id": "acct-b",
+          "kind": "database",
+          "label": "User B Record",
+          "sub": "acct 1043 (peer)",
+          "x": 300,
+          "y": 320
+        },
+        {
+          "id": "std-user",
+          "kind": "laptop",
+          "label": "Standard Session",
+          "sub": "role: customer",
+          "x": 490,
+          "y": 215
+        },
+        {
+          "id": "admin-api",
+          "kind": "server",
+          "label": "Admin Endpoint",
+          "sub": "/admin/audit-export",
+          "x": 655,
+          "y": 320
+        }
+      ],
+      "edges": [
+        {
+          "from": "user-a",
+          "to": "acct-b",
+          "dashed": true,
+          "label": "id=1043"
+        },
+        {
+          "from": "std-user",
+          "to": "admin-api",
+          "dashed": true,
+          "label": "no role check"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "user-a",
+          "to": "acct-b",
+          "pill": "IDOR: peer record",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "std-user",
+          "to": "admin-api",
+          "pill": "vertical: admin route",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TWO ESCALATION MODES",
+          "tone": "alert",
+          "text": "Horizontal (IDOR): Same role, reads another user's object ID\nVertical: Low-privilege user accesses admin function",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:00",
+          "source": "system",
+          "severity": "warn",
+          "message": "Design audit identified missing ownership check (IDOR) and unguarded admin route"
+        }
+      ],
+      "narration": {
+        "en": "Access control failures fall into two main patterns. Horizontal escalation happens when a user accesses a peer's data—often via an Insecure Direct Object Reference, or IDOR, simply by swapping an account number. Vertical escalation happens when a standard user reaches an administrative feature because the server forgot to verify their role."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Probing Object References & Hidden Routes",
+      "metrics": [
+        {
+          "label": "CALLER",
+          "value": "198.51.100.25"
+        },
+        {
+          "label": "RECORDS LEAKED",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "api-zone",
+          "label": "Orbit Bank API Lab · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Lab Tester",
+          "sub": "198.51.100.25 · acct 1042",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "API Gateway",
+          "sub": "logs URI + session",
+          "x": 365,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Unpatched API",
+          "sub": "10.10.30.80",
+          "x": 635,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "detects ID sweep",
+          "x": 520,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "api"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "access logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "api",
+          "pill": "GET ?id=1043,1044",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "api",
+          "to": "tester",
+          "pill": "200 OK (Bob's data)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 1,
+          "value": "2",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "FLAWED API CODE",
+          "tone": "alert",
+          "text": "const stmt = db.findById(req.query.id);\n// Missing check: stmt.ownerId === session.userId",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "ID enumeration spike",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "GATEWAY TELEMETRY",
+          "tone": "alert",
+          "text": "USER=acct-1042 SRC=198.51.100.25\nREQ=/statements?id=1043..1048 -> MISMATCHED OBJECT IDS",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:03:10",
+          "source": "web",
+          "severity": "warn",
+          "message": "Session acct-1042 requested statement id=1043 and id=1044 within 1s"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:03:11",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Anomaly: sequential resource ID access by single authenticated account",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In our lab, the unpatched API trusts the ID query parameter directly without checking who owns account 1043. A single logged-in user can request neighbouring IDs and read another customer's statement. Toggle to Defender View to watch the API gateway log that sequential ID pattern to the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Enumeration & Access Control Abuse",
+      "metrics": [
+        {
+          "label": "DETECTION",
+          "value": "ID Sweep"
+        },
+        {
+          "label": "SIGNAL",
+          "value": "403 + Mismatch"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank Detection Pipeline",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "API Gateway",
+          "sub": "records actor + target",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "AuthZ Audit Hook",
+          "sub": "logs deny events",
+          "x": 365,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates 403 bursts",
+          "x": 525,
+          "y": 325
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "revokes session",
+          "x": 655,
+          "y": 215
+        }
+      ],
+      "edges": [
+        {
+          "from": "gw",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gw",
+          "to": "api",
+          "pill": "actor vs targetId",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "authz_deny x12",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "revoke token",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SIEM DETECTION RULE",
+          "tone": "alert",
+          "text": "Trigger if actorId != targetOwnerId >= 5 times in 60s\nOR >= 10 HTTP 403 responses on /admin/* by one session",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "11:04:01",
+          "source": "auth",
+          "severity": "alert",
+          "message": "AuthZ audit: user acct-1042 denied access to /admin/audit-export (HTTP 403)"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:04:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-214: Possible IDOR/escalation probe by session 9f3a; token revoked"
+        }
+      ],
+      "narration": {
+        "en": "Defenders catch access control probing by logging both the authenticated actor and the target resource ID on every request. When one session triggers repeated ownership mismatches or HTTP 403 denials against admin endpoints, the SIEM alerts the analyst to revoke the session."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Deny-by-Default RBAC & Server Ownership Checks",
+      "metrics": [
+        {
+          "label": "POLICY",
+          "value": "Deny Default"
+        },
+        {
+          "label": "OWNERSHIP",
+          "value": "Enforced"
+        },
+        {
+          "label": "CLIENT TRUST",
+          "value": "Zero"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-api",
+          "label": "Hardened Authorisation Middleware",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "caller",
+          "kind": "laptop",
+          "label": "Untrusted Request",
+          "sub": "id=1043 or role=admin",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "mw",
+          "kind": "firewall",
+          "label": "AuthZ Middleware",
+          "sub": "session + RBAC + owner",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "policy checks passed",
+            "value": 40
+          }
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Statements API",
+          "sub": "10.10.30.80",
+          "x": 635,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Account DB",
+          "sub": "scoped by ownerId",
+          "x": 635,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "caller",
+          "to": "mw"
+        },
+        {
+          "from": "mw",
+          "to": "api",
+          "dashed": true
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "caller",
+          "to": "mw",
+          "pill": "GET ?id=1043",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "mw"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "mw",
+          "value": 100,
+          "label": "policy checks passed"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SECURE SERVER CHECK",
+          "tone": "defence",
+          "text": "const userId = req.session.userId; // server-verified\nconst stmt = db.findForOwner(req.query.id, userId);\nif (!stmt) return res.status(403).end();",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.6,
+          "timestamp": "11:05:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "Middleware denied acct-1042 access to acct-1043 (HTTP 403); ownerId mismatch"
+        }
+      ],
+      "narration": {
+        "en": "The fix lives strictly on the server. Derive the caller's identity and role from the verified server session or signed token—never from a client cookie, hidden form field, or URL parameter. Enforce deny-by-default middleware, verify object ownership in every query, and prefer non-predictable UUIDs over sequential numbers."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Access Control Abuse to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0004 / TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "session",
+          "kind": "laptop",
+          "label": "Valid User Session",
+          "sub": "T1078 · Abuse of Auth",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1078 & T1190",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "reviews authz logs",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "session",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "session",
+          "to": "siem",
+          "pill": "T1078 / T1190",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "contain account",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "DETECTION & MITIGATION",
+          "tone": "defence",
+          "text": "T1078: Valid Accounts abused beyond role scope\nT1190: Exploit Public-Facing App access flaw\nControl: Deny-by-default RBAC & ownership checks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped access control alerts to MITRE ATT&CK T1078 and T1190"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, abusing an existing low-privilege account to read unauthorised records or admin paths maps to T1078 Valid Accounts, while leveraging a broken endpoint permission maps to T1190 Exploit Public-Facing Application. Tagging authz failures to these techniques speeds up incident triage."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Enforce Every Check on the Server",
+      "metrics": [
+        {
+          "label": "OWASP RANK",
+          "value": "A01 #1"
+        },
+        {
+          "label": "KEY RULE",
+          "value": "Deny Default"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SECURED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "session",
+          "kind": "user",
+          "label": "Server Identity",
+          "sub": "ignore client roles",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "rbac",
+          "kind": "firewall",
+          "label": "RBAC + Ownership",
+          "sub": "checked on every route",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "audit",
+          "kind": "siem",
+          "label": "Log Denials",
+          "sub": "detect ID sweeps",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "session",
+          "to": "rbac"
+        },
+        {
+          "from": "rbac",
+          "to": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "session",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "rbac",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "highlight",
+          "target": "audit",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. AuthN (who) is not AuthZ (allowed?)\n2. Prevent IDOR & escalation with server-side ownership + RBAC\n3. Default deny & alert on 403/enumeration spikes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Broken Access Control knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: never rely on hidden buttons or client-supplied IDs for security. Always enforce deny-by-default RBAC and server-side record ownership checks on every endpoint, use hard-to-guess identifiers, and monitor access denials in your SIEM."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Customer Alice logs into Orbit Bank and changes the URL parameter from ?id=1042 to ?id=1043, viewing another customer's statement. What type of flaw is this?",
+      "options": [
+        "Vertical privilege escalation",
+        "Insecure Direct Object Reference (IDOR) / horizontal privilege escalation",
+        "Cross-Site Scripting (XSS)",
+        "DNS cache poisoning"
+      ],
+      "answer": 1,
+      "why": "Accessing a peer user's resource by altering an object identifier without a server-side ownership check is an IDOR, a classic form of horizontal privilege escalation."
+    },
+    {
+      "q": "Why does hiding an 'Admin Settings' button in the browser UI fail to prevent vertical privilege escalation?",
+      "options": [
+        "Browsers automatically grant admin cookies to every user",
+        "Callers can still send HTTP requests directly to the underlying API endpoint if the server omits a role check",
+        "TLS encrypts the button away from the firewall",
+        "HTML buttons only work over port 22"
+      ],
+      "answer": 1,
+      "why": "Client-side UI hiding only affects presentation; anyone can call the backend route directly unless the server explicitly verifies the user's role."
+    },
+    {
+      "q": "Where must Orbit Bank's Statements API obtain the caller's user ID and role before querying the database?",
+      "options": [
+        "From a hidden HTML form field submitted by the browser",
+        "From a query string parameter like ?role=admin",
+        "From the server-verified session store or cryptographically verified token",
+        "From the browser's User-Agent header"
+      ],
+      "answer": 2,
+      "why": "Client-controlled fields can be tampered with freely; only server-verified session state or signed tokens can be trusted for access decisions."
+    },
+    {
+      "q": "Which combination of controls best mitigates Broken Access Control across an API?",
+      "options": [
+        "Deny-by-default server middleware, per-record ownership + RBAC checks, and logging repeated 403/mismatch events",
+        "Using sequential numeric IDs and trusting client-side JavaScript checks",
+        "Disabling authentication on GET endpoints",
+        "Suppressing all API logs so attackers cannot see errors"
+      ],
+      "answer": 0,
+      "why": "Deny-by-default server policies paired with explicit RBAC, ownership verification, and SIEM monitoring stop both horizontal and vertical access bypasses."
+    }
+  ],
+  "glossary": [
+    "IDOR",
+    "Privilege Escalation",
+    "RBAC",
+    "Least Privilege",
+    "Session Cookie",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
+    "https://portswigger.net/web-security/access-control",
+    "https://attack.mitre.org/techniques/T1078/"
+  ],
+  "sources": [
+    "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
+    "https://portswigger.net/web-security/access-control",
+    "https://attack.mitre.org/techniques/T1078/"
+  ]
+}

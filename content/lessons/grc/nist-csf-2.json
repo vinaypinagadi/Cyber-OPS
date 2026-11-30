@@ -1,0 +1,1150 @@
+{
+  "id": "grc-nist-csf-2",
+  "route": "grc/nist-csf-2",
+  "module": "grc",
+  "submodule": "",
+  "title": "GRC: NIST Cybersecurity Framework 2.0",
+  "description": "Learn how Orbit Bank organises cybersecurity governance and technical defence using the six NIST CSF 2.0 functions: Govern, Identify, Protect, Detect, Respond, and Recover.",
+  "level": "beginner",
+  "scenario": "Orbit Bank enterprise security programme across HQ (10.10.10.0/24), Core Banking (10.10.30.0/24), and SOC (10.10.90.0/24)",
+  "estimatedMinutes": 6,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1486",
+      "techniqueName": "Data Encrypted for Impact",
+      "url": "https://attack.mitre.org/techniques/T1486/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Unifying Orbit Bank Under One Security Language",
+      "metrics": [
+        {
+          "label": "CSF FUNCTIONS",
+          "value": "6"
+        },
+        {
+          "label": "TEAMS ALIGNED",
+          "value": "1 / 4"
+        },
+        {
+          "label": "BOARD VISIBILITY",
+          "value": "FRAGMENTED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-enterprise",
+          "label": "Orbit Bank Enterprise · HQ (10.10.10.0/24) & Core (10.10.30.0/24)",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "board",
+          "kind": "user",
+          "label": "Executive Board",
+          "sub": "asks risk posture",
+          "x": 145,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "grc",
+          "kind": "server",
+          "label": "GRC Portal",
+          "sub": "grc.orbitbank.internal",
+          "x": 400,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Core Ledger",
+          "sub": "10.10.30.20",
+          "x": 645,
+          "y": 195,
+          "tone": "green"
+        },
+        {
+          "id": "soc",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.90.10",
+          "x": 645,
+          "y": 315,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "board",
+          "to": "grc"
+        },
+        {
+          "from": "grc",
+          "to": "ledger",
+          "dashed": true
+        },
+        {
+          "from": "grc",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "board",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "board",
+          "to": "grc",
+          "pill": "Are critical apps safe?",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "4 / 4"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "UNIFIED"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "GOVERNANCE BRIEF",
+          "text": "Goal: Align Board, IT, Cloud, and SOC teams\nStandard: NIST Cybersecurity Framework 2.0",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Orbit Bank quarterly governance review started on grc.orbitbank.internal"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's governance desk. Right now, engineers track firewalls, SOC analysts track alerts, and leaders ask if customer accounts are truly safe. NIST Cybersecurity Framework 2.0 gives every team one clear shared language."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Six NIST CSF 2.0 Functions",
+      "metrics": [
+        {
+          "label": "CORE ANCHOR",
+          "value": "GOVERN (GV)"
+        },
+        {
+          "label": "OPS FUNCTIONS",
+          "value": "5"
+        },
+        {
+          "label": "OUTCOME MODEL",
+          "value": "CSF 2.0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "csf-wheel",
+          "label": "NIST CSF 2.0 Architecture · Govern Guides Every Function",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "govern",
+          "kind": "user",
+          "label": "Govern (GV)",
+          "sub": "strategy · roles · policy",
+          "x": 150,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "id_pr",
+          "kind": "firewall",
+          "label": "Identify & Protect",
+          "sub": "ID assets · PR safeguards",
+          "x": 400,
+          "y": 195,
+          "tone": "blue"
+        },
+        {
+          "id": "de_rs_rc",
+          "kind": "siem",
+          "label": "Detect, Respond, Recover",
+          "sub": "DE · RS · RC resilience",
+          "x": 400,
+          "y": 315,
+          "tone": "teal"
+        },
+        {
+          "id": "bank",
+          "kind": "server",
+          "label": "Orbit Bank Core",
+          "sub": "10.10.30.0/24",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "govern",
+          "to": "id_pr"
+        },
+        {
+          "from": "govern",
+          "to": "de_rs_rc"
+        },
+        {
+          "from": "id_pr",
+          "to": "bank"
+        },
+        {
+          "from": "de_rs_rc",
+          "to": "bank"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "govern",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "govern",
+          "to": "id_pr",
+          "pill": "GV directs ID + PR",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "govern",
+          "to": "de_rs_rc",
+          "pill": "GV directs DE + RS + RC",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SIX FUNCTIONS",
+          "text": "GV: Govern (strategy, oversight, supply chain)\nID: Identify | PR: Protect | DE: Detect | RS: Respond | RC: Recover",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "CSF 2.0 policy baseline loaded: GV, ID, PR, DE, RS, RC outcomes mapped"
+        }
+      ],
+      "narration": {
+        "en": "NIST CSF 2.0 organises security outcomes into six functions. Govern sits at the center, setting strategy, roles, and vendor rules. Identify and Protect prevent harm upfront, while Detect, Respond, and Recover keep Orbit Bank ready when incidents strike."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "From Governance Policy to Technical Safeguards",
+      "metrics": [
+        {
+          "label": "PROFILE",
+          "value": "TARGET"
+        },
+        {
+          "label": "CONTROLS",
+          "value": "MAPPED"
+        },
+        {
+          "label": "TIER",
+          "value": "3 · REPEATABLE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "gov-prev",
+          "label": "Governance & Prevention (GV · ID · PR)",
+          "x": 45,
+          "y": 128,
+          "width": 350,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "ops-res",
+          "label": "Operations & Recovery (DE · RS · RC)",
+          "x": 415,
+          "y": 120,
+          "width": 335,
+          "height": 295,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gv_id",
+          "kind": "user",
+          "label": "GV + ID Desk",
+          "sub": "policy & asset list",
+          "x": 140,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "pr",
+          "kind": "firewall",
+          "label": "Protect Gate",
+          "sub": "MFA + TLS + RBAC",
+          "x": 315,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "de_rs",
+          "kind": "siem",
+          "label": "Detect & Respond",
+          "sub": "SIEM + IR playbook",
+          "x": 495,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "rc",
+          "kind": "database",
+          "label": "Recover Vault",
+          "sub": "10.10.95.20 clean copy",
+          "x": 655,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "gv_id",
+          "to": "pr"
+        },
+        {
+          "from": "pr",
+          "to": "de_rs"
+        },
+        {
+          "from": "de_rs",
+          "to": "rc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gv_id",
+          "to": "pr",
+          "pill": "GV.OC -> PR.AA MFA",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "pr",
+          "to": "de_rs",
+          "pill": "DE.CM telemetry",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "de_rs",
+          "to": "rc",
+          "pill": "RC.RP restore test",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PROFILE & TIERS",
+          "text": "Current Profile -> Gap Check -> Target Profile\nTiers 1-4 measure risk governance rigour",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Target Profile updated: PR.AA (MFA) and RC.RP (immutable backup tests) linked"
+        }
+      ],
+      "narration": {
+        "en": "Here is how CSF 2.0 connects paper goals to engineering reality. Orbit Bank compares its Current Profile against a Target Profile to spot gaps. Govern sets clear priorities, Identify maps core servers, Protect enforces MFA, Detect watches logs, Respond contains trouble, and Recover tests clean restores."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "When One Missing Function Breaks the Chain",
+      "metrics": [
+        {
+          "label": "GOVERN CHECK",
+          "value": "STALE"
+        },
+        {
+          "label": "PROTECT MFA",
+          "value": "BYPASSED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "core-zone",
+          "label": "Core Segment · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Stolen Vendor Cred",
+          "sub": "10.10.10.45",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Admin Portal",
+          "sub": "10.10.30.10",
+          "x": 390,
+          "y": 210,
+          "tone": "blue"
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Core Ledger",
+          "sub": "10.10.30.20",
+          "x": 650,
+          "y": 210,
+          "tone": "pink"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM (DE)",
+          "sub": "10.10.90.10",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "ledger"
+        },
+        {
+          "from": "portal",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "portal",
+          "pill": "valid vendor login",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "portal",
+          "to": "ledger",
+          "pill": "unreviewed privilege",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "EXPOSED",
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "text": "Gap: Dormant vendor account lacked GV.SC review\nResult: Valid login (T1078) without FIDO2 MFA",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "portal",
+          "to": "siem",
+          "pill": "DE.CM: off-hours vendor",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SIEM TELEMETRY (DE)",
+          "tone": "alert",
+          "text": "ALERT: Dormant vendor ID signed in at 02:14 UTC\nCSF Gap: GV.SC review overdue -> Trigger RS.MI",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:03:11",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Vendor account svc-partner signed in to 10.10.30.10 without FIDO2 check"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:03:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "DE.CM-03 Alert: Anomalous off-hours access by stale third-party account",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Watch what happens during a security test when functions fall out of sync. Because vendor governance skipped a quarterly review, a dormant account kept legacy access without FIDO2 MFA. Switch to Defender View to see how Detect catches the login before it touches the ledger."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detect & Respond Close the Exposure Window",
+      "metrics": [
+        {
+          "label": "CSF STAGE",
+          "value": "DE + RS"
+        },
+        {
+          "label": "DWELL TIME",
+          "value": "< 3 MIN"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Operations · Orbit Bank SOC (10.10.90.0/24)",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Identity Provider",
+          "sub": "auth.orbitbank.internal",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM (DE)",
+          "sub": "10.10.90.10",
+          "x": 400,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "ir",
+          "kind": "user",
+          "label": "IR & GRC Lead (RS)",
+          "sub": "revokes token + updates GV",
+          "x": 650,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "idp",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "ir"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "idp",
+          "to": "siem",
+          "pill": "auth anomaly log",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "ir",
+          "pill": "RS.MI revoke session",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "CONTAINED"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "DETECT & RESPOND",
+          "tone": "alert",
+          "text": "DE.AE-02: Correlate vendor ID + off-hours login\nRS.MI-01: Disable stale token & notify GRC",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:04:02",
+          "source": "auth",
+          "severity": "alert",
+          "message": "Identity log forwarded from auth.orbitbank.internal to 10.10.90.10"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "09:04:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-401: RS.MI playbook revoked svc-partner session and flagged GV.SC gap"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's Detect function sends identity telemetry straight into the SIEM. Within minutes, correlation spots the unusual vendor sign-in and hands off to Respond. The analyst revokes the active session and routes the governance gap back to GRC."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Hardening All Six CSF 2.0 Layers Together",
+      "metrics": [
+        {
+          "label": "GOVERNANCE",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "MFA COVERAGE",
+          "value": "100%"
+        },
+        {
+          "label": "RESILIENCE",
+          "value": "HIGH"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-csf",
+          "label": "Target CSF Profile · Orbit Bank Hardened Posture",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gv",
+          "kind": "user",
+          "label": "Govern Gate (GV)",
+          "sub": "90-day vendor expiry",
+          "x": 145,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "pr",
+          "kind": "firewall",
+          "label": "Protect (PR.AA)",
+          "sub": "FIDO2 MFA + RBAC",
+          "x": 400,
+          "y": 255,
+          "tone": "teal",
+          "progress": {
+            "label": "CSF Tier 3 rollout",
+            "value": 45
+          }
+        },
+        {
+          "id": "rc",
+          "kind": "database",
+          "label": "Recover (RC.RP)",
+          "sub": "immutable snapshot",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "gv",
+          "to": "pr"
+        },
+        {
+          "from": "pr",
+          "to": "rc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gv",
+          "to": "pr",
+          "pill": "GV.SC policy rule",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "pr"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "pr",
+          "value": 100,
+          "label": "CSF Tier 3 rollout"
+        },
+        {
+          "at": 2.5,
+          "action": "flow",
+          "from": "pr",
+          "to": "rc",
+          "pill": "clean backup verified",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "TARGET CSF PROFILE",
+          "tone": "defence",
+          "text": "GV.SC: Auto-expire vendor access every 90 days\nPR.AA: Require FIDO2 MFA for all admin portals\nRC.RP: Verify immutable ledger restore monthly",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:05:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "GV.SC policy applied: third-party accounts require FIDO2 and 90-day renewal"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "09:05:04",
+          "source": "system",
+          "severity": "info",
+          "message": "RC.RP check passed: immutable Core Ledger snapshot verified on 10.10.95.20"
+        }
+      ],
+      "narration": {
+        "en": "Now Orbit Bank closes the loop across every function. Govern enforces automatic 90-day vendor renewals, Protect mandates phishing-resistant MFA, and Recover tests immutable backups each month so even ransomware cannot stall banking operations."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Linking ATT&CK Threats to CSF 2.0 Outcomes",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/40"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "ALIGNMENT",
+          "value": "CSF 2.0"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1486",
+          "techniqueName": "Data Encrypted for Impact",
+          "url": "https://attack.mitre.org/techniques/T1486/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Adversary TTPs",
+          "sub": "T1078 · T1486",
+          "x": 165,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "CSF + ATT&CK Map",
+          "sub": "links PR · DE · RC",
+          "x": 415,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "grc",
+          "kind": "user",
+          "label": "GRC & SOC Lead",
+          "sub": "prioritises gaps",
+          "x": 655,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "grc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1078 / T1486",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "grc",
+          "pill": "PR.AA + RC.RP proof",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "THREAT-INFORMED GRC",
+          "tone": "defence",
+          "text": "T1078 Valid Accounts -> PR.AA (MFA) + DE.CM (Auth)\nT1486 Data Encrypted -> PR.DS (Seg) + RC.RP (Backups)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped MITRE ATT&CK T1078 and T1486 controls to NIST CSF 2.0 PR.AA, DE.CM, and RC.RP"
+        }
+      ],
+      "narration": {
+        "en": "Pairing NIST CSF 2.0 with MITRE ATT&CK turns high-level governance into threat-informed defence. Valid Accounts (T1078) maps directly to Protect access controls and Detect monitoring, while Data Encrypted for Impact (T1486) drives segmentation and tested recovery."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Six Functions, One Resilient Programme",
+      "metrics": [
+        {
+          "label": "FUNCTIONS",
+          "value": "GV-ID-PR-DE-RS-RC"
+        },
+        {
+          "label": "ATT&CK",
+          "value": "T1078 / T1486"
+        },
+        {
+          "label": "STATUS",
+          "value": "ALIGNED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gv",
+          "kind": "user",
+          "label": "Govern (GV)",
+          "sub": "strategy & accountability",
+          "x": 155,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "ops",
+          "kind": "firewall",
+          "label": "Identify & Protect",
+          "sub": "assets & safeguards",
+          "x": 405,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "resilience",
+          "kind": "siem",
+          "label": "Detect, Respond, Recover",
+          "sub": "SOC & resilience",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "gv",
+          "to": "ops"
+        },
+        {
+          "from": "ops",
+          "to": "resilience"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "gv",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "ops",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "resilience",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Govern (GV) anchors roles, risk strategy, and vendors\n2. ID + PR reduce exposure; DE + RS + RC build resilience\n3. Profiles & Tiers turn goals into measurable roadmaps",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for NIST CSF 2.0 knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: NIST CSF 2.0 unites executives and engineers around six clear outcomes. Govern steers strategy and oversight, Identify and Protect cut risk before trouble starts, and Detect, Respond, and Recover keep Orbit Bank resilient under pressure."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why did NIST CSF 2.0 add the Govern (GV) function alongside the original five functions?",
+      "options": [
+        "To replace technical controls like firewalls and SIEM monitoring",
+        "To anchor cybersecurity strategy, risk management, roles, policies, and supply-chain oversight across the other five functions",
+        "To restrict the framework strictly to banking mainframes",
+        "To eliminate the need for incident recovery planning"
+      ],
+      "answer": 1,
+      "why": "Govern establishes organizational context, risk strategy, policies, accountability, and supply-chain oversight that guide Identify, Protect, Detect, Respond, and Recover."
+    },
+    {
+      "q": "Which NIST CSF 2.0 function focuses on maintaining an accurate inventory of hardware, software, data, and cybersecurity risks?",
+      "options": ["Recover (RC)", "Respond (RS)", "Identify (ID)", "Detect (DE)"],
+      "answer": 2,
+      "why": "Identify covers asset management, business environment understanding, and risk assessments so teams know what they must protect."
+    },
+    {
+      "q": "Orbit Bank runs a monthly drill restoring its Core Ledger from an immutable offline snapshot. Which CSF 2.0 function does this demonstrate?",
+      "options": ["Recover (RC)", "Detect (DE)", "Govern (GV)", "Protect (PR)"],
+      "answer": 0,
+      "why": "Recover focuses on executing and verifying restoration plans so critical services return safely after a disruption."
+    },
+    {
+      "q": "How does Orbit Bank use a NIST CSF Organizational Profile?",
+      "options": [
+        "As a firewall packet filter rule",
+        "To compare Current cybersecurity outcomes against Target outcomes and prioritise improvements",
+        "To encrypt TLS session keys automatically",
+        "To store employee passwords in plaintext"
+      ],
+      "answer": 1,
+      "why": "Comparing a Current Profile to a Target Profile reveals concrete capability gaps and helps leaders schedule realistic remediation."
+    }
+  ],
+  "glossary": [
+    "GRC",
+    "NIST CSF 2.0",
+    "CSF Organizational Profile",
+    "CSF Tiers",
+    "Risk Assessment",
+    "MFA",
+    "SIEM",
+    "Immutable Backup",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.nist.gov/cyberframework",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1486/"
+  ],
+  "sources": [
+    "https://www.nist.gov/cyberframework",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1486/"
+  ]
+}

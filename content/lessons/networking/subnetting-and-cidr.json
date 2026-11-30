@@ -1,0 +1,1082 @@
+{
+  "id": "networking-subnetting-and-cidr",
+  "route": "networking/subnetting-and-cidr",
+  "module": "networking",
+  "title": "Networking: Subnetting & CIDR Segmentation",
+  "description": "Master subnet masks and CIDR prefixes (/16, /24, /26), distinguish network and broadcast addresses, and see how Orbit Bank segments VLANs to contain lateral movement.",
+  "level": "beginner",
+  "scenario": "Segmenting Orbit Bank's 10.10.0.0/16 campus block into isolated Guest, Teller, and Vault VLANs",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1046",
+      "techniqueName": "Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/"
+    },
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1018",
+      "techniqueName": "Remote System Discovery",
+      "url": "https://attack.mitre.org/techniques/T1018/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Carving Up Orbit Bank's 10.10.0.0/16 Block",
+      "metrics": [
+        {
+          "label": "CAMPUS BLOCK",
+          "value": "10.10.0.0/16"
+        },
+        {
+          "label": "TARGET VLANS",
+          "value": "3"
+        },
+        {
+          "label": "VAULT ACCESS",
+          "value": "ISOLATED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "guest-vlan",
+          "label": "VLAN 10 Guest · 10.10.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 225,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "teller-vlan",
+          "label": "VLAN 20 Teller · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 212,
+          "height": 310,
+          "tone": "blue"
+        },
+        {
+          "id": "vault-vlan",
+          "label": "VLAN 30 Vault · 10.10.30.0/26",
+          "x": 530,
+          "y": 115,
+          "width": 225,
+          "height": 310,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "guest",
+          "kind": "laptop",
+          "label": "Guest Wi-Fi",
+          "sub": "10.10.10.50",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Desk",
+          "sub": "10.10.20.25",
+          "x": 395,
+          "y": 265
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Core Ledger DB",
+          "sub": "10.10.30.10",
+          "x": 640,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "guest",
+          "to": "teller",
+          "dashed": true,
+          "label": "no direct L2"
+        },
+        {
+          "from": "teller",
+          "to": "vault",
+          "dashed": true,
+          "label": "firewall gated"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "guest",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "teller",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "vault",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "VLAN PLAN",
+          "text": "Supernet: 10.10.0.0/16\nGuest: /24 | Teller: /24 | Vault DB: /26",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:20:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Orbit Bank IP plan divides 10.10.0.0/16 into Guest (/24), Teller (/24), and Vault (/26)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank owns the internal block 10.10.0.0/16—over sixty-five thousand addresses. Putting guest laptops, branch tellers, and the core vault database in one giant flat network would be risky and noisy. Instead, architects slice that block into smaller CIDR subnets aligned with VLANs."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Subnet Masks & CIDR Prefixes (/16, /24, /26)",
+      "metrics": [
+        {
+          "label": "/16 HOSTS",
+          "value": "65,534"
+        },
+        {
+          "label": "/24 HOSTS",
+          "value": "254"
+        },
+        {
+          "label": "/26 HOSTS",
+          "value": "62"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cidr-zone",
+          "label": "CIDR Prefix Length -> Mask -> Usable Hosts (RFC 4632)",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "p16",
+          "kind": "cloud",
+          "label": "/16 Supernet",
+          "sub": "255.255.0.0 (65,534 hosts)",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "p24",
+          "kind": "switch",
+          "label": "/24 Standard LAN",
+          "sub": "255.255.255.0 (254 hosts)",
+          "x": 395,
+          "y": 265
+        },
+        {
+          "id": "p26",
+          "kind": "database",
+          "label": "/26 Tight Vault",
+          "sub": "255.255.255.192 (62 hosts)",
+          "x": 640,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "p16",
+          "to": "p24",
+          "label": "split"
+        },
+        {
+          "from": "p24",
+          "to": "p26",
+          "label": "split"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "p16",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "p24",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "p26",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CIDR MATH",
+          "text": "Usable hosts = 2^(32 - prefix) - 2\n/24 -> 2^8 - 2 = 254 | /26 -> 2^6 - 2 = 62",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:21:00",
+          "source": "system",
+          "severity": "info",
+          "message": "CIDR /26 borrows 2 bits from the fourth octet (mask 255.255.255.192), yielding 62 usable hosts"
+        }
+      ],
+      "narration": {
+        "en": "A CIDR prefix like /24 or /26 counts how many leading bits identify the network, leaving the remaining bits for host devices. A /16 mask is 255.255.0.0 with 65,534 usable hosts, /24 is 255.255.255.0 with 254 hosts, and /26 is 255.255.255.192 with 62 hosts—ideal for a small vault server zone."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Network, Usable Host, and Broadcast Addresses",
+      "metrics": [
+        {
+          "label": "NETWORK ID",
+          "value": "10.10.30.0"
+        },
+        {
+          "label": "USABLE RANGE",
+          "value": ".1 - .62"
+        },
+        {
+          "label": "BROADCAST",
+          "value": "10.10.30.63"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vault-block",
+          "label": "Vault Subnet · 10.10.30.0/26 (64 Total IPs)",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "net-id",
+          "kind": "router",
+          "label": "Network Address",
+          "sub": "10.10.30.0 (reserved)",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "usable",
+          "kind": "database",
+          "label": "Usable Hosts",
+          "sub": "10.10.30.1 .. 10.10.30.62",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "bcast",
+          "kind": "switch",
+          "label": "Broadcast Address",
+          "sub": "10.10.30.63 (all-hosts)",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "net-id",
+          "to": "usable"
+        },
+        {
+          "from": "usable",
+          "to": "bcast"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "net-id",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "usable",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 3.6,
+          "action": "highlight",
+          "target": "bcast",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SUBNET BOUNDARIES",
+          "text": "Subnet: 10.10.30.0/26 (block size 64)\nFirst (Network): .0 | Last (Broadcast): .63\nNext subnet starts at: 10.10.30.64/26",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:22:02",
+          "source": "system",
+          "severity": "info",
+          "message": "10.10.30.0 (all host bits 0) and 10.10.30.63 (all host bits 1) cannot be assigned to servers"
+        }
+      ],
+      "narration": {
+        "en": "Every standard IPv4 subnet reserves two special bookends, which is why we subtract two from the host count. For 10.10.30.0/26, 10.10.30.0 is the network address naming the subnet itself, and 10.10.30.63 is the broadcast address reaching every host on that link. Only .1 through .62 can be assigned to devices."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Flat /16 vs Segmented Inter-VLAN Policy",
+      "metrics": [
+        {
+          "label": "SEGMENTATION",
+          "value": "TESTING"
+        },
+        {
+          "label": "LATERAL PATH",
+          "value": "CHECK"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "guest-z",
+          "label": "VLAN 10 Guest · 10.10.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 235,
+          "height": 297,
+          "tone": "pink"
+        },
+        {
+          "id": "vault-z",
+          "label": "VLAN 30 Vault · 10.10.30.0/26",
+          "x": 300,
+          "y": 115,
+          "width": 455,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "guest",
+          "kind": "attacker",
+          "label": "Compromised Guest",
+          "sub": "10.10.10.50",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "VLAN Firewall",
+          "sub": "Enforces /24 -> /26 ACL",
+          "x": 395,
+          "y": 220
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Core Ledger DB",
+          "sub": "10.10.30.10:5432",
+          "x": 650,
+          "y": 220
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "Inter-VLAN Drop Alerts",
+          "x": 540,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "guest",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "vault",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "guest",
+          "to": "fw",
+          "pill": "Probe 10.10.30.10:5432",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "fw",
+          "to": "vault",
+          "pill": "If flat /16 -> direct",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "FLAT RISK",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "LATERAL RISK",
+          "tone": "alert",
+          "text": "Without /24 & /26 boundaries, one compromised\nguest laptop sweeps the entire /16 subnet",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "fw",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: Guest -> Vault",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "BLOCKED",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SEGMENTATION TELEMETRY",
+          "tone": "alert",
+          "text": "DENY: SRC=10.10.10.50 (VLAN10) -> DST=10.10.30.10:5432\nCross-VLAN DB access forbidden",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:23:10",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Cross-subnet probe from Guest 10.10.10.50 -> Vault 10.10.30.10:5432",
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:23:11",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Blocked lateral sweep across VLAN boundary (VLAN 10 -> VLAN 30)",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is why subnetting is a core security control. If Guest Wi-Fi and the Vault database shared one flat /16 subnet, a compromised guest laptop could reach port 5432 directly without ever meeting a firewall. Switch to Defender View to see how /24 and /26 boundaries force that probe into a firewall block and SIEM alert."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring Inter-VLAN Boundary Violations",
+      "metrics": [
+        {
+          "label": "DENIED FLOWS",
+          "value": "18"
+        },
+        {
+          "label": "ALLOWED FLOWS",
+          "value": "412"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Inter-VLAN Firewall & SIEM Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "guest",
+          "kind": "laptop",
+          "label": "Guest Subnet",
+          "sub": "10.10.10.0/24",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "L3 Gateway FW",
+          "sub": "Logs cross-subnet drops",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "Correlates CIDR sweeps",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "guest",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "guest",
+          "to": "fw",
+          "pill": "Sweep 10.10.30.0/26",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: inter-VLAN sweep",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.5,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "SIEM DETECTION",
+          "tone": "alert",
+          "text": "SRC=10.10.10.50 touched >10 IPs in 10.10.30.0/26\nAction: DENY + Alert SOC",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:24:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "ACL deny: 10.10.10.50 -> 10.10.30.0/26 (18 sequential connection attempts)"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:24:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Case #OB-212: Guest VLAN host attempting discovery against Vault /26 subnet"
+        }
+      ],
+      "narration": {
+        "en": "Every packet crossing between VLANs must pass through a Layer 3 gateway or firewall. When a guest device tries sweeping consecutive addresses inside the Vault's /26 subnet, the firewall drops every attempt and feeds clean cross-subnet telemetry to the SIEM."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Right-Sized Subnets & Default-Deny Inter-VLAN Rules",
+      "metrics": [
+        {
+          "label": "VAULT PREFIX",
+          "value": "/26"
+        },
+        {
+          "label": "INTER-VLAN",
+          "value": "ALLOWLIST"
+        },
+        {
+          "label": "BLAST RADIUS",
+          "value": "MINIMAL"
+        }
+      ],
+      "zones": [
+        {
+          "id": "seg-arch",
+          "label": "Segmented Orbit Bank Architecture",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller VLAN 20",
+          "sub": "10.10.20.0/24",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Zero-Trust FW",
+          "sub": "App proxy only -> :443",
+          "x": 400,
+          "y": 255,
+          "progress": {
+            "label": "VLAN isolation rules",
+            "value": 50
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Vault VLAN 30",
+          "sub": "10.10.30.0/26 (tight)",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "fw",
+          "pill": "HTTPS App Only",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "VLAN isolation rules"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SEGMENTATION POLICY",
+          "tone": "defence",
+          "text": "1. Size subnets tightly (/26 for Vault servers)\n2. Default-deny between VLANs\n3. Allow only App-Tier -> DB :5432; block Guest -> Core",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:25:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Inter-VLAN policy active: VLAN 10 isolated; VLAN 30 accepts only authenticated app-tier IPs"
+        }
+      ],
+      "narration": {
+        "en": "Good segmentation pairs right-sized CIDR blocks with default-deny firewall rules. Giving the Vault its own tight /26 subnet prevents extra devices from slipping in, and restricting inter-VLAN routing ensures only the approved application server—never guest or teller laptops—can reach database ports."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Segmentation vs Discovery in MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "MITIGATION",
+          "value": "M1030"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1046",
+          "techniqueName": "Network Service Discovery",
+          "url": "https://attack.mitre.org/techniques/T1046/"
+        },
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1018",
+          "techniqueName": "Remote System Discovery",
+          "url": "https://attack.mitre.org/techniques/T1018/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "disc",
+          "kind": "attacker",
+          "label": "Subnet Discovery",
+          "sub": "T1018 & T1046",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "seg",
+          "kind": "firewall",
+          "label": "M1030 Segmentation",
+          "sub": "CIDR + VLAN Firewalls",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "siem",
+          "label": "SOC Visibility",
+          "sub": "Logs boundary hits",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "disc",
+          "to": "seg"
+        },
+        {
+          "from": "seg",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "disc",
+          "to": "seg",
+          "pill": "T1018 / T1046",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "seg"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "seg",
+          "to": "soc",
+          "pill": "M1030 Enforced",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "Mitigation M1030 (Network Segmentation)\nContains T1018 Remote System & T1046 Service Discovery",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:26:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "VLAN CIDR boundaries mapped to MITRE ATT&CK Mitigation M1030 against T1018 & T1046"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK explicitly recommends M1030 Network Segmentation to blunt T1018 Remote System Discovery and T1046 Network Service Discovery. Smaller CIDR subnets turn invisible lateral movement inside one flat LAN into noisy, blockable events at the firewall."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Subnetting, CIDR & Segmentation",
+      "metrics": [
+        {
+          "label": "/24 / /26",
+          "value": "254 / 62"
+        },
+        {
+          "label": "BOOKENDS",
+          "value": "NET + BCAST"
+        },
+        {
+          "label": "MITIGATION",
+          "value": "M1030"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cidr",
+          "kind": "router",
+          "label": "CIDR Prefixes",
+          "sub": "/16, /24, /26 sizing",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "bounds",
+          "kind": "switch",
+          "label": "Net & Broadcast",
+          "sub": "First & Last reserved",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "vlan",
+          "kind": "firewall",
+          "label": "VLAN Isolation",
+          "sub": "Stops flat-LAN spread",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "cidr",
+          "to": "bounds"
+        },
+        {
+          "from": "bounds",
+          "to": "vlan"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "cidr",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "bounds",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "vlan",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. /24=254 hosts, /26=62 hosts, /16=65,534 hosts\n2. Network (first) & Broadcast (last) are reserved\n3. Segment VLANs with default-deny firewall rules",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:27:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: CIDR notation lets engineers size subnets accurately—254 usable hosts in a /24 and 62 in a /26—while reserving the first address for the network and the last for broadcast. Dividing Orbit Bank into segmented VLANs stops lateral sweeps and gives defenders clear choke points."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How many usable host IPv4 addresses are available inside Orbit Bank's Vault subnet 10.10.30.0/26?",
+      "options": ["30 usable hosts", "62 usable hosts", "64 usable hosts", "254 usable hosts"],
+      "answer": 1,
+      "why": "A /26 leaves 6 host bits (2^6 = 64 total addresses). Subtracting the network address (10.10.30.0) and broadcast address (10.10.30.63) leaves 62 usable host addresses."
+    },
+    {
+      "q": "For the subnet 10.10.30.0/26, which addresses are the network address and the broadcast address?",
+      "options": [
+        "10.10.30.1 (network) and 10.10.30.62 (broadcast)",
+        "10.10.30.0 (network) and 10.10.30.63 (broadcast)",
+        "10.10.30.0 (network) and 10.10.30.255 (broadcast)",
+        "10.10.0.0 (network) and 10.10.255.255 (broadcast)"
+      ],
+      "answer": 1,
+      "why": "In 10.10.30.0/26, the block size is 64: .0 is the network address and .63 is the broadcast address."
+    },
+    {
+      "q": "Which dotted-decimal subnet mask corresponds to a /26 CIDR prefix?",
+      "options": ["255.255.0.0", "255.255.255.0", "255.255.255.128", "255.255.255.192"],
+      "answer": 3,
+      "why": "26 network bits equal 8 + 8 + 8 + 2 bits set to 1; the two highest bits in the last octet (128 + 64) sum to 192."
+    },
+    {
+      "q": "Why does separating Guest Wi-Fi (10.10.10.0/24) and Vault DB (10.10.30.0/26) into distinct VLANs improve security (MITRE M1030)?",
+      "options": [
+        "It forces cross-VLAN traffic through a firewall where access can be restricted and logged",
+        "It disables TCP port numbers across the entire campus",
+        "It increases the size of every broadcast domain to 65,534 hosts",
+        "It removes the need for authentication on the database"
+      ],
+      "answer": 0,
+      "why": "VLAN and CIDR segmentation eliminates direct Layer 2 reachability and forces inter-VLAN flows across a Layer 3 firewall choke point."
+    }
+  ],
+  "glossary": [
+    "CIDR",
+    "Subnet Mask",
+    "Network Address",
+    "Broadcast Address",
+    "VLAN",
+    "Network Segmentation",
+    "Lateral Movement",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc4632",
+    "https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3-00.html",
+    "https://attack.mitre.org/mitigations/M1030/",
+    "https://attack.mitre.org/techniques/T1046/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc4632",
+    "https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3-00.html",
+    "https://attack.mitre.org/mitigations/M1030/",
+    "https://attack.mitre.org/techniques/T1046/"
+  ]
+}

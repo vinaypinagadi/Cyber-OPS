@@ -1,0 +1,113 @@
+{
+  "id": "iam-and-oauth",
+  "title": "IAM, MFA, SAML & OAuth 2.0 Cheat Sheet",
+  "module": "network-identity",
+  "tags": ["identity", "iam", "oauth"],
+  "summary": "Modern identity defence combines least-privilege access control, phishing-resistant FIDO2 MFA, signed SAML assertions, and OAuth 2.0 PKCE with strict OIDC token validation.",
+  "whenToUse": "Use when reviewing IAM role permissions, hardening SSO integrations (SAML 2.0 / OIDC), or verifying OAuth 2.0 and MFA implementations in lab environments.",
+  "labWarning": "Test identity configurations, token parsers, and Kerberos/SSO policies only against your own lab directory and IdP domains (such as idp.internal or portal.lab).",
+  "groups": [
+    {
+      "name": "Least-privilege RBAC & ticket checks",
+      "commands": [
+        {
+          "cmd": "id -Gn alice && sudo -l -U alice",
+          "explain": "Audit a user's group memberships and allowed sudo commands to confirm RBAC follows least privilege with no wildcard root access.",
+          "output": "staff web-operators\nUser alice may run the following commands on app.lab:\n    (root) NOPASSWD: /usr/bin/systemctl reload nginx",
+          "defenderSees": "PAM and sudo logs record administrative privilege checks and block attempts to run unlisted binaries."
+        },
+        {
+          "cmd": "{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::lab-reports/team-a/*\"],\"Condition\":{\"Bool\":{\"aws:MultiFactorAuthPresent\":\"true\"}}}",
+          "explain": "Scope IAM policies to exact actions, narrow resource prefixes, and MFA conditions instead of wildcard admin permissions.",
+          "defenderSees": "Cloud audit trails log AccessDenied when MFA is absent and IAM Access Analyzer flags overly broad resource wildcards."
+        },
+        {
+          "cmd": "klist -f",
+          "explain": "Inspect cached Kerberos tickets and flags (R=renewable, I=initial, A=pre-authenticated) in CORP.INTERNAL to verify ticket lifetimes and pre-auth.",
+          "output": "Default principal: alice@CORP.INTERNAL\nValid starting     Expires            Service principal\n11/30/26 09:00:00  11/30/26 17:00:00  krbtgt/CORP.INTERNAL@CORP.INTERNAL\n\tFlags: FRIA",
+          "defenderSees": "KDC logs record AS-REQ pre-authentication and TGS-REQ service ticket requests with client IP and encryption type."
+        }
+      ]
+    },
+    {
+      "name": "Phishing-resistant FIDO2 & WebAuthn MFA",
+      "commands": [
+        {
+          "cmd": "navigator.credentials.create({ publicKey: { rp: { id: \"portal.lab\", name: \"CyberOPS\" }, challenge, user, pubKeyCredParams: [{ type: \"public-key\", alg: -7 }], authenticatorSelection: { userVerification: \"required\" } } })",
+          "explain": "Enroll a FIDO2/WebAuthn passkey cryptographically bound to portal.lab using ES256 (-7) and required user verification.",
+          "defenderSees": "IdP logs bind the credential ID and rpId to the account, preventing attackers on lookalike domains from replaying the assertion."
+        },
+        {
+          "cmd": "verifyAuthenticationResponse({ response, expectedChallenge, expectedOrigin: \"https://portal.lab\", expectedRPID: \"portal.lab\", requireUserVerification: true })",
+          "explain": "Validate the one-time server challenge, exact HTTPS origin, relying-party ID, and user-verification flag before accepting a FIDO2 login.",
+          "defenderSees": "Origin or challenge mismatches trigger high-confidence MFA spoofing alerts in the IdP security log."
+        }
+      ]
+    },
+    {
+      "name": "SAML 2.0 assertion & signature verification",
+      "commands": [
+        {
+          "cmd": "xmlsec1 --verify --pubkey-cert-pem idp-signing.crt --id-attr:ID Assertion saml-response.xml",
+          "explain": "Verify the XML signature over the SAML Assertion element against a pinned IdP certificate before reading any user attributes.",
+          "output": "OK\nSignedInfo References (ok/all): 1/1",
+          "defenderSees": "Service Provider logs reject tampered or unsigned XML assertions and record signature validation failures."
+        },
+        {
+          "cmd": "validateSamlAssertion(xml, { issuer: \"https://idp.internal/saml\", audience: \"https://app.lab/sp\", recipient: \"https://app.lab/acs\", maxClockSkewSec: 60, checkInResponseTo: true })",
+          "explain": "Enforce exact Issuer, AudienceRestriction, ACS Recipient URL, validity window (NotBefore/NotOnOrAfter), and single-use InResponseTo matching.",
+          "defenderSees": "Replayed assertions or tokens issued for a different application fail with InvalidAudience or ReplayDetected events."
+        }
+      ]
+    },
+    {
+      "name": "OAuth 2.0 PKCE & OIDC token verification",
+      "commands": [
+        {
+          "cmd": "VERIFIER=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=') && printf '%s' \"$VERIFIER\" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_' | tr -d '='",
+          "explain": "Generate a high-entropy PKCE code_verifier and SHA-256 code_challenge (S256) so an intercepted authorization code cannot be redeemed alone.",
+          "output": "b8mQ2vR7pL9xK4wN1zT6yH3cJ5fD0sA8eU2qW9rP7kM",
+          "defenderSees": "Authorization server rejects /token requests lacking a matching code_verifier with invalid_grant audit events."
+        },
+        {
+          "cmd": "curl -sS https://idp.internal/.well-known/openid-configuration | jq '{issuer, token_endpoint, jwks_uri, code_challenge_methods_supported}'",
+          "explain": "Inspect the OIDC discovery document to verify the canonical issuer, JWKS endpoint, and S256 PKCE enforcement.",
+          "output": "{\n  \"issuer\": \"https://idp.internal\",\n  \"token_endpoint\": \"https://idp.internal/oauth2/token\",\n  \"jwks_uri\": \"https://idp.internal/oauth2/jwks.json\",\n  \"code_challenge_methods_supported\": [\"S256\"]\n}"
+        },
+        {
+          "cmd": "jwtVerify(idToken, JWKS, { issuer: \"https://idp.internal\", audience: \"cyberops-web-client\", algorithms: [\"RS256\", \"ES256\"], clockTolerance: 30 })",
+          "explain": "Verify OIDC ID tokens with an explicit asymmetric algorithm allowlist (blocking alg:none and HS256 confusion) plus iss, aud, exp, and nonce checks.",
+          "defenderSees": "API gateways log 401 token rejections with specific failure reasons such as invalid_alg, bad_audience, or expired_token."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Using SMS OTP for privileged accounts instead of phishing-resistant FIDO2/WebAuthn passkeys",
+    "Verifying only the SAML Response outer wrapper or trusting an embedded certificate instead of pinning the IdP signing certificate",
+    "Accepting OAuth 2.0 authorization codes without PKCE (S256) or permitting wildcard redirect_uri prefixes",
+    "Decoding JWT payloads or trusting the header's alg field (allowing alg:none or RS256-to-HS256 key confusion)"
+  ],
+  "defence": [
+    "Enforce least-privilege RBAC with short-lived credentials, MFA conditions, and periodic entitlement reviews",
+    "Require FIDO2/WebAuthn MFA for administrative and VPN/SSO entry points",
+    "Pin IdP certificates for SAML and validate Issuer, Audience, Recipient, timestamps, and assertion IDs against replay",
+    "Follow RFC 9700: require Authorization Code + PKCE (S256), exact redirect URI matching, and strict JWT claim/algorithm validation"
+  ],
+  "relatedLessons": [
+    "identity-iam-least-privilege",
+    "identity-mfa",
+    "identity-sso-and-saml",
+    "identity-oauth2-and-oidc",
+    "identity-kerberos-basics"
+  ],
+  "sources": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html",
+    "https://datatracker.ietf.org/doc/html/rfc7636",
+    "https://datatracker.ietf.org/doc/html/rfc9700",
+    "https://openid.net/specs/openid-connect-core-1_0.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

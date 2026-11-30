@@ -1,0 +1,1060 @@
+{
+  "id": "devsecops-ci-security-gates",
+  "route": "devsecops/ci-security-gates",
+  "module": "devsecops",
+  "submodule": "",
+  "title": "DevSecOps: CI/CD Security Gates",
+  "description": "Embed SAST, SCA, container scanning, and Policy-as-Code security gates inside Orbit Bank's CI/CD pipeline before code reaches staging.",
+  "level": "beginner",
+  "scenario": "Orbit Bank Git pipeline and staging deployment cluster (10.20.70.0/24)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1195.002",
+      "techniqueName": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "url": "https://attack.mitre.org/techniques/T1195/002/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Pull Request Heading Toward Orbit Bank Staging",
+      "metrics": [
+        {
+          "label": "OPEN PRS",
+          "value": "1"
+        },
+        {
+          "label": "GATE CHECKS",
+          "value": "0 / 4"
+        },
+        {
+          "label": "STAGING",
+          "value": "PROTECTED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cicd-zone",
+          "label": "Orbit Bank Delivery Pipeline · 10.20.70.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dev",
+          "kind": "laptop",
+          "label": "Developer PR",
+          "sub": "portal-feature branch",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "ci",
+          "kind": "server",
+          "label": "CI Runner",
+          "sub": "ci.orbitbank.internal",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "staging",
+          "kind": "cloud",
+          "label": "Orbit Staging",
+          "sub": "10.20.70.40",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "dev",
+          "to": "ci"
+        },
+        {
+          "from": "ci",
+          "to": "staging",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "dev",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "ci",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PIPELINE GOAL",
+          "text": "PR #418 -> CI Security Gates -> staging.orbitbank.lab\nCatch code, library & container flaws before deploy",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Pull request #418 opened; CI security workflow queued on 10.20.70.15"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's delivery pipeline. When an engineer opens a pull request, automated checks inspect the change before it ever reaches staging. Waiting for an annual pentest is far too late—security gates catch bugs right inside CI/CD."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "SAST, SCA, and Container Scanning Explained",
+      "metrics": [
+        {
+          "label": "SAST",
+          "value": "SOURCE"
+        },
+        {
+          "label": "SCA",
+          "value": "LIBRARIES"
+        },
+        {
+          "label": "IMAGE SCAN",
+          "value": "OS + LAYERS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "layers-zone",
+          "label": "Three Layers of Automated Code & Artifact Checks",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sast",
+          "kind": "laptop",
+          "label": "1. SAST",
+          "sub": "custom source code",
+          "x": 155,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "sca",
+          "kind": "database",
+          "label": "2. SCA",
+          "sub": "3rd-party packages",
+          "x": 405,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "img",
+          "kind": "server",
+          "label": "3. Container Scan",
+          "sub": "base OS + image layers",
+          "x": 650,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "sast",
+          "to": "sca"
+        },
+        {
+          "from": "sca",
+          "to": "img"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sast",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "sca",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.5,
+          "action": "highlight",
+          "target": "img",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.1,
+          "action": "code",
+          "header": "SCANNER ROLES",
+          "text": "SAST: scans our code | SCA: scans npm/pip libs\nContainer Scan: audits OS packages & base image",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "13:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "CI running parallel SAST, SCA lockfile check, and container layer audit"
+        }
+      ],
+      "narration": {
+        "en": "Three scanners work together to cover the whole stack. SAST reads our own source code for unsafe patterns, SCA checks open-source dependencies for known CVEs, and Container Scanning inspects the base Linux packages inside our built Docker image."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Policy-as-Code Gate Decisions",
+      "metrics": [
+        {
+          "label": "ENGINE",
+          "value": "POLICY CODE"
+        },
+        {
+          "label": "OUTPUT",
+          "value": "SARIF JSON"
+        },
+        {
+          "label": "GATE",
+          "value": "PASS / FAIL"
+        }
+      ],
+      "zones": [
+        {
+          "id": "gate-zone",
+          "label": "Automated Policy-as-Code Gate · ci.orbitbank.internal",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sarif",
+          "kind": "server",
+          "label": "Scanner Reports",
+          "sub": "SAST + SCA + Trivy",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "policy",
+          "kind": "firewall",
+          "label": "Policy Engine",
+          "sub": "Rego / YAML rules",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "deploy",
+          "kind": "cloud",
+          "label": "Staging Gate",
+          "sub": "allow or block deploy",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sarif",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "deploy"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sarif",
+          "to": "policy",
+          "pill": "SARIF findings",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "policy",
+          "to": "deploy",
+          "pill": "enforce threshold",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "POLICY-AS-CODE RULE",
+          "text": "deny if critical_kev > 0\ndeny if sast_high_sql_or_auth > 0\ndeny if container_running_as_root == true",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:02:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Policy engine evaluated SARIF bundle against Orbit Bank release threshold"
+        }
+      ],
+      "narration": {
+        "en": "Scanners alone only produce reports—Policy-as-Code turns those rules into automatic enforcement. Written in version-controlled rules, the policy engine blocks any build that introduces a critical KEV dependency, a high-risk coding flaw, or a root container user."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "When Soft Gates Let Risky Code Slip Through",
+      "metrics": [
+        {
+          "label": "SAST FLAWS",
+          "value": "1"
+        },
+        {
+          "label": "CRITICAL CVE",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pr-zone",
+          "label": "Pipeline Gate Test · PR #418",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pr",
+          "kind": "laptop",
+          "label": "Risky PR #418",
+          "sub": "unsafe SQL + old base",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "CI Policy Gate",
+          "sub": "checks status rules",
+          "x": 380,
+          "y": 210
+        },
+        {
+          "id": "staging",
+          "kind": "cloud",
+          "label": "Orbit Staging",
+          "sub": "10.20.70.40",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "CI audit monitor",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "pr",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "staging"
+        },
+        {
+          "from": "gate",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pr",
+          "to": "gate",
+          "pill": "build + scan",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "gate",
+          "to": "staging",
+          "pill": "soft-fail bypassed!",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SOFT-FAIL PITFALL",
+          "text": "continue-on-error: true  # advisory only!\nFlawed code + old base image reach staging",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "gate",
+          "pill": "hard fail",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "gate",
+          "to": "siem",
+          "pill": "gate override attempt",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "HARD GATE ENFORCED",
+          "tone": "alert",
+          "text": "BLOCKED: SAST SQL pattern + Critical CVE\nSIEM notified of workflow policy change attempt",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:04:11",
+          "source": "system",
+          "severity": "warn",
+          "message": "PR #418 triggered SAST high finding and Critical container OS library CVE"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "13:04:12",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Hard CI security gate blocked PR #418 and logged branch-policy telemetry",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "A common mistake is leaving security scanners in advisory-only mode with continue-on-error enabled, allowing vulnerable builds straight into staging. Flip to Defender View to see a hard Policy-as-Code gate halt the merge and alert the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Pipeline Audit Logs & SARIF Telemetry",
+      "metrics": [
+        {
+          "label": "BUILD STATUS",
+          "value": "BLOCKED"
+        },
+        {
+          "label": "SARIF ITEMS",
+          "value": "2"
+        },
+        {
+          "label": "STAGING SAFE",
+          "value": "YES"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ci-audit",
+          "label": "Defender Telemetry · CI Audit & SIEM",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ci",
+          "kind": "server",
+          "label": "CI Pipeline",
+          "sub": "emits SARIF + audit",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "sarif",
+          "kind": "database",
+          "label": "Security Tab",
+          "sub": "PR line annotations",
+          "x": 385,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "watches CI overrides",
+          "x": 640,
+          "y": 210
+        },
+        {
+          "id": "appsec",
+          "kind": "user",
+          "label": "AppSec Reviewer",
+          "sub": "audits exceptions",
+          "x": 510,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "ci",
+          "to": "sarif"
+        },
+        {
+          "from": "sarif",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "appsec",
+          "dashed": true,
+          "label": "exception review"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ci",
+          "to": "sarif",
+          "pill": "2 findings blocked",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "sarif",
+          "to": "siem",
+          "pill": "CI audit event",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SARIF TELEMETRY",
+          "tone": "alert",
+          "text": "SAST: db.py:42 non-parameterised SQL query\nImage: openssl@3.0.2 Critical CVE -> upgrade base",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:05:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "SARIF report annotated line 42 in db.py and flagged base image openssl package"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "13:05:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Branch protection audit confirmed zero unapproved gate bypasses on main"
+        }
+      ],
+      "narration": {
+        "en": "Every failed gate leaves clear, actionable feedback. SARIF annotations point developers to the exact line of code and outdated container package, while the SIEM audits pipeline configs so nobody weakens branch-protection rules quietly."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing Least-Privilege Runners & Hard Gates",
+      "metrics": [
+        {
+          "label": "BRANCH LOCK",
+          "value": "ON"
+        },
+        {
+          "label": "HARD GATES",
+          "value": "4 / 4"
+        },
+        {
+          "label": "RUNNER PRIV",
+          "value": "MINIMAL"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-ci",
+          "label": "Hardened CI/CD Gate Architecture",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pr",
+          "kind": "laptop",
+          "label": "Fixed PR #418",
+          "sub": "parameterised + patched",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "Protected Gates",
+          "sub": "SAST + SCA + Image + OPA",
+          "x": 390,
+          "y": 235,
+          "progress": {
+            "label": "all 4 gates passed",
+            "value": 40
+          }
+        },
+        {
+          "id": "staging",
+          "kind": "cloud",
+          "label": "Orbit Staging",
+          "sub": "clean deploy",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "pr",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "staging"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pr",
+          "to": "gate",
+          "pill": "re-check PR",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "progress",
+          "target": "gate",
+          "value": 100,
+          "label": "all 4 gates passed"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "gate",
+          "to": "staging",
+          "pill": "approved deploy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CI/CD GUARDRAILS",
+          "tone": "defence",
+          "text": "1. Require passing SAST, SCA & Container checks\n2. Lock branch protection (no self-approve)\n3. Time-bound exceptions only with AppSec sign-off",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "13:06:15",
+          "source": "system",
+          "severity": "info",
+          "message": "All 4 CI security gates passed for PR #418; promoted safely to staging"
+        }
+      ],
+      "narration": {
+        "en": "Once the developer parameterises the SQL helper and updates the container base image, all four Policy-as-Code gates turn green. Protected branches, ephemeral least-privilege runners, and expiring exception approvals keep Orbit Bank's staging cluster clean."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Stopping Pipeline & App Risks in ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "SHIFT LEFT",
+          "value": "ACTIVE"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1195.002",
+          "techniqueName": "Supply Chain Compromise: Compromise Software Supply Chain",
+          "url": "https://attack.mitre.org/techniques/T1195/002/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ci",
+          "kind": "server",
+          "label": "Pipeline Risk",
+          "sub": "T1195.002 / T1190",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "CI Gates + Audit",
+          "sub": "Policy-as-Code + SIEM",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "AppSec + DevOps",
+          "sub": "prevents release bugs",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ci",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ci",
+          "to": "siem",
+          "pill": "T1195.002 / T1190",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "blocked pre-deploy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK DEFENCE MAP",
+          "tone": "defence",
+          "text": "T1195.002: Protect CI config & runner tokens\nT1190: Block high SAST/SCA bugs before deploy",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "CI/CD gate controls mapped to MITRE ATT&CK T1195.002 and T1190"
+        }
+      ],
+      "narration": {
+        "en": "Strong CI/CD security gates prevent two Initial Access vectors before deployment. Hardened pipelines stop T1195.002 tampering, while SAST, SCA, and container checks remove T1190 flaws before Orbit Bank staging or production ever exposes them."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Shift Security Left with CI Gates",
+      "metrics": [
+        {
+          "label": "CHECKS",
+          "value": "SAST/SCA/IMG",
+          "accent": "success"
+        },
+        {
+          "label": "POLICY",
+          "value": "CODE-BASED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "GATED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sast",
+          "kind": "laptop",
+          "label": "1. SAST + SCA",
+          "sub": "code & dependencies",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "img",
+          "kind": "server",
+          "label": "2. Image Scan",
+          "sub": "OS layers & root check",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "3. Policy Gate",
+          "sub": "hard fail + branch lock",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sast",
+          "to": "img"
+        },
+        {
+          "from": "img",
+          "to": "gate"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sast",
+          "duration": 1.8
+        },
+        {
+          "at": 1.7,
+          "action": "highlight",
+          "target": "img",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "gate",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Combine SAST, SCA, and container scanning\n2. Enforce thresholds via Policy-as-Code\n3. Protect CI configs with branch rules & SIEM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for CI/CD Security Gates quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: combine SAST for custom code, SCA for open-source packages, and container scanning for OS layers on every pull request. Enforce clear Policy-as-Code gates with branch protection so insecure artifacts never reach Orbit Bank staging."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which CI/CD security check focuses on analyzing Orbit Bank's own custom source code without executing it?",
+      "options": [
+        "SAST (Static Application Security Testing)",
+        "DHCP Snooping",
+        "Container OS Layer Scanning",
+        "DNS Sinkholing"
+      ],
+      "answer": 0,
+      "why": "SAST inspects custom application source code or bytecode statically to flag risky patterns like unparameterised SQL queries."
+    },
+    {
+      "q": "Why does a pipeline need both SCA and Container Scanning alongside SAST?",
+      "options": [
+        "SCA checks third-party app libraries while Container Scanning checks base OS packages and image configuration, which SAST does not inspect",
+        "Because SAST only scans PNG images",
+        "Because SCA replaces firewalls in production",
+        "Because Container Scanning automatically writes unit tests"
+      ],
+      "answer": 0,
+      "why": "Each layer covers a distinct risk area: SAST checks first-party code, SCA checks third-party app packages, and Container Scanning audits OS libraries and image settings."
+    },
+    {
+      "q": "What happens if an engineer leaves critical CI security scanners configured with continue-on-error: true?",
+      "options": [
+        "Findings become advisory-only, allowing builds with critical flaws to bypass the gate and reach staging",
+        "The CI runner automatically patches the vulnerability",
+        "Git deletes the repository immediately",
+        "The staging server disables HTTPS"
+      ],
+      "answer": 0,
+      "why": "Advisory-only steps report issues in logs without failing the job, defeating the enforcement purpose of a security gate."
+    },
+    {
+      "q": "How does Policy-as-Code improve CI/CD security gates across multiple Orbit Bank repositories?",
+      "options": [
+        "It defines uniform, version-controlled pass/fail thresholds (such as blocking Critical KEV CVEs) that run consistently across every pipeline",
+        "It stores plaintext API keys inside YAML files",
+        "It turns off branch protection rules",
+        "It replaces staging environments entirely"
+      ],
+      "answer": 0,
+      "why": "Policy-as-Code codifies consistent, auditable security requirements across every team and enforces them automatically before deployment."
+    }
+  ],
+  "glossary": [
+    "SAST",
+    "SCA",
+    "Container Scanning",
+    "Policy-as-Code",
+    "Security Gate",
+    "Shift Left",
+    "SDLC",
+    "SBOM",
+    "Least Privilege",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://owasp.org/www-project-top-10-ci-cd-security-risks/",
+    "https://owasp.org/www-community/Source_Code_Analysis_Tools",
+    "https://owasp.org/www-project-devsecops-guideline/",
+    "https://attack.mitre.org/techniques/T1195/002/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ],
+  "sources": [
+    "https://owasp.org/www-project-top-10-ci-cd-security-risks/",
+    "https://owasp.org/www-community/Source_Code_Analysis_Tools",
+    "https://owasp.org/www-project-devsecops-guideline/",
+    "https://attack.mitre.org/techniques/T1195/002/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ]
+}

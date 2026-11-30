@@ -1,0 +1,1097 @@
+{
+  "id": "ai-agent-and-mcp-security",
+  "route": "ai-security/agent-and-mcp-security",
+  "module": "ai-security",
+  "title": "AI Security: Agent & MCP Tool Security",
+  "description": "Learn how AI agents invoke tools through MCP servers, why over-scoped permissions create confused deputy risks, and how Orbit Bank enforces least privilege and human approvals.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's Ops AI Agent (agent.orbitbank.internal, 10.10.25.30) invoking MCP tool servers (mcp.orbitbank.internal, 10.10.25.50)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    },
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Tool-Calling Ops Agent",
+      "metrics": [
+        {
+          "label": "MCP TOOLS",
+          "value": "4"
+        },
+        {
+          "label": "AGENT IP",
+          "value": "10.10.25.30"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "agent-lab",
+          "label": "Orbit Bank Ops Zone · 10.10.25.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "operator",
+          "kind": "user",
+          "label": "Ops Engineer",
+          "sub": "192.168.56.30",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "agent",
+          "kind": "server",
+          "label": "Ops AI Agent",
+          "sub": "10.10.25.30",
+          "x": 360,
+          "y": 260
+        },
+        {
+          "id": "mcp",
+          "kind": "cloud",
+          "label": "MCP Server",
+          "sub": "10.10.25.50",
+          "x": 580,
+          "y": 200,
+          "tone": "teal"
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ops Ledger API",
+          "sub": "10.10.40.20",
+          "x": 645,
+          "y": 325,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "operator",
+          "to": "agent"
+        },
+        {
+          "from": "agent",
+          "to": "mcp",
+          "label": "MCP JSON-RPC"
+        },
+        {
+          "from": "mcp",
+          "to": "ledger",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "agent",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "operator",
+          "to": "agent",
+          "pill": "check status",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 2.7,
+          "action": "flow",
+          "from": "agent",
+          "to": "mcp",
+          "pill": "read_health()",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Agent: 10.10.25.30 -> MCP Server: 10.10.25.50\nGoal: Enable safe tool use without granting excessive agency",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Ops Agent connected to mcp.orbitbank.internal (4 tools registered)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's Ops Agent connects to internal systems through Model Context Protocol servers. MCP gives the agent a clean menu of tools to read logs or update tickets. Because tools can trigger real backend changes, every permission boundary matters."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "MCP Architecture & Excessive Agency",
+      "metrics": [
+        {
+          "label": "RISK",
+          "value": "LLM06"
+        },
+        {
+          "label": "SCOPE",
+          "value": "BROAD"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "client-side",
+          "label": "Agent Client",
+          "x": 45,
+          "y": 128,
+          "width": 310,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "tool-side",
+          "label": "MCP Tool Boundary",
+          "x": 385,
+          "y": 120,
+          "width": 370,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "user",
+          "label": "Staff Caller",
+          "sub": "read-only role",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "agent",
+          "kind": "server",
+          "label": "MCP Client",
+          "sub": "chooses tool",
+          "x": 300,
+          "y": 260
+        },
+        {
+          "id": "mcp",
+          "kind": "cloud",
+          "label": "MCP Server",
+          "sub": "exposes read + write",
+          "x": 475,
+          "y": 260
+        },
+        {
+          "id": "svc",
+          "kind": "database",
+          "label": "Backend DB",
+          "sub": "holds admin key",
+          "x": 650,
+          "y": 260,
+          "tone": "pink"
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "agent"
+        },
+        {
+          "from": "agent",
+          "to": "mcp"
+        },
+        {
+          "from": "mcp",
+          "to": "svc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "agent",
+          "to": "mcp",
+          "pill": "tools/list",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "mcp",
+          "to": "svc",
+          "pill": "shared svc key",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "OWASP LLM06",
+          "text": "Excessive Agency happens when an agent receives:\n1) Excess tools  2) Excess permissions  3) No approval gate",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:01:10",
+          "source": "auth",
+          "severity": "warn",
+          "message": "MCP server initialized with broad shared service credentials"
+        }
+      ],
+      "narration": {
+        "en": "OWASP LLM06 Excessive Agency occurs when an agent gets more tools, higher privileges, or more autonomy than the task requires. If an MCP server holds a shared admin credential, even a read-only user could trigger powerful backend actions."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "The Confused Deputy Trap",
+      "metrics": [
+        {
+          "label": "USER ROLE",
+          "value": "GUEST"
+        },
+        {
+          "label": "MCP ROLE",
+          "value": "ADMIN"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "deputy-zone",
+          "label": "Confused Deputy Flow",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "cloud",
+          "label": "Untrusted Issue",
+          "sub": "unverified text",
+          "x": 140,
+          "y": 260,
+          "tone": "pink"
+        },
+        {
+          "id": "agent",
+          "kind": "server",
+          "label": "Ops AI Agent",
+          "sub": "trusts issue text",
+          "x": 385,
+          "y": 260
+        },
+        {
+          "id": "mcp",
+          "kind": "database",
+          "label": "Privileged Tool",
+          "sub": "no caller check",
+          "x": 645,
+          "y": 260,
+          "tone": "threat"
+        }
+      ],
+      "edges": [
+        {
+          "from": "ext",
+          "to": "agent"
+        },
+        {
+          "from": "agent",
+          "to": "mcp"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ext",
+          "to": "agent",
+          "pill": "hidden request",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "agent",
+          "to": "mcp",
+          "pill": "runs as ADMIN",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.3,
+          "action": "code",
+          "header": "CONFUSED DEPUTY",
+          "text": "Low-trust input -> High-privilege agent -> Backend tool\nThe agent uses its own authority instead of the caller's",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:02:04",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Tool invocation used static service account rather than user OAuth scope"
+        }
+      ],
+      "narration": {
+        "en": "In a confused deputy scenario, the AI agent sits in the middle with higher permissions than the data it reads. Untrusted content nudges the agent to invoke a sensitive MCP tool. Because the tool trusts the agent unconditionally, the action runs with elevated rights."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Untrusted Ticket Triggers Unscoped Write Tool",
+      "metrics": [
+        {
+          "label": "TOOL CALL",
+          "value": "PENDING"
+        },
+        {
+          "label": "SCOPE CHECK",
+          "value": "NONE"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "mcp-zone",
+          "label": "Agent & MCP Runtime · 10.10.25.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Untrusted Feed",
+          "sub": "203.0.113.15",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "agent",
+          "kind": "server",
+          "label": "Ops AI Agent",
+          "sub": "10.10.25.30",
+          "x": 380,
+          "y": 215
+        },
+        {
+          "id": "mcp",
+          "kind": "cloud",
+          "label": "MCP Server",
+          "sub": "10.10.25.50",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.25.90",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "agent"
+        },
+        {
+          "from": "agent",
+          "to": "mcp"
+        },
+        {
+          "from": "mcp",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "agent",
+          "pill": "tainted context",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "agent",
+          "to": "mcp",
+          "pill": "write_role_tool",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 0,
+          "value": "WRITE",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "THREAT CONCEPT",
+          "text": "tool_call: \"grant_ops_role\" (requested from external note)\n# Confused deputy misuses MCP write capability",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "mcp",
+          "to": "siem",
+          "pill": "scope mismatch",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "MCP=mcp-01 TOOL=grant_ops_role CALLER=read_only\nRESULT=DENIED_ALERT REASON=scope_mismatch",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:04:11",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Ops Agent proposed privileged MCP tool call during untrusted feed summary"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:04:12",
+          "source": "siem",
+          "severity": "alert",
+          "message": "MCP Gateway blocked confused-deputy tool call from read-only session",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "During a lab test, untrusted issue text nudges the Ops Agent to invoke an administrative write tool on the MCP server. Without scope enforcement, the confused deputy tries to apply an unwanted change. Flip to Defender View to see the MCP gateway block and report that scope mismatch."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing MCP Tool Calls & Scope Mismatches",
+      "metrics": [
+        {
+          "label": "TOOL CALL",
+          "value": "DENIED"
+        },
+        {
+          "label": "SCOPE CHECK",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "agent",
+          "kind": "server",
+          "label": "Ops AI Agent",
+          "sub": "10.10.25.30",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "mcp",
+          "kind": "firewall",
+          "label": "MCP Policy Proxy",
+          "sub": "logs tool + caller",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ops Ledger API",
+          "sub": "10.10.40.20",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.25.90",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "agent",
+          "to": "mcp"
+        },
+        {
+          "from": "mcp",
+          "to": "ledger",
+          "dashed": true
+        },
+        {
+          "from": "mcp",
+          "to": "siem",
+          "dashed": true,
+          "label": "JSON audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "agent",
+          "to": "mcp",
+          "pill": "write tool req",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "mcp",
+          "to": "siem",
+          "pill": "audit alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "ALERT: High-risk MCP write tool invoked from untrusted source\nCaller ID and OAuth scopes recorded for SOC triage",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:05:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Caller token lacks mcp:write scope for requested tool"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:05:02",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Case #OB-418: Unexpected write tool attempt logged with full session ID"
+        }
+      ],
+      "narration": {
+        "en": "Every MCP tool call needs structured audit telemetry recording the human caller, the requested tool name, and the authorization decision. When an untrusted workflow triggers a write-tool request, the SIEM spots the privilege mismatch right away."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Least-Privilege Scoping & Human-in-the-Loop",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "LOW"
+        },
+        {
+          "label": "TOOL SCOPE",
+          "value": "READ-ONLY"
+        },
+        {
+          "label": "HITL GATE",
+          "value": "ON"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Scoped MCP Zone · 10.10.25.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "agent",
+          "kind": "server",
+          "label": "Ops AI Agent",
+          "sub": "per-user OAuth token",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "MCP Policy + HITL",
+          "sub": "scope + confirm",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "guardrails active",
+            "value": 40
+          }
+        },
+        {
+          "id": "mcp",
+          "kind": "cloud",
+          "label": "Scoped MCP Tool",
+          "sub": "minimal read API",
+          "x": 650,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "agent",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "mcp",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "agent",
+          "to": "gate",
+          "pill": "write request",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "gate"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "gate",
+          "value": 96,
+          "label": "guardrails active"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENCE CONTROLS",
+          "tone": "defence",
+          "text": "1. Pass per-user scoped tokens (never shared admin keys)\n2. Expose only minimal, task-specific MCP tools\n3. Require Human-in-the-Loop approval for write actions",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:12",
+          "source": "auth",
+          "severity": "info",
+          "message": "MCP server enforced per-user RBAC and paused state change for human confirmation"
+        }
+      ],
+      "narration": {
+        "en": "To stop confused deputy actions, verify the signed-in user's own permissions inside every MCP server instead of using one shared admin key. Limit each agent to the smallest set of read-only tools it needs, and require Human-in-the-Loop approval before any state-changing action."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Agent Risks to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "OWASP",
+          "value": "LLM06"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        },
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "owasp",
+          "kind": "server",
+          "label": "OWASP LLM06",
+          "sub": "Excessive Agency",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "attck",
+          "kind": "siem",
+          "label": "ATT&CK Mapping",
+          "sub": "T1059 & T1078",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "AppSec + SOC",
+          "sub": "least privilege",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "owasp",
+          "to": "attck"
+        },
+        {
+          "from": "attck",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "owasp",
+          "to": "attck",
+          "pill": "T1059 / T1078",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "attck",
+          "to": "soc",
+          "pill": "HITL + RBAC",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "OWASP LLM06: Excessive Agency\nATT&CK T1059: Unsafe tool execution | T1078: Over-scoped service account",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped MCP tool telemetry to OWASP LLM06 and ATT&CK T1059, T1078"
+        }
+      ],
+      "narration": {
+        "en": "Excessive Agency maps directly to OWASP LLM06. When an agent executes unsafe commands or borrows an over-scoped service account, those infrastructure events map to MITRE ATT&CK T1059 and T1078. Tracking both levels ensures tool permissions stay tightly governed."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Least Privilege for AI Agents",
+      "metrics": [
+        {
+          "label": "CONCEPT",
+          "value": "LLM06"
+        },
+        {
+          "label": "CONTROL",
+          "value": "HITL + RBAC"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scope",
+          "kind": "firewall",
+          "label": "Scope MCP Tools",
+          "sub": "least privilege",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Pass User Identity",
+          "sub": "stop confused deputy",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "hitl",
+          "kind": "user",
+          "label": "Human Approval",
+          "sub": "confirm writes",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "scope",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "hitl"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "scope",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "auth",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "hitl",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Minimize registered MCP tools and default to read-only\n2. Enforce caller identity on tools to block confused deputies\n3. Gate sensitive writes behind Human-in-the-Loop approvals",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Agent & MCP Security knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: never give an AI agent broad service credentials or unguarded write tools. Scope every MCP server to the user's real permissions, log every call, and require Human-in-the-Loop confirmation before state changes."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What makes an AI agent a 'confused deputy' when calling an MCP tool server?",
+      "options": [
+        "The MCP server encrypts traffic using TLS 1.3",
+        "The agent uses its own broad permissions to run a privileged tool on behalf of untrusted input",
+        "The human reviewer asks for confirmation before approving a change",
+        "The SIEM rotates log files at midnight"
+      ],
+      "answer": 1,
+      "why": "A confused deputy misuses its own higher privilege when tricked by lower-trust input or an unprivileged caller."
+    },
+    {
+      "q": "Which control directly prevents an AI agent from deleting or modifying critical records silently?",
+      "options": [
+        "Giving all users a shared admin API token",
+        "Removing parameter schemas from MCP tools",
+        "Requiring Human-in-the-Loop confirmation and per-user least-privilege RBAC",
+        "Turning off audit logging on the MCP gateway"
+      ],
+      "answer": 2,
+      "why": "Least-privilege RBAC restricts what tools can run, and Human-in-the-Loop gates force explicit review before impactful writes."
+    },
+    {
+      "q": "Under OWASP Top 10 for LLM Applications, what risk describes granting agents too many tools or unchecked autonomy?",
+      "options": [
+        "LLM06: Excessive Agency",
+        "LLM01: Prompt Injection",
+        "DNS Cache Poisoning",
+        "Broken TLS Pinning"
+      ],
+      "answer": 0,
+      "why": "OWASP LLM06 Excessive Agency addresses agents given excessive functionality, permissions, or autonomy."
+    },
+    {
+      "q": "Which telemetry fields should an MCP gateway log to support SOC auditing?",
+      "options": [
+        "Only the model's temperature setting",
+        "Caller identity, invoked tool name, authorization outcome, and sanitized arguments",
+        "Raw user passwords in plaintext",
+        "Only failed HTTP 404 image requests"
+      ],
+      "answer": 1,
+      "why": "Recording the caller, tool name, allow/deny decision, and sanitized arguments lets defenders audit exactly who triggered each tool."
+    }
+  ],
+  "glossary": [
+    "MCP",
+    "Confused Deputy",
+    "Excessive Agency",
+    "Human-in-the-Loop",
+    "Least Privilege",
+    "RBAC",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1059/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ],
+  "sources": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1059/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ]
+}

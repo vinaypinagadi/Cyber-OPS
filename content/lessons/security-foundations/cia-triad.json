@@ -1,0 +1,945 @@
+{
+  "id": "cia-triad",
+  "route": "security-foundations/cia-triad",
+  "module": "security-foundations",
+  "title": "The CIA Triad",
+  "description": "Understand Confidentiality, Integrity, and Availability through Orbit Bank's online ledger architecture, realistic threats, and layered defences.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's online banking portal & ledger, 10.10.30.0/23",
+  "estimatedMinutes": 6,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1565",
+      "techniqueName": "Data Manipulation"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1498",
+      "techniqueName": "Network Denial of Service"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Protecting Orbit Bank's Customer Ledger",
+      "metrics": [
+        {
+          "label": "CONFIDENTIALITY",
+          "value": "HIGH"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "HIGH"
+        },
+        {
+          "label": "AVAILABILITY",
+          "value": "99.9%"
+        }
+      ],
+      "zones": [
+        {
+          "id": "bank-core",
+          "label": "Orbit Bank Core · 10.10.30.0/23",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "customer",
+          "kind": "user",
+          "label": "Bank Customer",
+          "sub": "mobile browser",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Banking API",
+          "sub": "10.10.30.80",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "10.10.40.20",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "customer",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "ledger"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "customer",
+          "to": "ledger",
+          "pill": "balance check",
+          "tone": "green",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CORE MISSION",
+          "text": "C: Only the customer reads their balance\nI: Balances stay accurate & tamper-free\nA: Service stays online 24/7",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:20:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Authenticated balance query succeeded for Orbit Bank test account #4012"
+        }
+      ],
+      "narration": {
+        "en": "Almost every cybersecurity decision rests on three pillars known as the CIA triad: Confidentiality, Integrity, and Availability. Imagine Orbit Bank's customer portal talking to its account ledger database. Every design choice protects one or more of those three promises."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Confidentiality",
+      "title": "Confidentiality: Keeping Data Private",
+      "metrics": [
+        {
+          "label": "ENCRYPTION",
+          "value": "TLS 1.3"
+        },
+        {
+          "label": "ACCESS",
+          "value": "RBAC"
+        },
+        {
+          "label": "LEAKS",
+          "value": "0"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "customer",
+          "kind": "user",
+          "label": "Customer",
+          "sub": "authorised token",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "TLS + Auth Gate",
+          "sub": "checks identity",
+          "x": 405,
+          "y": 235
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Encrypted Ledger",
+          "sub": "AES-256 at rest",
+          "x": 655,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "customer",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "ledger"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "customer",
+          "to": "ledger",
+          "pill": "TLS encrypted",
+          "tone": "teal",
+          "duration": 2.4
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CONFIDENTIALITY CONTROLS",
+          "tone": "defence",
+          "text": "In transit: HTTPS / TLS 1.3\nAt rest: Encrypted database volumes\nAccess: Least privilege + MFA",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:20:15",
+          "source": "auth",
+          "severity": "info",
+          "message": "TLS 1.3 session established; least-privilege scope verified"
+        }
+      ],
+      "narration": {
+        "en": "Confidentiality ensures private records stay readable only by authorised users. Orbit Bank enforces TLS encryption in transit, disk encryption at rest, and strict least-privilege permissions so bystanders or other accounts cannot peek at private balances."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · Integrity",
+      "title": "Integrity: Preventing Silent Tampering",
+      "metrics": [
+        {
+          "label": "HASH CHECK",
+          "value": "VALID"
+        },
+        {
+          "label": "AUDIT LOG",
+          "value": "SIGNED"
+        },
+        {
+          "label": "TAMPERING",
+          "value": "0"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Banking API",
+          "sub": "signs transaction",
+          "x": 155,
+          "y": 260
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "verifies HMAC",
+          "x": 415,
+          "y": 260
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Immutable Audit",
+          "sub": "append-only trail",
+          "x": 655,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "portal",
+          "to": "ledger"
+        },
+        {
+          "from": "ledger",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "portal",
+          "to": "ledger",
+          "pill": "tx + checksum",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "ledger",
+          "to": "siem",
+          "pill": "signed receipt",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "INTEGRITY CHECK",
+          "text": "TX #8821: +$100.00\nSHA-256 Digest: verified before commit",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:21:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Transaction digest verified and appended to immutable audit log"
+        }
+      ],
+      "narration": {
+        "en": "Integrity means data remains accurate and trustworthy from creation to storage. Even if data is encrypted, a system must still detect accidental corruption or silent edits. Checksums, digital signatures, and append-only audit logs prove every balance change is genuine."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat Simulation",
+      "title": "When Confidentiality or Integrity Is Tested",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "84",
+          "accent": "alert"
+        },
+        {
+          "label": "BAD REQUESTS",
+          "value": "12"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "core",
+          "label": "Orbit Core · 10.10.30.0/23",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue Client",
+          "sub": "forged account ID",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Banking API",
+          "sub": "10.10.30.80",
+          "x": 410,
+          "y": 220
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "10.10.40.20",
+          "x": 655,
+          "y": 220
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "watches authz fails",
+          "x": 540,
+          "y": 345,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "ledger"
+        },
+        {
+          "from": "portal",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "portal",
+          "pill": "tampered IDOR",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIMULATED THREAT",
+          "tone": "alert",
+          "text": "GET /api/account/9999 (not owned)\nAttempted horizontal access + payload edit",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "block",
+          "target": "portal",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "portal",
+          "to": "siem",
+          "pill": "403 + alert",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "5",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER ENFORCEMENT",
+          "tone": "defence",
+          "text": "HTTP 403 Forbidden: Token subject != Account owner\nEvent routed to SOC SIEM",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:22:10",
+          "source": "web",
+          "severity": "warn",
+          "message": "Authorization denied (403) on /api/account/9999"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:22:11",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Repeated object-level authorization failure from test client",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Suppose an unauthorised user tries to view another person's account ID or alter a transfer amount in flight. That directly targets Confidentiality and Integrity. Flip to Defender View to see how server-side ownership checks return 403 Forbidden and alert the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Confidentiality, Integrity & Load Issues",
+      "metrics": [
+        {
+          "label": "FAILED AUTHZ",
+          "value": "12"
+        },
+        {
+          "label": "HASH MISMATCH",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "5"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Banking API",
+          "sub": "emits 403 + latency",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates CIA signals",
+          "x": 420,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "On-Call Analyst",
+          "sub": "triages alert",
+          "x": 660,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "portal",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "portal",
+          "to": "siem",
+          "pill": "403 + hash err",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "triage",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CIA TELEMETRY",
+          "tone": "alert",
+          "text": "C: 403 spikes -> access-control probe\nI: Checksum mismatch -> reject write\nA: Latency spike -> rate-limit check",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:22:30",
+          "source": "auth",
+          "severity": "alert",
+          "message": "12 consecutive 403 authorization errors flagged by API gateway"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "09:22:31",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Rejected malformed payload checksum before DB commit (Integrity preserved)"
+        }
+      ],
+      "narration": {
+        "en": "Every CIA pillar produces specific security signals. Access denials reveal confidentiality probes, failed signatures reveal integrity tampering, and sudden traffic floods point to availability stress. A well-tuned SIEM watches all three at once."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Availability & Defence in Depth",
+      "title": "Availability: Redundancy, Rate Limits & Backups",
+      "metrics": [
+        {
+          "label": "UPTIME",
+          "value": "99.99%",
+          "accent": "success"
+        },
+        {
+          "label": "RATE LIMIT",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "12"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "WAF / Rate Limiter",
+          "sub": "absorbs traffic floods",
+          "x": 160,
+          "y": 245,
+          "progress": {
+            "label": "availability shield",
+            "value": 98
+          }
+        },
+        {
+          "id": "cloud",
+          "kind": "cloud",
+          "label": "Multi-Zone API",
+          "sub": "auto-failover cluster",
+          "x": 420,
+          "y": 245
+        },
+        {
+          "id": "backup",
+          "kind": "database",
+          "label": "Offline Backup",
+          "sub": "immutable recovery",
+          "x": 655,
+          "y": 245
+        }
+      ],
+      "edges": [
+        {
+          "from": "fw",
+          "to": "cloud"
+        },
+        {
+          "from": "cloud",
+          "to": "backup",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "fw",
+          "to": "cloud",
+          "pill": "clean traffic",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "cloud",
+          "to": "backup",
+          "pill": "verified backup",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "AVAILABILITY CONTROLS",
+          "tone": "defence",
+          "text": "1. Rate limiting & DDoS scrubbing\n2. Multi-zone load balancing\n3. Tested offline backups",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:23:00",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Token-bucket rate limit enforced; legitimate customer latency steady at 22ms"
+        }
+      ],
+      "narration": {
+        "en": "Availability ensures customers can actually use Orbit Bank when they need it. Rate limiters stop traffic floods, multi-zone servers prevent single points of failure, and tested offline backups guarantee recovery even after hardware loss or ransomware."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Balancing All Three Pillars Against Risk",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0040"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "BALANCE",
+          "value": "OPTIMAL"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1565",
+          "techniqueName": "Data Manipulation"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1498",
+          "techniqueName": "Network Denial of Service"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "conf",
+          "kind": "firewall",
+          "label": "Confidentiality",
+          "sub": "Encryption & Auth",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "integ",
+          "kind": "database",
+          "label": "Integrity",
+          "sub": "T1565 Defences",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "avail",
+          "kind": "cloud",
+          "label": "Availability",
+          "sub": "T1498 Defences",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "conf",
+          "to": "integ"
+        },
+        {
+          "from": "integ",
+          "to": "avail"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "conf",
+          "duration": 1.5
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "integ",
+          "duration": 1.5
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "avail",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ENGINEERING TRADE-OFFS",
+          "tone": "defence",
+          "text": "Too strict -> hurts Availability\nNo checks -> breaks C & I\nGoal: Balanced defence in depth",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:24:00",
+          "source": "system",
+          "severity": "info",
+          "message": "CIA control matrix validated against ATT&CK Impact techniques"
+        }
+      ],
+      "narration": {
+        "en": "Security engineers always balance the three pillars. Overly aggressive lockouts can hurt Availability for real users, while skipping checks weakens Confidentiality and Integrity. Mapping controls to ATT&CK techniques like T1565 Data Manipulation and T1498 Denial of Service keeps that balance clear."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: The CIA Foundation",
+      "metrics": [
+        {
+          "label": "PILLARS",
+          "value": "3 / 3"
+        },
+        {
+          "label": "CONTROLS",
+          "value": "LAYERED"
+        },
+        {
+          "label": "STATUS",
+          "value": "READY"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "c",
+          "kind": "firewall",
+          "label": "Confidentiality",
+          "sub": "keep secrets private",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "i",
+          "kind": "database",
+          "label": "Integrity",
+          "sub": "keep data accurate",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "a",
+          "kind": "cloud",
+          "label": "Availability",
+          "sub": "keep systems online",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "c",
+          "to": "i"
+        },
+        {
+          "from": "i",
+          "to": "a"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "c",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "i",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "a",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "C = Encryption + Least Privilege\nI = Hashes + Signatures + Audit Logs\nA = Redundancy + Rate Limits + Backups",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:25:00",
+          "source": "system",
+          "severity": "info",
+          "message": "CIA Triad lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Confidentiality protects privacy with encryption and access control, Integrity guarantees accuracy with hashes and audit trails, and Availability keeps systems reliable through redundancy and backups. Every future CyberOPS lesson builds directly on these three pillars."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which pillar of the CIA triad is directly violated if an intruder silently alters a customer's ledger balance from 500 to 50,000?",
+      "options": ["Availability", "Integrity", "Portability", "Latency"],
+      "answer": 1,
+      "why": "Integrity guarantees that data stays accurate and has not been altered without authorisation."
+    },
+    {
+      "q": "Why does Orbit Bank use TLS 1.3 in transit alongside least-privilege role permissions?",
+      "options": [
+        "To protect Confidentiality so only authorised users can read sensitive data",
+        "To replace backups",
+        "To double network bandwidth",
+        "To allow anonymous access to internal databases"
+      ],
+      "answer": 0,
+      "why": "Encryption in transit and least-privilege access controls are primary defences for Confidentiality."
+    },
+    {
+      "q": "Which set of controls primarily strengthens Availability during high traffic or hardware failure?",
+      "options": [
+        "Plaintext passwords and single servers",
+        "Rate limiting, multi-zone redundancy, and tested offline backups",
+        "Removing all firewall logging",
+        "Deleting audit trails weekly"
+      ],
+      "answer": 1,
+      "why": "Rate limiting absorbs traffic spikes, redundancy prevents single points of failure, and backups allow reliable recovery."
+    },
+    {
+      "q": "What can happen if an overly strict lockout rule disables legitimate user accounts on every tiny typo?",
+      "options": [
+        "Availability is harmed even though Confidentiality checks were well intended",
+        "Integrity automatically increases",
+        "Encryption keys become longer",
+        "DNS switches from UDP to ARP"
+      ],
+      "answer": 0,
+      "why": "Security engineering balances all three CIA pillars; extreme lockouts can reduce Availability for real customers."
+    }
+  ],
+  "glossary": [
+    "Confidentiality",
+    "Integrity",
+    "Availability",
+    "Least Privilege",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/glossary/term/cia_triad",
+    "https://attack.mitre.org/tactics/TA0040/"
+  ]
+}

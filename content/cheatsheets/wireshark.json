@@ -1,0 +1,77 @@
+{
+  "id": "wireshark",
+  "title": "Wireshark Display Filter Cheat Sheet",
+  "module": "tools",
+  "tags": ["tool", "pcap", "network", "soc"],
+  "summary": "Wireshark captures and filters packets so analysts can trace DNS lookups, TCP handshakes, and anomalous flows.",
+  "whenToUse": "Use when inspecting lab PCAP files, verifying encrypted protocols, or triaging suspicious network traffic.",
+  "labWarning": "Capture packets only on your own lab interfaces or authorised PCAP samples.",
+  "groups": [
+    {
+      "name": "Protocol & handshake filters",
+      "commands": [
+        {
+          "cmd": "dns || tcp.flags.syn == 1",
+          "explain": "Show DNS lookups alongside initial TCP connection SYN packets.",
+          "output": "14 0.0012 192.168.56.15 -> 10.10.20.53 DNS Standard query A portal.orbitbank.lab",
+          "defenderSees": "Reveals which hostname triggered each outbound TCP connection."
+        },
+        {
+          "cmd": "tcp.flags.syn == 1 && tcp.flags.ack == 0",
+          "explain": "Show only initial SYN packets (useful for spotting port sweeps or SYN retries)."
+        },
+        {
+          "cmd": "arp",
+          "explain": "Inspect Layer 2 IP-to-MAC resolutions inside a local broadcast domain."
+        }
+      ]
+    },
+    {
+      "name": "IP & port isolation",
+      "commands": [
+        {
+          "cmd": "ip.addr == 10.10.30.80 && tcp.port == 443",
+          "explain": "Focus on HTTPS traffic to or from a specific server IP."
+        },
+        {
+          "cmd": "tcp.analysis.retransmission",
+          "explain": "Highlight dropped or unacknowledged packets causing slow connections."
+        }
+      ]
+    },
+    {
+      "name": "Triage & anomaly hunting",
+      "commands": [
+        {
+          "cmd": "dns.qry.name.len > 45",
+          "explain": "Spot unusually long domain names that can indicate DNS tunnelling or telemetry leaks.",
+          "defenderSees": "Matches Zeek/SIEM entropy and query-length detections."
+        },
+        {
+          "cmd": "http.request",
+          "explain": "List unencrypted HTTP requests (helps verify plaintext credentials are not exposed)."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Typing capture filter syntax (bpf like 'port 80') into the display filter box",
+    "Using single '=' instead of '==' in Wireshark display filters",
+    "Storing raw PCAP captures with sensitive metadata without access controls"
+  ],
+  "defence": [
+    "Enforce HTTPS/TLS 1.3 everywhere so credentials never appear in plaintext PCAPs",
+    "Route all DNS through monitored internal resolvers and sinkhole unknown domains",
+    "Restrict access to SPAN mirror ports and stored capture files (MITRE T1040)"
+  ],
+  "relatedLessons": [
+    "wireshark-tcp-handshake-and-dns",
+    "wireshark-cleartext-creds-and-arp",
+    "wireshark-suspicious-capture-investigation"
+  ],
+  "sources": [
+    "https://www.wireshark.org/docs/dfref/",
+    "https://www.wireshark.org/docs/wsug_html_chunked/"
+  ],
+  "lastReviewed": "2026-11-29"
+}

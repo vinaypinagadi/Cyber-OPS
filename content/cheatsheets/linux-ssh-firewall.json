@@ -1,0 +1,97 @@
+{
+  "id": "linux-ssh-firewall",
+  "title": "Linux SSH, Cron & UFW Hardening Cheat Sheet",
+  "module": "linux",
+  "tags": ["linux", "ssh", "firewall"],
+  "summary": "Hardening workflow for creating Ed25519 SSH keys, locking down sshd_config, configuring UFW allow and rate-limit rules, and auditing scheduled cron and systemd timers.",
+  "whenToUse": "Use when securing a fresh Linux server, migrating from SSH passwords to key pairs, configuring host firewall policies, or reviewing scheduled persistence.",
+  "labWarning": "Always add and verify your SSH UFW rule and test key-based login in a second terminal before turning off passwords or enabling UFW.",
+  "groups": [
+    {
+      "name": "SSH keys & sshd_config hardening",
+      "commands": [
+        {
+          "cmd": "ssh-keygen -t ed25519 -C \"analyst@workstation.lab\"",
+          "explain": "Generate a fast, modern Ed25519 key pair protected by a passphrase on your client machine.",
+          "output": "Generating public/private ed25519 key pair.\nYour identification has been saved in /home/analyst/.ssh/id_ed25519\nYour public key has been saved in /home/analyst/.ssh/id_ed25519.pub"
+        },
+        {
+          "cmd": "ssh-copy-id -i ~/.ssh/id_ed25519.pub analyst@192.168.56.10",
+          "explain": "Copy your public key to the lab host's authorized_keys file with safe permissions.",
+          "defenderSees": "Authenticated SSH session in /var/log/auth.log writing to ~/.ssh/authorized_keys."
+        },
+        {
+          "cmd": "sudo sshd -T | grep -E \"permitrootlogin|passwordauthentication|pubkeyauthentication|maxauthtries\"",
+          "explain": "Inspect the effective merged sshd configuration (including /etc/ssh/sshd_config.d/*.conf) to confirm root login and passwords are disabled.",
+          "output": "permitrootlogin no\nmaxauthtries 3\npubkeyauthentication yes\npasswordauthentication no",
+          "defenderSees": "Local configuration verification; pair with sudo sshd -t before reloading sshd."
+        }
+      ]
+    },
+    {
+      "name": "UFW firewall allow, limit & status",
+      "commands": [
+        {
+          "cmd": "sudo ufw default deny incoming && sudo ufw default allow outgoing",
+          "explain": "Set a default-deny posture for inbound connections so only explicitly allowed ports are reachable."
+        },
+        {
+          "cmd": "sudo ufw limit from 192.168.56.0/24 to any port 22 proto tcp",
+          "explain": "Permit SSH from the lab management subnet while automatically rate-limiting repeated connection attempts (6+ within 30 seconds).",
+          "defenderSees": "Kernel firewall drops and rate-limit hits are written to /var/log/ufw.log."
+        },
+        {
+          "cmd": "sudo ufw allow from 10.10.20.0/24 to any port 443 proto tcp",
+          "explain": "Allow HTTPS traffic strictly from an authorised internal subnet rather than exposing it globally."
+        },
+        {
+          "cmd": "sudo ufw enable && sudo ufw status numbered",
+          "explain": "Turn on UFW and print numbered rules so outdated rules can be inspected or removed cleanly.",
+          "output": "Status: active\n\n     To                         Action      From\n     --                         ------      ----\n[ 1] 22/tcp                     LIMIT IN    192.168.56.0/24\n[ 2] 443/tcp                    ALLOW IN    10.10.20.0/24"
+        }
+      ]
+    },
+    {
+      "name": "Scheduled cron & timer auditing",
+      "commands": [
+        {
+          "cmd": "sudo ls -la /etc/crontab /etc/cron.d /etc/cron.daily /var/spool/cron/crontabs",
+          "explain": "Audit system and per-user cron paths for unauthorized jobs or weakly protected scripts.",
+          "defenderSees": "Scheduled job executions appear in syslog/cron logs with the account and command run."
+        },
+        {
+          "cmd": "crontab -l",
+          "explain": "Display the current user's crontab entries; use sudo crontab -u <user> -l to inspect other accounts."
+        },
+        {
+          "cmd": "systemctl list-timers --all --no-pager",
+          "explain": "Review systemd timers in addition to cron, since modern Linux services often schedule tasks via .timer units."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Enabling UFW before adding an SSH allow or limit rule and locking out remote access",
+    "Editing /etc/ssh/sshd_config while overlooking drop-in overrides inside /etc/ssh/sshd_config.d/",
+    "Allowing non-root users write permissions on scripts executed by root cron jobs"
+  ],
+  "defence": [
+    "Enforce key-only SSH (PasswordAuthentication no, PermitRootLogin no) via a drop-in file in /etc/ssh/sshd_config.d/",
+    "Restrict SSH ingress in UFW to bastion or management subnets and enable ufw logging",
+    "Monitor /etc/cron*, /var/spool/cron, and /etc/systemd/system with file integrity monitoring or auditd"
+  ],
+  "relatedLessons": [
+    "linux-ssh-and-keys",
+    "linux-cron-and-automation",
+    "linux-hardening-checklist"
+  ],
+  "sources": [
+    "https://ubuntu.com/server/docs/openssh-server",
+    "https://ubuntu.com/server/docs/firewalls",
+    "https://ubuntu.com/server/docs/security",
+    "https://man7.org/linux/man-pages/man1/ssh-keygen.1.html",
+    "https://man7.org/linux/man-pages/man5/sshd_config.5.html",
+    "https://man7.org/linux/man-pages/man5/crontab.5.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

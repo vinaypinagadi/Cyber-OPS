@@ -1,0 +1,255 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --bg-canvas: #f4f8fc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-elevated: #eef4fa;
+  --border-subtle: #dbe5f0;
+  --border-strong: #bccad9;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #526071;
+
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e40af;
+  --accent-soft: #e0eeff;
+  --accent-ring: rgba(29, 78, 216, 0.35);
+
+  --stage-grid: rgba(148, 163, 184, 0.16);
+  --connector-stroke: #94a3b8;
+  --connector-active: #2563eb;
+
+  --code-header-bg: #f1e6d2;
+  --code-header-border: #decba8;
+  --code-header-text: #5c4523;
+  --code-body-bg: #fffdf9;
+  --code-body-text: #1e293b;
+
+  /* Isometric Node Palettes */
+  --iso-beige-top: #f8efe0;
+  --iso-beige-left: #efe0c6;
+  --iso-beige-right: #e4cfaf;
+  --iso-beige-stroke: #8c6f47;
+  --iso-beige-text: #3e2e17;
+
+  --iso-green-top: #dff5e8;
+  --iso-green-left: #c9ecd7;
+  --iso-green-right: #b1e0c4;
+  --iso-green-stroke: #2e7d52;
+  --iso-green-text: #143e27;
+
+  --iso-pink-top: #fce4ec;
+  --iso-pink-left: #f8ccd9;
+  --iso-pink-right: #f1b2c5;
+  --iso-pink-stroke: #a63a63;
+  --iso-pink-text: #4a1429;
+
+  --iso-blue-top: #e0eeff;
+  --iso-blue-left: #c9e0fc;
+  --iso-blue-right: #afcef7;
+  --iso-blue-stroke: #2b62a8;
+  --iso-blue-text: #122d54;
+
+  --iso-threat-top: #ffe6e0;
+  --iso-threat-left: #fad0c6;
+  --iso-threat-right: #f3b7a8;
+  --iso-threat-stroke: #c23b22;
+  --iso-threat-text: #57170c;
+
+  --iso-teal-top: #ddf5f2;
+  --iso-teal-left: #c3ebe6;
+  --iso-teal-right: #a8dfd8;
+  --iso-teal-stroke: #167a72;
+  --iso-teal-text: #0d3b37;
+
+  /* Scene Badges */
+  --badge-concept-bg: #e0eeff;
+  --badge-concept-text: #1e40af;
+  --badge-attack-bg: #ffe6e0;
+  --badge-attack-text: #991b1b;
+  --badge-detect-bg: #fef3c7;
+  --badge-detect-text: #92400e;
+  --badge-defence-bg: #dcfce7;
+  --badge-defence-text: #166534;
+  --badge-recap-bg: #e0e7ff;
+  --badge-recap-text: #3730a3;
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #0b1220;
+  --bg-card: #111b2e;
+  --bg-subtle: #162238;
+  --bg-elevated: #1c2b45;
+  --border-subtle: #24344d;
+  --border-strong: #374c6d;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --accent-primary: #60a5fa;
+  --accent-primary-hover: #93c5fd;
+  --accent-soft: #1a2d4c;
+  --accent-ring: rgba(96, 165, 250, 0.45);
+
+  --stage-grid: rgba(148, 163, 184, 0.08);
+  --connector-stroke: #64748b;
+  --connector-active: #60a5fa;
+
+  --code-header-bg: #2e2519;
+  --code-header-border: #55432c;
+  --code-header-text: #eed4ab;
+  --code-body-bg: #151e2f;
+  --code-body-text: #e2e8f0;
+
+  /* Isometric Node Palettes (Dark) */
+  --iso-beige-top: #3e3426;
+  --iso-beige-left: #332a1e;
+  --iso-beige-right: #282117;
+  --iso-beige-stroke: #d4ae78;
+  --iso-beige-text: #fbf3e4;
+
+  --iso-green-top: #1d3f2e;
+  --iso-green-left: #173325;
+  --iso-green-right: #11281d;
+  --iso-green-stroke: #57c48e;
+  --iso-green-text: #e6f9ee;
+
+  --iso-pink-top: #432030;
+  --iso-pink-left: #361926;
+  --iso-pink-right: #2a121d;
+  --iso-pink-stroke: #e47da2;
+  --iso-pink-text: #fde8ef;
+
+  --iso-blue-top: #1c324f;
+  --iso-blue-left: #162840;
+  --iso-blue-right: #101e31;
+  --iso-blue-stroke: #60a5fa;
+  --iso-blue-text: #e5f0ff;
+
+  --iso-threat-top: #4a201b;
+  --iso-threat-left: #3b1915;
+  --iso-threat-right: #2d120f;
+  --iso-threat-stroke: #f87171;
+  --iso-threat-text: #ffe9e5;
+
+  --iso-teal-top: #163d3b;
+  --iso-teal-left: #113130;
+  --iso-teal-right: #0c2625;
+  --iso-teal-stroke: #2dd4bf;
+  --iso-teal-text: #e2faf7;
+
+  /* Scene Badges (Dark) */
+  --badge-concept-bg: #1e3a5f;
+  --badge-concept-text: #bfdbfe;
+  --badge-attack-bg: #4f1d1d;
+  --badge-attack-text: #fecaca;
+  --badge-detect-bg: #45300d;
+  --badge-detect-text: #fde68a;
+  --badge-defence-bg: #143d28;
+  --badge-defence-text: #bbf7d0;
+  --badge-recap-bg: #292d5c;
+  --badge-recap-text: #c7d2fe;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  min-height: 100%;
+}
+
+/* Focus visibility for keyboard navigation (WCAG AA) */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
+
+@keyframes cyber-binary-fall {
+  0% {
+    transform: translateY(-30%);
+  }
+  100% {
+    transform: translateY(15%);
+  }
+}
+
+@keyframes cyber-scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes cyber-bar-eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-cyber-fall {
+  animation: cyber-binary-fall 2.6s linear infinite;
+}
+
+.animate-cyber-scan {
+  animation: cyber-scanline 2.5s linear infinite;
+}
+
+.animate-cyber-eq {
+  transform-origin: bottom;
+  animation: cyber-bar-eq 0.9s ease-in-out infinite;
+}

@@ -1,0 +1,1114 @@
+{
+  "id": "nmap-service-version-and-nse",
+  "route": "tools/nmap/service-version-and-nse",
+  "module": "tools",
+  "submodule": "nmap",
+  "title": "Nmap: Service Version & NSE Concept",
+  "description": "Learn how Orbit Bank's lab team uses Nmap version probes, OS fingerprinting, and safe NSE scripts to turn port findings into a prioritised patch list.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's isolated staging segment, 192.168.56.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1046",
+      "techniqueName": "Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/"
+    },
+    {
+      "tactic": "Reconnaissance",
+      "techniqueId": "T1595",
+      "techniqueName": "Active Scanning",
+      "url": "https://attack.mitre.org/techniques/T1595/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Beyond Open Ports in Orbit Bank's Lab",
+      "metrics": [
+        {
+          "label": "SERVICES ID'D",
+          "value": "0"
+        },
+        {
+          "label": "OS FINGERPRINT",
+          "value": "Pending"
+        },
+        {
+          "label": "PATCH ITEMS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-zone",
+          "label": "Orbit Bank Staging Lab · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "laptop",
+          "label": "Lab Auditor",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Staging Switch",
+          "sub": "VLAN 56",
+          "x": 390,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "192.168.56.10",
+          "x": 640,
+          "y": 205
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Test Ledger",
+          "sub": "192.168.56.20",
+          "x": 640,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "portal"
+        },
+        {
+          "from": "sw",
+          "to": "vault",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "auditor",
+          "duration": 2.4
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "portal",
+          "tone": "blue",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "INVENTORY BRIEF",
+          "text": "Goal: Identify software versions & OS on 192.168.56.10\nScope: Authorised Orbit Bank staging lab only",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Change ticket OB-204 opened: authorised service inventory on 192.168.56.0/24"
+        }
+      ],
+      "narration": {
+        "en": "Knowing that port 22 or port 443 is open only tells half the story. Orbit Bank's staging team needs to know which exact software and version are listening behind those ports so outdated packages can be patched. Let's walk through how Nmap gathers safe inventory details inside this lab."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Version Detection, OS Hints, and Safe NSE",
+      "metrics": [
+        {
+          "label": "SERVICES ID'D",
+          "value": "0"
+        },
+        {
+          "label": "OS FINGERPRINT",
+          "value": "Pending"
+        },
+        {
+          "label": "PATCH ITEMS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "concept-zone",
+          "label": "Three Inventory Layers · 192.168.56.10",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "laptop",
+          "label": "Nmap Console",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "ports 22, 80, 443",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "inventory",
+          "kind": "siem",
+          "label": "Patch List",
+          "sub": "service + OS record",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "inventory",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auditor",
+          "to": "portal",
+          "pill": "-sV + -O + safe NSE",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "portal",
+          "to": "inventory",
+          "pill": "software bill",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 4.2,
+          "action": "metric",
+          "index": 0,
+          "value": "3"
+        },
+        {
+          "at": 4.2,
+          "action": "metric",
+          "index": 1,
+          "value": "Linux 5.x"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "THREE FLAGS",
+          "text": "-sV : service & version banners\n-O  : OS TCP/IP stack clues\n--script safe : non-disruptive Lua checks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:01:12",
+          "source": "system",
+          "severity": "info",
+          "message": "Inventory profile selected: -sV, -O, and --script safe"
+        }
+      ],
+      "narration": {
+        "en": "Nmap offers three friendly tools for asset inventory. Service version detection, minus s V, identifies the application and version on each open port. OS detection, minus capital O, guesses the operating system from network stack behaviour, while the Nmap Scripting Engine runs small Lua scripts—where the safe category avoids crashing or altering services."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Banners, TCP/IP Quirks, and NSE Categories",
+      "metrics": [
+        {
+          "label": "SERVICES ID'D",
+          "value": "3"
+        },
+        {
+          "label": "OS FINGERPRINT",
+          "value": "Linux 5.x"
+        },
+        {
+          "label": "PATCH ITEMS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "probe-zone",
+          "label": "How Nmap Matches Fingerprints",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "laptop",
+          "label": "Nmap Engine",
+          "sub": "probe databases",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "192.168.56.10",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Signature Store",
+          "sub": "service + OS DB",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auditor",
+          "to": "portal",
+          "pill": "service + stack probes",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "portal",
+          "to": "auditor",
+          "pill": "OpenSSH / nginx / TTL",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 4.1,
+          "action": "flow",
+          "from": "auditor",
+          "to": "db",
+          "pill": "match fingerprint",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "UNDER THE HOOD",
+          "text": "22/tcp -> OpenSSH banner probe\n443/tcp -> TLS + http-title (safe NSE)\nOS check -> TCP window, TTL, options",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "10:02:05",
+          "source": "web",
+          "severity": "info",
+          "message": "Staging Portal returned Server header and TLS certificate metadata to probe"
+        }
+      ],
+      "narration": {
+        "en": "Instead of guessing from port numbers alone, minus s V sends polite protocol greetings and compares replies against Nmap's service probe database. For OS fingerprinting, Nmap observes subtle differences in TCP window sizes, options, and ICMP replies. Safe NSE scripts can also read page titles or TLS certificate expiry dates without touching application data."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Enumerating Versions & Scripts on the Wire",
+      "metrics": [
+        {
+          "label": "SERVICES ID'D",
+          "value": "0"
+        },
+        {
+          "label": "OS FINGERPRINT",
+          "value": "Pending"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "target-zone",
+          "label": "Staging Subnet · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Scan Host",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Lab Firewall",
+          "sub": "inspects probes",
+          "x": 380,
+          "y": 210
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "192.168.56.10",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Lab SIEM",
+          "sub": "tracks probe bursts",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "portal",
+          "pill": "-sV -O --script safe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "portal",
+          "to": "tester",
+          "pill": "22:OpenSSH 80:nginx",
+          "tone": "green",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.6,
+          "action": "metric",
+          "index": 0,
+          "value": "3",
+          "view": "attacker"
+        },
+        {
+          "at": 3.6,
+          "action": "metric",
+          "index": 1,
+          "value": "Linux 5.x",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TESTER COMMAND",
+          "text": "nmap -sV -O --script safe 192.168.56.10\n# Outputs exact versions for patch review",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: version probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER ALERT",
+          "tone": "alert",
+          "text": "SRC=192.168.56.15 -> DST=192.168.56.10\nPattern: multi-protocol banner & OS probes",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:03:04",
+          "source": "web",
+          "severity": "warn",
+          "message": "Unusual HTTP probe strings and Nmap Scripting Engine User-Agent seen on 192.168.56.10"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:03:05",
+          "source": "ids",
+          "severity": "alert",
+          "message": "ET SCAN Nmap Scripting Engine User-Agent & OS probe pattern from 192.168.56.15",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Both authorised auditors and real attackers look for software versions, because older versions often carry known flaws. Notice that version and OS probes must send full handshakes and unusual packet flags, making them far noisier than a simple ping. Toggle to Defender View to watch the firewall and IDS flag those probes."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Version & NSE Traffic in Logs",
+      "metrics": [
+        {
+          "label": "SERVICES ID'D",
+          "value": "3"
+        },
+        {
+          "label": "PATCH ITEMS",
+          "value": "2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank SOC Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Scan Source",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "logs auth & HTTP",
+          "x": 400,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "matches ticket OB-204",
+          "x": 640,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "IDS Sensor",
+          "sub": "inspects payloads",
+          "x": 400,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "portal"
+        },
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "portal",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "portal",
+          "pill": "banner grabs",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "IDS: NSE / OS check",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "1. SSH disconnect before login (banner grab)\n2. Malformed TCP flags (OS check)\n3. Correlate source IP with ticket OB-204",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:04:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "sshd: Connection closed by 192.168.56.15 before authentication [preauth]"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:04:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Malformed TCP options probe (OS fingerprint attempt) from 192.168.56.15"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "10:04:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Ticket OB-204 verified: scan source 192.168.56.15 is an approved staging audit"
+        }
+      ],
+      "narration": {
+        "en": "From the defender seat, version and OS scans light up multiple logs at once. SSH records connections that drop right after exchanging banners, web servers log probe requests, and IDS sensors spot unusual TCP option combinations. The SIEM checks whether those alerts match an approved maintenance window."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Turning Scan Findings into a Patch List",
+      "metrics": [
+        {
+          "label": "OUTDATED PACKAGES",
+          "value": "2"
+        },
+        {
+          "label": "PATCHED",
+          "value": "0"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "68"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardening-zone",
+          "label": "Remediation Workflow · Staging Portal",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "user",
+          "label": "SecOps Lead",
+          "sub": "reviews inventory",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Service Hardening",
+          "sub": "trim banners & ports",
+          "x": 385,
+          "y": 265,
+          "progress": {
+            "label": "remediation",
+            "value": 35
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "patched & hardened",
+          "x": 640,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auditor",
+          "to": "fw",
+          "pill": "patch + close unused",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "remediation"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 1,
+          "value": "2"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 2,
+          "value": "14"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PRIORITISED PATCH LIST",
+          "tone": "defence",
+          "text": "1. Upgrade nginx & OpenSSH to supported builds\n2. Disable unused port 80 (redirect to TLS 443)\n3. Minimise verbose server version banners",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Patch list generated: OpenSSH and nginx queued for minor security updates"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:06:30",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Plaintext HTTP port 80 closed on staging gateway; TLS 443 enforced"
+        }
+      ],
+      "narration": {
+        "en": "An inventory scan only creates value when the team acts on it. Orbit Bank ranks each finding by exposure: upgrade outdated services first, close unnecessary ports like unencrypted HTTP, and trim verbose version banners. Avoid risky intrusive NSE scripts in production unless explicitly approved in a maintenance plan."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Service Discovery in MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1046",
+          "techniqueName": "Network Service Discovery",
+          "url": "https://attack.mitre.org/techniques/T1046/"
+        },
+        {
+          "tactic": "Reconnaissance",
+          "techniqueId": "T1595",
+          "techniqueName": "Active Scanning",
+          "url": "https://attack.mitre.org/techniques/T1595/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scan",
+          "kind": "laptop",
+          "label": "Version & OS Probe",
+          "sub": "T1595 / T1046",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Tagging",
+          "sub": "correlates alerts",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Defender Team",
+          "sub": "patches & scopes",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "scan",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "scan",
+          "to": "siem",
+          "pill": "T1595 & T1046",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "patch & alert",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "FRAMEWORK MAPPING",
+          "tone": "defence",
+          "text": "T1595 Active Scanning (pre-compromise probes)\nT1046 Network Service Discovery (internal enum)\nDefence: vulnerability patching & segmentation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Detections mapped to T1595 (Active Scanning) and T1046 (Network Service Discovery)"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, external probing maps to T1595 Active Scanning, while internal enumeration maps to T1046 Network Service Discovery. Pairing these alerts with regular vulnerability patching closes the gap before an attacker can act on old service versions."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Inventory First, Patch Fast",
+      "metrics": [
+        {
+          "label": "SERVICES ID'D",
+          "value": "3"
+        },
+        {
+          "label": "PATCHED",
+          "value": "2"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "laptop",
+          "label": "Safe Inventory",
+          "sub": "-sV, -O, safe NSE",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Hardened Host",
+          "sub": "patched + minimal ports",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Verified Logs",
+          "sub": "ticket-backed scans",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "auditor",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fw",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "tone": "teal",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. -sV identifies software versions; -O hints at OS\n2. Stick to --script safe for routine inventory\n3. Always convert findings into an actioned patch list",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Great work. You saw how minus s V reveals service versions, minus capital O fingerprints the operating system, and safe NSE scripts gather non-disruptive metadata. Most importantly, defenders turn that inventory into a prioritised patch list while ensuring every authorised scan matches a change ticket."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the main purpose of adding the -sV flag to an Nmap scan in Orbit Bank's staging lab?",
+      "options": [
+        "To send version probes to open ports and identify the running application and version",
+        "To encrypt all SSH sessions automatically",
+        "To disable the local firewall on the target host",
+        "To assign a new static IP address to the scanner"
+      ],
+      "answer": 0,
+      "why": "-sV interrogates open ports using Nmap's service probe database to report application names and versions rather than relying on port numbers alone."
+    },
+    {
+      "q": "Why should a beginner team choose --script safe rather than running all NSE script categories on a busy staging server?",
+      "options": [
+        "Safe scripts bypass every firewall rule silently",
+        "Safe scripts are written to avoid crashing services, consuming heavy bandwidth, or altering target state",
+        "Safe scripts automatically patch outdated packages",
+        "Safe scripts only scan UDP port 53"
+      ],
+      "answer": 1,
+      "why": "The NSE safe category groups non-intrusive scripts meant for inventory and metadata checks without disrupting running services."
+    },
+    {
+      "q": "How does Nmap's -O option estimate the operating system of 192.168.56.10?",
+      "options": [
+        "By reading the server's local /etc/passwd file",
+        "By analysing how the target's TCP/IP stack responds to crafted packets and matching against nmap-os-db",
+        "By guessing randomly from the MAC vendor prefix only",
+        "By sending a DHCP lease renewal"
+      ],
+      "answer": 1,
+      "why": "OS detection inspects subtle TCP/IP stack implementation details—such as TTL, window size, and TCP options—and matches them against Nmap's OS fingerprint database."
+    },
+    {
+      "q": "After -sV finds an outdated web server version on an unused port, what is the best next step for Orbit Bank?",
+      "options": [
+        "Leave the port open so future scans run faster",
+        "Turn off SIEM logging on that subnet",
+        "Add the package to a prioritised patch list, upgrade it, and close the port if it is not needed",
+        "Run intrusive exploit scripts against production without approval"
+      ],
+      "answer": 2,
+      "why": "Inventory scans only reduce risk when findings drive patching, removal of unneeded services, and reduced banner exposure."
+    }
+  ],
+  "glossary": [
+    "Service Version Detection",
+    "OS Fingerprinting",
+    "NSE",
+    "Banner Grabbing",
+    "SIEM",
+    "IDS",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://nmap.org/book/man-version-detection.html",
+    "https://nmap.org/book/man-os-detection.html",
+    "https://nmap.org/book/nse-usage.html",
+    "https://attack.mitre.org/techniques/T1046/"
+  ],
+  "sources": [
+    "https://nmap.org/book/man-version-detection.html",
+    "https://nmap.org/book/man-os-detection.html",
+    "https://nmap.org/book/nse-usage.html",
+    "https://attack.mitre.org/techniques/T1046/"
+  ]
+}

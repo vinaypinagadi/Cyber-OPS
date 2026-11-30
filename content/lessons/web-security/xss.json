@@ -1,0 +1,1100 @@
+{
+  "id": "web-xss",
+  "route": "web-security/xss",
+  "module": "web-security",
+  "submodule": "",
+  "title": "Web Security: Cross-Site Scripting (XSS)",
+  "description": "Learn how Reflected, Stored, and DOM-Based XSS arise from unencoded browser output contexts, and how context-aware output encoding, HttpOnly cookies, and strict Content Security Policy (CSP) protect Orbit Bank users.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's support portal and browser rendering flow in the isolated training lab, 192.168.56.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1189",
+      "techniqueName": "Drive-by Compromise",
+      "url": "https://attack.mitre.org/techniques/T1189/"
+    },
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Support Memo Portal",
+      "metrics": [
+        {
+          "label": "ORIGIN",
+          "value": "ORBITBANK.LAB"
+        },
+        {
+          "label": "SOP",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-xss-lab",
+          "label": "Orbit Bank Browser & Portal Lab · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "victim",
+          "kind": "user",
+          "label": "Customer Browser",
+          "sub": "trusts portal.orbitbank.lab",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "portal.orbitbank.lab",
+          "sub": "192.168.56.10",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Support Ticket DB",
+          "sub": "stores user comments",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "victim",
+          "to": "portal",
+          "label": "HTTPS + HTML"
+        },
+        {
+          "from": "portal",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "victim",
+          "to": "portal",
+          "pill": "GET /tickets/88",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "portal",
+          "to": "victim",
+          "pill": "HTML response",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Same-Origin Policy isolates portal.orbitbank.lab\nScripts inside that origin share session & DOM access",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:00:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Customer browser loaded ticket page from portal.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "On the web, browsers protect users with the Same-Origin Policy, so an untrusted website cannot read data from Orbit Bank's portal. Cross-Site Scripting—or XSS—turns that trust inside out by sneaking untrusted script into Orbit Bank's own web page, so the browser runs it inside the trusted origin."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Reflected, Stored, and DOM-Based XSS",
+      "metrics": [
+        {
+          "label": "REFLECTED",
+          "value": "1 REQUEST"
+        },
+        {
+          "label": "STORED",
+          "value": "PERSISTENT"
+        },
+        {
+          "label": "DOM-BASED",
+          "value": "CLIENT JS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "xss-types",
+          "label": "Three Delivery Paths for Untrusted Script",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "req",
+          "kind": "laptop",
+          "label": "Reflected XSS",
+          "sub": "echoed from current URL",
+          "x": 155,
+          "y": 215
+        },
+        {
+          "id": "store",
+          "kind": "database",
+          "label": "Stored XSS",
+          "sub": "saved in DB for visitors",
+          "x": 405,
+          "y": 215
+        },
+        {
+          "id": "dom",
+          "kind": "user",
+          "label": "DOM-Based XSS",
+          "sub": "client JS source -> sink",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "browser",
+          "kind": "cloud",
+          "label": "Browser JS Engine",
+          "sub": "executes inside origin",
+          "x": 405,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "req",
+          "to": "browser"
+        },
+        {
+          "from": "store",
+          "to": "browser"
+        },
+        {
+          "from": "dom",
+          "to": "browser"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "req",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "store",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "dom",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THREE XSS VARIETIES",
+          "text": "1. Reflected: input echoed immediately in HTTP response\n2. Stored: saved in DB (e.g., ticket note) & served later\n3. DOM-Based: client script writes unsafe source to DOM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Categorised XSS vectors: Reflected (request), Stored (persistent), DOM (client sink)"
+        }
+      ],
+      "narration": {
+        "en": "XSS comes in three main forms. Reflected XSS bounces untrusted input straight from a single HTTP request back into the response. Stored XSS saves that input in a database—like a support comment—so every visitor receives it. DOM-Based XSS happens purely inside browser JavaScript when an untrusted source flows into an unsafe DOM sink."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Why Output Context Determines Safe Escaping",
+      "metrics": [
+        {
+          "label": "HTML BODY",
+          "value": "< > &"
+        },
+        {
+          "label": "ATTRIBUTE",
+          "value": "\" '"
+        },
+        {
+          "label": "JS / URL",
+          "value": "ESCAPED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "context-zone",
+          "label": "Browser Parsing Contexts",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "server",
+          "kind": "server",
+          "label": "Template Renderer",
+          "sub": "places untrusted data",
+          "x": 150,
+          "y": 260
+        },
+        {
+          "id": "html",
+          "kind": "cloud",
+          "label": "HTML / Attr Context",
+          "sub": "escapes <, >, quotes",
+          "x": 405,
+          "y": 210
+        },
+        {
+          "id": "js",
+          "kind": "laptop",
+          "label": "JS / URL Context",
+          "sub": "needs context encoding",
+          "x": 405,
+          "y": 325
+        },
+        {
+          "id": "dom",
+          "kind": "user",
+          "label": "Safe DOM Tree",
+          "sub": "data stays text only",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "server",
+          "to": "html"
+        },
+        {
+          "from": "server",
+          "to": "js"
+        },
+        {
+          "from": "html",
+          "to": "dom"
+        },
+        {
+          "from": "js",
+          "to": "dom"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "server",
+          "to": "html",
+          "pill": "HTML entity encode",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "html",
+          "to": "dom",
+          "pill": "rendered as plain text",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CONTEXT MATTERS",
+          "text": "HTML body: <span>{htmlEncode(name)}</span>\nAttribute: <input value=\"{attrEncode(name)}\">\nAvoid placing raw user input inside inline <script> blocks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "13:02:10",
+          "source": "web",
+          "severity": "info",
+          "message": "Browser parser treats encoded entities as passive text rather than executable tags"
+        }
+      ],
+      "narration": {
+        "en": "Just like SQL injection, XSS is a parser boundary problem—except the parser is the user's web browser. A quote character inside an HTML attribute behaves very differently from an angle bracket inside HTML body text or a string inside a script block. Safe applications match their encoding strictly to the exact context where data is placed."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Unencoded Output Reaching the Victim Browser",
+      "metrics": [
+        {
+          "label": "ENCODING",
+          "value": "MISSING",
+          "accent": "alert"
+        },
+        {
+          "label": "SCRIPT CONTEXT",
+          "value": "BROKEN",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "xss-flow",
+          "label": "Orbit Bank Ticket Portal · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Lab Tester",
+          "sub": "submits unencoded markup",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "portal.orbitbank.lab",
+          "sub": "192.168.56.10",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "victim",
+          "kind": "user",
+          "label": "Support Staff Browser",
+          "sub": "renders ticket view",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "receives CSP report",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "victim"
+        },
+        {
+          "from": "victim",
+          "to": "siem",
+          "dashed": true,
+          "label": "CSP report"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "portal",
+          "pill": "unencoded comment text",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "portal",
+          "to": "victim",
+          "pill": "raw markup served",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "CONCEPTUAL TESTER VIEW",
+          "text": "Unescaped comment -> browser interprets tag syntax\nResult: script runs in victim's origin unless blocked",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "victim",
+          "to": "siem",
+          "pill": "CSP violation report",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "CSP-Report: blocked-uri='inline' on /tickets/88\nWAF: HTML tag anomaly in POST /tickets/comment",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:03:11",
+          "source": "web",
+          "severity": "warn",
+          "message": "Unencoded markup stored in ticket comment on portal.orbitbank.lab"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "13:03:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "CSP violation report received from browser: inline script blocked on /tickets/88",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When a feedback form stores raw markup without output encoding, any support engineer who opens that ticket receives executable tags alongside normal text. Without browser guardrails, the script could tamper with the page or call authenticated APIs. Toggle to Defender View to see how a strict Content Security Policy blocks inline execution and alerts the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring CSP Violation Reports and WAF Alerts",
+      "metrics": [
+        {
+          "label": "CSP REPORTS",
+          "value": "4",
+          "accent": "alert"
+        },
+        {
+          "label": "INLINE BLOCKED",
+          "value": "100%",
+          "accent": "success"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2",
+          "accent": "alert"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-xss",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "user",
+          "label": "Browser CSP Engine",
+          "sub": "sends JSON violation",
+          "x": 145,
+          "y": 210
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Edge WAF",
+          "sub": "logs tag anomalies",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "collects CSP + WAF",
+          "x": 430,
+          "y": 265
+        },
+        {
+          "id": "soc",
+          "kind": "laptop",
+          "label": "AppSec Team",
+          "sub": "fixes encoding gap",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "siem",
+          "label": "report-to"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "label": "HTTP logs"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "browser",
+          "to": "siem",
+          "pill": "CSP report JSON",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "WAF alert",
+          "tone": "pink",
+          "duration": 1.6
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "fix /tickets/88",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "CSP TELEMETRY",
+          "tone": "alert",
+          "text": "document-uri: https://portal.orbitbank.lab/tickets/88\nviolated-directive: script-src 'nonce-...' \ndisposition: enforce (inline execution blocked)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:04:01",
+          "source": "web",
+          "severity": "alert",
+          "message": "CSP report collector received inline script block on /tickets/88"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "13:04:03",
+          "source": "siem",
+          "severity": "warn",
+          "message": "AppSec alert: verify output encoding on ticket comment template"
+        }
+      ],
+      "narration": {
+        "en": "Most teams only think of Content Security Policy as a browser blocker, but its reporting feature turns every visitor's browser into an early-warning sensor. When an unexpected inline script is blocked, the browser posts a JSON violation report to Orbit Bank's collector so AppSec engineers immediately know which page needs encoding fixed."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Encoding, Sanitization, Strict CSP & Cookie Flags",
+      "metrics": [
+        {
+          "label": "OUTPUT",
+          "value": "ENCODED",
+          "accent": "success"
+        },
+        {
+          "label": "CSP MODE",
+          "value": "NONCE STRICT",
+          "accent": "success"
+        },
+        {
+          "label": "COOKIES",
+          "value": "HTTPONLY",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-xss",
+          "label": "Defence-in-Depth Browser Controls",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Context Encoder",
+          "sub": "auto-escaping + DOMPurify",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "headers",
+          "kind": "firewall",
+          "label": "Strict CSP Header",
+          "sub": "nonce-based script-src",
+          "x": 395,
+          "y": 260,
+          "progress": {
+            "label": "XSS layers active",
+            "value": 45
+          }
+        },
+        {
+          "id": "browser",
+          "kind": "user",
+          "label": "Protected Session",
+          "sub": "HttpOnly + Secure + SameSite",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "headers"
+        },
+        {
+          "from": "headers",
+          "to": "browser"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "headers",
+          "pill": "encoded HTML",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "headers",
+          "value": 100,
+          "label": "XSS layers active"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "headers",
+          "to": "browser",
+          "pill": "CSP + HttpOnly",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "HARDENING STACK",
+          "tone": "defence",
+          "text": "1. Context-aware output encoding (avoid unsafe HTML sinks)\n2. DOMPurify when rich HTML is strictly required\n3. Content-Security-Policy: script-src 'nonce-...' 'strict-dynamic'\n4. Set-Cookie: HttpOnly; Secure; SameSite=Lax",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "13:05:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Hardened response served: contextual encoding + strict nonce CSP + HttpOnly cookie"
+        }
+      ],
+      "narration": {
+        "en": "Strong XSS protection combines four controls. First, use framework auto-escaping and context-aware encoding everywhere, avoiding unsafe raw-HTML escape hatches—or use a vetted library like DOMPurify if rich HTML is required. Second, send a strict Content Security Policy without unsafe-inline. Third, mark session cookies HttpOnly, Secure, and SameSite so scripts cannot read them."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Browser Script Abuse to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/TA0002"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1189",
+          "techniqueName": "Drive-by Compromise",
+          "url": "https://attack.mitre.org/techniques/T1189/"
+        },
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web",
+          "kind": "cloud",
+          "label": "Compromised Page",
+          "sub": "T1189 · Drive-by",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "js",
+          "kind": "siem",
+          "label": "Browser Script Engine",
+          "sub": "T1059 · Execution",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC & AppSec",
+          "sub": "CSP + code patch",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "js"
+        },
+        {
+          "from": "js",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "web",
+          "to": "js",
+          "pill": "T1189 / T1059",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "js",
+          "to": "soc",
+          "pill": "CSP playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1189: Drive-by Compromise (malicious script on site)\nT1059: Command and Scripting Interpreter (JS runtime)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "CSP violation telemetry mapped to MITRE ATT&CK T1189 and T1059"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, delivering malicious script through a legitimate web page a user visits maps to T1189 Drive-by Compromise, and executing JavaScript inside the browser runtime maps to T1059 Command and Scripting Interpreter. Linking CSP reports to these techniques ties client telemetry into SOC workflows."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Encode by Context and Lock Down CSP",
+      "metrics": [
+        {
+          "label": "PRIMARY FIX",
+          "value": "ENCODING",
+          "accent": "success"
+        },
+        {
+          "label": "SECOND LAYER",
+          "value": "STRICT CSP",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "encode",
+          "kind": "server",
+          "label": "Context Encoding",
+          "sub": "HTML / Attr / JS",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "csp",
+          "kind": "firewall",
+          "label": "Strict CSP",
+          "sub": "blocks inline scripts",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "cookie",
+          "kind": "user",
+          "label": "HttpOnly Cookies",
+          "sub": "protects sessions",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "encode",
+          "to": "csp"
+        },
+        {
+          "from": "csp",
+          "to": "cookie"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "encode",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "csp",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "cookie",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Reflected, Stored & DOM XSS all run script in-origin\n2. Use context-aware output encoding or DOMPurify\n3. Pair with strict nonce CSP & HttpOnly cookies",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Cross-Site Scripting (XSS) knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Reflected, Stored, and DOM-Based XSS all allow untrusted script to run inside a trusted web origin. Stop them at the source with context-aware output encoding and safe framework templates, then reinforce your browser boundary with a strict Content Security Policy and HttpOnly cookies."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How does Stored XSS differ from Reflected XSS?",
+      "options": [
+        "Stored XSS persists in the application's database and is served to users who later view that page, whereas Reflected XSS comes from the immediate HTTP request",
+        "Stored XSS only affects SQL servers, while Reflected XSS affects CSS stylesheets",
+        "Stored XSS requires HTTPS, while Reflected XSS only works over FTP",
+        "There is no difference; both terms describe server-side SQL injection"
+      ],
+      "answer": 0,
+      "why": "Stored XSS saves the untrusted input on the server (such as in a comment or profile field), impacting future visitors without needing them to click a crafted query link."
+    },
+    {
+      "q": "Why must output encoding be context-aware?",
+      "options": [
+        "Because browsers compress HTML pages differently on mobile devices",
+        "Because HTML body text, HTML attributes, JavaScript blocks, and URLs have different special syntax characters",
+        "Because output encoding replaces TLS certificates",
+        "Because databases reject UTF-8 characters without HTML encoding"
+      ],
+      "answer": 1,
+      "why": "Each browser parsing context interprets different characters as delimiters—escaping < and > protects HTML body text, but attribute or JavaScript contexts require context-appropriate escaping."
+    },
+    {
+      "q": "How does a strict Content Security Policy (CSP) using nonces and avoiding 'unsafe-inline' reduce XSS impact?",
+      "options": [
+        "It prevents the browser from running injected inline scripts and can send violation reports to defenders",
+        "It encrypts every database column automatically",
+        "It disables the Same-Origin Policy across all tabs",
+        "It allows any external domain to load scripts into the page"
+      ],
+      "answer": 0,
+      "why": "A strict nonce-based CSP tells the browser to execute only scripts carrying the server's per-response cryptographic nonce, blocking injected inline scripts and reporting violations."
+    },
+    {
+      "q": "What does the HttpOnly flag on a session cookie protect against during an XSS incident?",
+      "options": [
+        "It hides the cookie from the web server itself",
+        "It blocks client-side JavaScript (document.cookie) from reading the session cookie",
+        "It forces the browser to use unencrypted HTTP instead of HTTPS",
+        "It blocks all POST requests from leaving the browser"
+      ],
+      "answer": 1,
+      "why": "HttpOnly prevents JavaScript running in the browser from reading the cookie via document.cookie, limiting session token theft even if an XSS bug exists."
+    }
+  ],
+  "glossary": [
+    "Cross-Site Scripting",
+    "Reflected XSS",
+    "Stored XSS",
+    "DOM-Based XSS",
+    "Output Encoding",
+    "Content Security Policy",
+    "Same-Origin Policy",
+    "HttpOnly"
+  ],
+  "references": [
+    "https://owasp.org/Top10/A03_2021-Injection/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/cross-site-scripting",
+    "https://portswigger.net/web-security/cross-site-scripting/contexts",
+    "https://attack.mitre.org/techniques/T1189/"
+  ],
+  "sources": [
+    "https://owasp.org/Top10/A03_2021-Injection/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/cross-site-scripting",
+    "https://portswigger.net/web-security/cross-site-scripting/contexts",
+    "https://attack.mitre.org/techniques/T1189/"
+  ]
+}

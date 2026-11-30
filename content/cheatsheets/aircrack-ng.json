@@ -1,0 +1,89 @@
+{
+  "id": "aircrack-ng",
+  "title": "Wi-Fi Security & Aircrack-ng Concept Sheet",
+  "module": "tools",
+  "tags": ["tool", "wifi", "defence"],
+  "summary": "Own-lab wireless diagnostics and security verification concepts covering passive monitoring, WPA3, 802.11w PMF, and WIDS.",
+  "whenToUse": "Use during authorised lab wireless audits to verify AP encryption settings, PMF support, and rogue AP detection.",
+  "labWarning": "Audit only your own lab access points and wireless test SSIDs inside a controlled environment.",
+  "groups": [
+    {
+      "name": "Lab adapter & passive discovery",
+      "commands": [
+        {
+          "cmd": "iwconfig",
+          "explain": "Check wireless interfaces and confirm whether an adapter is in Managed or Monitor mode.",
+          "output": "wlan0mon  IEEE 802.11  Mode:Monitor  Frequency:2.437 GHz",
+          "defenderSees": "Local interface check only; passive monitoring transmits no radio frames."
+        },
+        {
+          "cmd": "sudo airmon-ng check",
+          "explain": "List local services like NetworkManager that may interfere with passive lab captures.",
+          "output": "PID  Name\n812  NetworkManager"
+        },
+        {
+          "cmd": "sudo airodump-ng --essid OrbitLab-Test wlan0mon",
+          "explain": "Passively observe channel, cipher, and authentication suites advertised by your lab AP.",
+          "output": "CH  6 ][ ESSID: OrbitLab-Test | ENC: WPA2 | CIPHER: CCMP | AUTH: PSK",
+          "defenderSees": "Passive capture emits no packets, while rogue APs appear in WIDS RF surveys."
+        }
+      ]
+    },
+    {
+      "name": "WPA3 & 802.11w PMF verification",
+      "commands": [
+        {
+          "cmd": "nmcli -f SSID,CHAN,SIGNAL,SECURITY dev wifi list",
+          "explain": "List visible lab SSIDs from a client station to spot weak ciphers or unauthorised open networks.",
+          "output": "SSID           CHAN  SIGNAL  SECURITY\nOrbitLab-Corp  36    88      WPA3",
+          "defenderSees": "Standard client scan logged by enterprise wireless controllers."
+        },
+        {
+          "cmd": "wpa_cli -i wlan0 status",
+          "explain": "Verify active WPA3-SAE key management and Protected Management Frames on a Linux client.",
+          "output": "ssid=OrbitLab-Corp\nkey_mgmt=SAE\npmf=required",
+          "defenderSees": "Client association enforces SAE handshake and authenticated management frames."
+        },
+        {
+          "cmd": "iw dev wlan0 link",
+          "explain": "Inspect current BSSID association, channel width, and signal strength on your lab station."
+        }
+      ]
+    },
+    {
+      "name": "WIDS & rogue AP defence checks",
+      "commands": [
+        {
+          "cmd": "iwlist wlan0 scan | grep -E 'ESSID|IE: IEEE 802.11i|Pairwise'",
+          "explain": "Confirm APs advertise strong CCMP/AES pairwise ciphers rather than deprecated TKIP."
+        },
+        {
+          "cmd": "journalctl -u hostapd --since '30 min ago'",
+          "explain": "Inspect lab AP daemon logs for unexpected association spikes or management-frame anomalies.",
+          "defenderSees": "Wireless IDS correlates BSSID spoofing, sudden channel shifts, and disconnect bursts."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Leaving legacy TKIP or WEP enabled for old devices, weakening wireless encryption",
+    "Assuming hiding the SSID prevents passive beacon or client discovery",
+    "Using short dictionary passphrases on WPA2-PSK that remain vulnerable to offline checking"
+  ],
+  "defence": [
+    "Deploy WPA3-SAE or WPA2-Enterprise (802.1X) with strong credentials or certificates",
+    "Require 802.11w Protected Management Frames (PMF) to stop forged disconnect frames",
+    "Run continuous WIDS monitoring to detect rogue access points and evil-twin SSIDs"
+  ],
+  "relatedLessons": [
+    "aircrack-wifi-fundamentals",
+    "aircrack-weak-passphrases-concept",
+    "aircrack-defending-wifi"
+  ],
+  "sources": [
+    "https://www.aircrack-ng.org/doku.php",
+    "https://www.wi-fi.org/discover-wi-fi/security",
+    "https://attack.mitre.org/techniques/T1669/"
+  ],
+  "lastReviewed": "2026-11-30"
+}

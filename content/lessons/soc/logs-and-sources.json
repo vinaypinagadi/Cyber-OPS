@@ -1,0 +1,1149 @@
+{
+  "id": "soc-logs-and-sources",
+  "route": "soc/logs-and-sources",
+  "module": "soc",
+  "title": "SOC: Log Sources & Telemetry Normalization",
+  "description": "Learn how Orbit Bank gathers Syslog, Windows Event Logs, DNS, firewall, proxy, and EDR telemetry, normalizes fields into one schema, and syncs clocks with NTP.",
+  "level": "beginner",
+  "scenario": "Orbit Bank telemetry pipeline across 10.10.20.0/24 and 10.10.30.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1562",
+      "techniqueName": "Impair Defenses",
+      "url": "https://attack.mitre.org/techniques/T1562/"
+    },
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1070",
+      "techniqueName": "Indicator Removal",
+      "url": "https://attack.mitre.org/techniques/T1070/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Scattered Log Streams",
+      "metrics": [
+        {
+          "label": "LOG SOURCES",
+          "value": "6"
+        },
+        {
+          "label": "SCHEMA",
+          "value": "MIXED"
+        },
+        {
+          "label": "CLOCK SYNC",
+          "value": "DRIFTING"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-corp",
+          "label": "Orbit Bank Network · 10.10.20.0/24 & 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "workstation",
+          "kind": "laptop",
+          "label": "Branch Laptop",
+          "sub": "10.10.20.14 · EDR + Win",
+          "x": 140,
+          "y": 195
+        },
+        {
+          "id": "linux-srv",
+          "kind": "server",
+          "label": "App Server",
+          "sub": "10.10.30.12 · Syslog",
+          "x": 140,
+          "y": 325
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "10.10.30.1 · Net + Proxy",
+          "x": 395,
+          "y": 260
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Collector",
+          "sub": "10.10.40.50",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "workstation",
+          "to": "fw"
+        },
+        {
+          "from": "linux-srv",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "raw logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.4
+        },
+        {
+          "at": 0.8,
+          "action": "flow",
+          "from": "workstation",
+          "to": "siem",
+          "pill": "Win + EDR",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "linux-srv",
+          "to": "siem",
+          "pill": "Syslog",
+          "tone": "beige",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SOC CHALLENGE",
+          "text": "6 log formats, 3 local timezones\nGoal: unify fields + align every clock",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Collector receiving unparsed events from 10.10.20.0/24 and 10.10.30.0/24"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:00:03",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Timestamp offset detected between branch laptop and edge firewall"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's Security Operations Center. Every laptop, Linux server, firewall, and DNS resolver records events in its own native format. Without a shared schema and synced clocks, analysts cannot stitch one story together."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Six Core Telemetry Families",
+      "metrics": [
+        {
+          "label": "HOST LAYERS",
+          "value": "3"
+        },
+        {
+          "label": "NETWORK LAYERS",
+          "value": "3"
+        },
+        {
+          "label": "VISIBILITY",
+          "value": "FULL"
+        }
+      ],
+      "zones": [
+        {
+          "id": "host-zone",
+          "label": "Endpoint & OS Telemetry",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "net-zone",
+          "label": "Network & Edge Telemetry",
+          "x": 405,
+          "y": 120,
+          "width": 345,
+          "height": 295,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Endpoints",
+          "sub": "Win Events · Syslog · EDR",
+          "x": 165,
+          "y": 260
+        },
+        {
+          "id": "dns",
+          "kind": "server",
+          "label": "DNS & Proxy",
+          "sub": "domains + HTTP paths",
+          "x": 525,
+          "y": 195
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Firewall",
+          "sub": "allow / deny flows",
+          "x": 525,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "dns"
+        },
+        {
+          "from": "host",
+          "to": "fw"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "host",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "host",
+          "to": "dns",
+          "pill": "DNS + Proxy",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "host",
+          "to": "fw",
+          "pill": "5-tuple flow",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE TELEMETRY",
+          "text": "Host: Syslog, Windows Events, EDR process view\nNet: DNS queries, Firewall flows, Web Proxy URLs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:01:05",
+          "source": "dns",
+          "severity": "info",
+          "message": "DNS query portal.orbitbank.lab from 10.10.20.14"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:01:06",
+          "source": "web",
+          "severity": "info",
+          "message": "Proxy GET https://portal.orbitbank.lab/status 200 OK"
+        }
+      ],
+      "narration": {
+        "en": "Think of telemetry in two halves: host logs and network logs. Syslog, Windows Event Logs, and EDR capture logins and running processes, while DNS, proxies, and firewalls track domains, URLs, and allowed connections. Combining both halves removes blind spots."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Normalization and NTP Time Sync",
+      "metrics": [
+        {
+          "label": "TIME STANDARD",
+          "value": "UTC"
+        },
+        {
+          "label": "NTP SOURCE",
+          "value": "SYNCED"
+        },
+        {
+          "label": "SCHEMA",
+          "value": "UNIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pipeline",
+          "label": "Normalization & Time Alignment · 10.10.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ntp",
+          "kind": "server",
+          "label": "Internal NTP",
+          "sub": "ntp.orbitbank.lab",
+          "x": 145,
+          "y": 190
+        },
+        {
+          "id": "raw",
+          "kind": "laptop",
+          "label": "Raw Sources",
+          "sub": "src_ip / ClientIP / saddr",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "normalizer",
+          "kind": "router",
+          "label": "Log Parser",
+          "sub": "maps to common fields",
+          "x": 395,
+          "y": 260
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Normalized SIEM",
+          "sub": "source.ip + UTC time",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "ntp",
+          "to": "raw",
+          "dashed": true,
+          "label": "UTC sync"
+        },
+        {
+          "from": "raw",
+          "to": "normalizer"
+        },
+        {
+          "from": "normalizer",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ntp",
+          "to": "raw",
+          "pill": "NTP UTC sync",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "raw",
+          "to": "normalizer",
+          "pill": "raw fields",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "flow",
+          "from": "normalizer",
+          "to": "siem",
+          "pill": "source.ip",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "NORMALIZED RECORD",
+          "text": "Raw: ClientIP=10.10.20.14 | src=10.10.20.14\nNorm: @timestamp=UTC, source.ip=10.10.20.14",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:02:01",
+          "source": "system",
+          "severity": "info",
+          "message": "NTP aligned 10.10.20.14 to ntp.orbitbank.lab (offset < 2ms)"
+        },
+        {
+          "at": 3.4,
+          "timestamp": "09:02:02",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped raw vendor fields to canonical source.ip and event.action"
+        }
+      ],
+      "narration": {
+        "en": "Every vendor labels fields differently, calling the same address src_ip, ClientIP, or saddr. Normalization maps all of them into one shared field like source.ip so one search covers every device. Meanwhile, NTP keeps every system stamped in accurate UTC time."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Clock Drift and Silenced Telemetry",
+      "metrics": [
+        {
+          "label": "CLOCK OFFSET",
+          "value": "+14m"
+        },
+        {
+          "label": "AGENT HEARTBEAT",
+          "value": "OK"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "gap-zone",
+          "label": "Telemetry Integrity Test · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Tamper Test",
+          "sub": "10.10.20.55",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Ledger Host",
+          "sub": "10.10.30.12",
+          "x": 410,
+          "y": 205
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Perimeter FW",
+          "sub": "independent UTC log",
+          "x": 410,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "heartbeat watch",
+          "x": 645,
+          "y": 260,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "fw",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        },
+        {
+          "from": "app",
+          "to": "siem",
+          "dashed": true,
+          "label": "agent"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "app",
+          "pill": "skew clock / pause log",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "app",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "EVASION GOAL",
+          "text": "Shift local clock + pause local service\nHopes timeline looks out of order",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "UTC network proof",
+          "tone": "green",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "LOST",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Host 10.10.30.12 heartbeat silent\nFirewall UTC flow still proves activity",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:03:10",
+          "source": "system",
+          "severity": "warn",
+          "message": "Simulated local clock jump (+14m) on 10.10.30.12"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:03:12",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Independent UTC flow logged between 10.10.20.55 and 10.10.30.12"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "09:03:15",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Telemetry gap alert: log forwarder stopped sending from 10.10.30.12",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "An intruder might alter a host clock or stop a local logging service to blur the timeline. That trick leaves clear side effects. Switch to Defender View to see how upstream firewall logs and SIEM heartbeat checks expose the tampering right away."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Catching Clock Skew and Log Gaps",
+      "metrics": [
+        {
+          "label": "DRIFT DETECTED",
+          "value": "14m"
+        },
+        {
+          "label": "SILENT HOSTS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-watch",
+          "label": "Orbit Bank SOC · Ingestion Health",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Ledger Host",
+          "sub": "agent muted",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "ntp",
+          "kind": "server",
+          "label": "NTP Monitor",
+          "sub": "checks drift vs UTC",
+          "x": 405,
+          "y": 195
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Upstream FW",
+          "sub": "records flow anyway",
+          "x": 405,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "ingestion watchdog",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "ntp",
+          "dashed": true
+        },
+        {
+          "from": "app",
+          "to": "fw"
+        },
+        {
+          "from": "ntp",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ntp",
+          "to": "siem",
+          "pill": "skew > 5s",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "out-of-band flow",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM WATCHDOG",
+          "tone": "alert",
+          "text": "Rule: host_last_seen > 5m OR abs(ingest_time - host_time) > 30s\nAction: Open ingestion gap ticket",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:04:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "Ingest timestamp vs event timestamp drift exceeded 30s on 10.10.30.12"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Watchdog alert: host telemetry interrupted while network flows remain active"
+        }
+      ],
+      "narration": {
+        "en": "Defenders monitor the health of logging itself. By comparing the SIEM ingestion timestamp against each event's timestamp, analysts spot clock tampering fast. Even if a host agent goes quiet, upstream DNS and firewall logs still capture the network trail."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Hardening Telemetry Delivery",
+      "metrics": [
+        {
+          "label": "NTP AUTH",
+          "value": "ENABLED"
+        },
+        {
+          "label": "TRANSPORT",
+          "value": "TLS"
+        },
+        {
+          "label": "TAMPER RISK",
+          "value": "LOW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-pipe",
+          "label": "Hardened Logging Architecture",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "server",
+          "label": "Hardened Host",
+          "sub": "locked NTP + agent",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "ntp",
+          "kind": "server",
+          "label": "Trusted NTP",
+          "sub": "internal stratum",
+          "x": 395,
+          "y": 235,
+          "progress": {
+            "label": "pipeline hardening",
+            "value": 45
+          }
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Write-Once Store",
+          "sub": "TLS forward + retention",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "ntp",
+          "dashed": true
+        },
+        {
+          "from": "host",
+          "to": "siem",
+          "label": "TLS syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "siem",
+          "pill": "encrypted stream",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "ntp",
+          "value": 95,
+          "label": "pipeline hardening"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "NIST SP 800-92 CONTROLS",
+          "tone": "defence",
+          "text": "1. Forward logs off-host over TLS immediately\n2. Lock NTP to internal UTC servers\n3. Restrict local log edits + alert on silent agents",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:05:00",
+          "source": "system",
+          "severity": "info",
+          "message": "TLS log forwarding verified for 10.10.30.12 to 10.10.40.50"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:05:02",
+          "source": "siem",
+          "severity": "info",
+          "message": "Retention policy active: append-only central storage enabled"
+        }
+      ],
+      "narration": {
+        "en": "NIST SP 800-92 recommends shipping logs off each endpoint right away over encrypted channels like TLS. Locking NTP to trusted internal UTC servers protects timeline accuracy. Storing copies in append-only central storage stops local tampering from erasing history."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Logging Threats to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0005"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1562",
+          "techniqueName": "Impair Defenses",
+          "url": "https://attack.mitre.org/techniques/T1562/"
+        },
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1070",
+          "techniqueName": "Indicator Removal",
+          "url": "https://attack.mitre.org/techniques/T1070/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "evasion",
+          "kind": "attacker",
+          "label": "Logging Evasion",
+          "sub": "T1562 · T1070",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Central Telemetry",
+          "sub": "off-host + UTC synced",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Defender",
+          "sub": "verifies gaps",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "evasion",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "evasion",
+          "to": "siem",
+          "pill": "T1562 / T1070",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "audit alert",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1562: Disabling security tools or log services\nT1070: Clearing logs or skewing timestamps\nDefense: Central off-host forwarding + watchdogs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Telemetry watchdog mapped to Defense Evasion T1562 and T1070"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, turning off log tools maps to T1562 Impair Defenses, while clearing logs or distorting timestamps maps to T1070 Indicator Removal. Strong telemetry hygiene detects both behaviors by alerting whenever a collector goes silent or drifts out of sync."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Trusted Logs Start with Schema and Time",
+      "metrics": [
+        {
+          "label": "LOG LAYERS",
+          "value": "6"
+        },
+        {
+          "label": "TIMEBASE",
+          "value": "UTC"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sources",
+          "kind": "server",
+          "label": "Multi-Layer Logs",
+          "sub": "host + network",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "norm",
+          "kind": "router",
+          "label": "Normalizer + NTP",
+          "sub": "common fields + UTC",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Resilient SIEM",
+          "sub": "heartbeat watch",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sources",
+          "to": "norm"
+        },
+        {
+          "from": "norm",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sources",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "norm",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Collect both host and network telemetry\n2. Normalize field names into one shared schema\n3. Sync all clocks to UTC with internal NTP",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Telemetry normalization and NTP verified"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: combine host logs like Syslog, Windows Event Logs, and EDR with network logs from DNS, proxies, and firewalls. Normalize field names into one common schema, and lock every system clock to UTC using NTP. Clean, synced telemetry is the foundation of every SOC."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does Orbit Bank synchronize every server, firewall, and workstation to internal NTP servers in UTC?",
+      "options": [
+        "So analysts can reconstruct an accurate cross-system timeline across timezones",
+        "To compress log file sizes by 50 percent",
+        "To encrypt Syslog payloads automatically",
+        "To bypass firewall rules between VLANs"
+      ],
+      "answer": 0,
+      "why": "Aligned UTC timestamps let analysts accurately sequence events across hosts, firewalls, and DNS resolvers during an investigation."
+    },
+    {
+      "q": "What is the main purpose of telemetry normalization in a SOC pipeline?",
+      "options": [
+        "Deleting old logs before they reach the SIEM",
+        "Mapping vendor-specific field names into one consistent schema",
+        "Replacing firewalls with DNS resolvers",
+        "Allowing users to edit local audit files"
+      ],
+      "answer": 1,
+      "why": "Normalization translates different vendor names like src_ip and ClientIP into one standard field so a single query searches all sources."
+    },
+    {
+      "q": "If a compromised host pauses its local log forwarder, what helps Orbit Bank spot the activity anyway?",
+      "options": [
+        "Disabling NTP across the network",
+        "Upstream firewall/DNS logs and SIEM heartbeat alerts",
+        "Storing logs only on the local workstation",
+        "Turning off central log retention"
+      ],
+      "answer": 1,
+      "why": "Out-of-band network logs still record traffic, and SIEM heartbeat watchdogs flag hosts that suddenly stop reporting."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes tampering with or disabling logging tools to blind defenders?",
+      "options": [
+        "T1562 — Impair Defenses",
+        "T1046 — Network Service Discovery",
+        "T1078 — Valid Accounts",
+        "T1021 — Remote Services"
+      ],
+      "answer": 0,
+      "why": "T1562 covers impairing defensive tools, sensors, or logging services to hide activity."
+    }
+  ],
+  "glossary": [
+    "SIEM",
+    "Syslog",
+    "Windows Event Log",
+    "DNS",
+    "Web Proxy",
+    "EDR",
+    "Telemetry Normalization",
+    "NTP",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/92/final",
+    "https://attack.mitre.org/techniques/T1562/",
+    "https://attack.mitre.org/techniques/T1070/",
+    "https://d3fend.mitre.org/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/92/final",
+    "https://attack.mitre.org/techniques/T1562/",
+    "https://attack.mitre.org/techniques/T1070/",
+    "https://d3fend.mitre.org/"
+  ]
+}

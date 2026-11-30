@@ -1,0 +1,1087 @@
+{
+  "id": "crypto-classical-and-post-quantum",
+  "route": "cryptography/classical-and-post-quantum",
+  "module": "cryptography",
+  "submodule": "",
+  "title": "Cryptography: Classical Ciphers & Post-Quantum Readiness",
+  "description": "Learn why historical shift ciphers like Caesar and Vigenere break under frequency analysis, how Harvest Now Decrypt Later threatens RSA and ECDHE, and how NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), and crypto agility prepare systems for the post-quantum era.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's crypto-agility lab and long-lived archive gateway, 10.10.30.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Protecting Orbit Bank Data for 15+ Years",
+      "metrics": [
+        {
+          "label": "ARCHIVE DATA",
+          "value": "15-Year Life"
+        },
+        {
+          "label": "QUANTUM RISK",
+          "value": "HNDL Threat"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pqc-lab",
+          "label": "Orbit Bank Crypto Agility Lab · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "branch",
+          "kind": "laptop",
+          "label": "Branch Gateway",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "gateway",
+          "kind": "firewall",
+          "label": "Archive Proxy",
+          "sub": "archive.orbitbank.internal",
+          "x": 405,
+          "y": 230
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Mortgage Vault",
+          "sub": "10.10.30.70 (15y retention)",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "branch",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "branch",
+          "to": "gateway",
+          "pill": "15-year financial records",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "gateway",
+          "to": "vault",
+          "pill": "archive store",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CRYPTO EVOLUTION",
+          "text": "Past: Classical substitution fails in milliseconds\nPresent: RSA/ECDHE face future quantum decryption\nFuture: NIST ML-KEM & ML-DSA + Crypto Agility",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:30:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Crypto-agility review opened for archive.orbitbank.internal (15-year data retention)"
+        }
+      ],
+      "narration": {
+        "en": "Cryptographic systems evolve as attackers get stronger computers. Orbit Bank stores mortgage records that must stay secret for 15 years or longer. Understanding why historical ciphers collapsed and how quantum computers threaten current public-key math explains why banks are preparing post-quantum standards today."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Caesar & Vigenere Shifts vs Modern Keyspaces",
+      "metrics": [
+        {
+          "label": "CAESAR KEYS",
+          "value": "25 Shifts"
+        },
+        {
+          "label": "VIGENERE",
+          "value": "Repeating Key"
+        },
+        {
+          "label": "MODERN",
+          "value": "Post-Quantum"
+        }
+      ],
+      "zones": [
+        {
+          "id": "classical-zone",
+          "label": "Classical Substitution Ciphers (Educational Only)",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "plain",
+          "kind": "laptop",
+          "label": "Plaintext Letters",
+          "sub": "E, T, A, O frequent",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "shift",
+          "kind": "server",
+          "label": "Shift / Keyword",
+          "sub": "Caesar (+k) / Vigenere",
+          "x": 400,
+          "y": 225,
+          "tone": "beige"
+        },
+        {
+          "id": "cipher",
+          "kind": "database",
+          "label": "Patterned Output",
+          "sub": "leaks letter stats",
+          "x": 645,
+          "y": 265,
+          "tone": "pink"
+        }
+      ],
+      "edges": [
+        {
+          "from": "plain",
+          "to": "shift"
+        },
+        {
+          "from": "shift",
+          "to": "cipher"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "plain",
+          "to": "shift",
+          "pill": "ATTACK AT DAWN",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "shift",
+          "to": "cipher",
+          "pill": "shift +3 / keyword",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "WHY CLASSICAL CIPHERS FAIL",
+          "text": "Caesar: only 25 non-zero shifts; trivially brute-forced\nVigenere: repeats keyword every L letters; each slice\nis just a Caesar cipher vulnerable to frequency analysis!",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "10:31:04",
+          "source": "system",
+          "severity": "warn",
+          "message": "Educational lab note: classical mono/polyalphabetic ciphers preserve language frequency patterns"
+        }
+      ],
+      "narration": {
+        "en": "A Caesar cipher shifts every letter by one fixed offset, leaving only 25 possible keys. A Vigenere cipher improves slightly by cycling through a keyword, yet once you estimate the keyword length, each column behaves like a tiny Caesar shift. Both leak letter frequencies and must never protect real data."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "NIST Post-Quantum Standards: ML-KEM & ML-DSA",
+      "metrics": [
+        {
+          "label": "FIPS 203",
+          "value": "ML-KEM"
+        },
+        {
+          "label": "FIPS 204",
+          "value": "ML-DSA"
+        },
+        {
+          "label": "SYMMETRIC",
+          "value": "AES-256 Safe"
+        }
+      ],
+      "zones": [
+        {
+          "id": "broken-zone",
+          "label": "Quantum-Vulnerable Classical PK",
+          "x": 45,
+          "y": 128,
+          "width": 310,
+          "height": 292,
+          "tone": "pink"
+        },
+        {
+          "id": "pqc-zone",
+          "label": "NIST PQC Replacements",
+          "x": 380,
+          "y": 120,
+          "width": 375,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "oldpk",
+          "kind": "server",
+          "label": "RSA / ECDHE / ECDSA",
+          "sub": "broken by Shor's alg",
+          "x": 195,
+          "y": 265,
+          "tone": "pink"
+        },
+        {
+          "id": "mlkem",
+          "kind": "firewall",
+          "label": "ML-KEM (FIPS 203)",
+          "sub": "module-lattice key exch",
+          "x": 485,
+          "y": 215,
+          "tone": "green"
+        },
+        {
+          "id": "mldsa",
+          "kind": "server",
+          "label": "ML-DSA (FIPS 204)",
+          "sub": "lattice signatures",
+          "x": 650,
+          "y": 295,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "oldpk",
+          "to": "mlkem",
+          "dashed": true,
+          "label": "upgrade KEM"
+        },
+        {
+          "from": "oldpk",
+          "to": "mldsa",
+          "dashed": true,
+          "label": "upgrade sigs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "oldpk",
+          "to": "mlkem",
+          "pill": "ECDHE -> ML-KEM",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "oldpk",
+          "to": "mldsa",
+          "pill": "ECDSA -> ML-DSA",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "NIST PQC STANDARDS (2024+)",
+          "text": "FIPS 203 (ML-KEM): Key-Encapsulation Mechanism (was Kyber)\nFIPS 204 (ML-DSA): Digital Signature Algorithm (was Dilithium)\nAES-256 & SHA-256/SHA-3 stay resilient with large keys",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.0,
+          "timestamp": "10:32:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Evaluated NIST FIPS 203 ML-KEM-768 and FIPS 204 ML-DSA-65 for Orbit Bank PKI roadmap"
+        }
+      ],
+      "narration": {
+        "en": "Future fault-tolerant quantum computers running Shor's algorithm would break RSA, Diffie-Hellman, and elliptic-curve cryptography. To stay ahead, NIST published FIPS 203 for ML-KEM key encapsulation and FIPS 204 for ML-DSA signatures, both built on hard lattice problems. Meanwhile, AES-256 and SHA-256 remain strong."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Frequency Leakage & Harvest Now, Decrypt Later",
+      "metrics": [
+        {
+          "label": "CLASSICAL",
+          "value": "Leaks Stats"
+        },
+        {
+          "label": "HNDL EXPOSURE",
+          "value": "Checking"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "transit-zone",
+          "label": "Long-Lived Transit Boundary · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "collector",
+          "kind": "attacker",
+          "label": "Passive Collector",
+          "sub": "192.168.56.99",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gateway",
+          "kind": "firewall",
+          "label": "Archive Proxy",
+          "sub": "inspects crypto policy",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Mortgage Vault",
+          "sub": "10.10.30.70",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "CBOM & cipher alerts",
+          "x": 535,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "collector",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "vault",
+          "dashed": true
+        },
+        {
+          "from": "gateway",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "collector",
+          "to": "gateway",
+          "pill": "record RSA/ECDH traffic",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "block",
+          "target": "gateway",
+          "pill": "classical cipher rejected",
+          "view": "attacker"
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 1,
+          "value": "At Risk if Classical",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TWO THREAT HORIZONS",
+          "tone": "alert",
+          "text": "Immediate: Frequency stats break Caesar/Vigenere fast\nLong-Term: Harvest Now, Decrypt Later stores today's\nclassical ECDHE/RSA handshakes for future quantum crack!",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gateway",
+          "to": "siem",
+          "pill": "alert: non-PQC / legacy cipher",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SCAN: Homegrown substitution cipher flagged in repo\nTLS: Archive traffic using non-hybrid X25519 only\nAction: Schedule hybrid X25519MLKEM768 upgrade",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:33:02",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Passive tap risk noted: classical-only key exchange lacks post-quantum protection"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:33:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Alert: Code scanner flagged custom shift cipher & non-PQC TLS group on archive gateway",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Even without an immediate break of TLS, adversaries practice Harvest Now, Decrypt Later: they archive encrypted traffic today hoping future quantum computers will unlock classical key exchanges later. Flip to Defender View to see how scanners flag both weak homegrown ciphers and non-hybrid TLS endpoints."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Cryptographic Inventory (CBOM) & TLS Group Telemetry",
+      "metrics": [
+        {
+          "label": "CBOM COVERAGE",
+          "value": "94%"
+        },
+        {
+          "label": "HYBRID KEM",
+          "value": "Tracked"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank Crypto Governance",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "repo",
+          "kind": "laptop",
+          "label": "Code & Config Scan",
+          "sub": "builds CBOM inventory",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "gateway",
+          "kind": "firewall",
+          "label": "Archive Proxy",
+          "sub": "logs key_share group",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Mortgage Vault",
+          "sub": "10.10.30.70",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "tracks PQC migration",
+          "x": 535,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "repo",
+          "to": "siem",
+          "dashed": true,
+          "label": "CBOM"
+        },
+        {
+          "from": "gateway",
+          "to": "vault"
+        },
+        {
+          "from": "gateway",
+          "to": "siem",
+          "dashed": true,
+          "label": "TLS telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "repo",
+          "to": "siem",
+          "pill": "CBOM cipher report",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "gateway",
+          "to": "siem",
+          "pill": "legacy group alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "4"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DISCOVERY & CBOM",
+          "tone": "alert",
+          "text": "You cannot migrate what you cannot find!\n1. Maintain a Cryptographic Bill of Materials (CBOM)\n2. Log TLS negotiated groups & flag hardcoded RSA keys",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:34:01",
+          "source": "system",
+          "severity": "info",
+          "message": "CBOM scanner indexed 42 TLS endpoints, 18 KMS keys, and 4 legacy RSA configs"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:34:03",
+          "source": "siem",
+          "severity": "warn",
+          "message": "High-retention service 10.10.30.70 prioritized for hybrid ML-KEM upgrade"
+        }
+      ],
+      "narration": {
+        "en": "Post-quantum readiness begins with visibility. Orbit Bank builds a Cryptographic Bill of Materials, or CBOM, scanning code and network telemetry to catalog every algorithm, key size, and certificate lifetime—prioritizing long-lived data stores first."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Crypto Agility & Hybrid ML-KEM Deployment",
+      "metrics": [
+        {
+          "label": "AGILITY",
+          "value": "Policy-Driven"
+        },
+        {
+          "label": "KEY EXCHANGE",
+          "value": "X25519+ML-KEM"
+        },
+        {
+          "label": "SIGNATURES",
+          "value": "ML-DSA Ready"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-pqc",
+          "label": "Crypto-Agile Hybrid Architecture",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "branch",
+          "kind": "laptop",
+          "label": "Branch Gateway",
+          "sub": "hybrid client",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "gateway",
+          "kind": "firewall",
+          "label": "Agile KMS + Proxy",
+          "sub": "central crypto policy",
+          "x": 385,
+          "y": 225,
+          "progress": {
+            "label": "hybrid PQC rollout",
+            "value": 55
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Mortgage Vault",
+          "sub": "AES-256 + ML-KEM",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "branch",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "branch",
+          "to": "gateway",
+          "pill": "X25519 + ML-KEM-768",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "gateway",
+          "value": 100,
+          "label": "hybrid PQC rollout"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "gateway",
+          "to": "vault",
+          "pill": "AES-256-GCM sealed",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CRYPTO AGILITY & HYBRID PQC",
+          "tone": "defence",
+          "text": "1. Abstract algorithms into KMS/TLS policy (never hardcode)\n2. Deploy hybrid ECDHE + ML-KEM (defense in depth)\n3. Keep AES-256 & plan ML-DSA cert chain transitions",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "10:35:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Negotiated hybrid TLS 1.3 group X25519MLKEM768 with AES-256-GCM on archive gateway"
+        }
+      ],
+      "narration": {
+        "en": "Crypto agility means separating business code from hardcoded algorithms so keys and ciphers swap via configuration. During transition, Orbit Bank pairs classical X25519 with NIST ML-KEM in a hybrid handshake—giving both classical and post-quantum security in one step."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping HNDL & Weak Cipher Risks to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Harvest / Intercept",
+          "sub": "T1040 · T1557",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "tracks crypto posture",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Security Architect",
+          "sub": "enforces PQC policy",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1040 / T1557",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "PQC migration plan",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1040 Network Sniffing -> Hybrid ML-KEM defeats HNDL\nT1557 AitM -> Crypto agility + ML-DSA roadmap",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:36:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped HNDL passive sniffing and classical cipher controls to T1040 & T1557"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, passively recording encrypted traffic for future decryption falls under T1040 Network Sniffing, while tampering with cipher negotiation falls under T1557 Adversary-in-the-Middle. Hybrid ML-KEM, strong AEAD, and crypto agility protect long-lived data against both."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Retire Classical Ciphers, Build Crypto Agility",
+      "metrics": [
+        {
+          "label": "CLASSICAL",
+          "value": "Unsafe"
+        },
+        {
+          "label": "PQC KEM / SIG",
+          "value": "ML-KEM / ML-DSA"
+        },
+        {
+          "label": "STRATEGY",
+          "value": "Crypto Agility"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hist",
+          "kind": "laptop",
+          "label": "Skip Classical",
+          "sub": "no Caesar/custom crypto",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "pqc",
+          "kind": "firewall",
+          "label": "FIPS 203 & 204",
+          "sub": "ML-KEM & ML-DSA",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "agile",
+          "kind": "server",
+          "label": "Crypto Agility",
+          "sub": "CBOM + hybrid rollout",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hist",
+          "to": "pqc"
+        },
+        {
+          "from": "pqc",
+          "to": "agile"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "hist",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "pqc",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "agile",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Classical ciphers leak frequency patterns—never use in prod\n2. NIST FIPS 203 (ML-KEM) & FIPS 204 (ML-DSA) resist quantum attacks\n3. Build a CBOM & hybrid PQC agility before HNDL catches you",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:37:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for classical & post-quantum quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: classical ciphers like Caesar and Vigenere teach keyspace and frequency lessons, never real security. Modern teams track algorithms in a CBOM, adopt crypto agility, and transition long-lived systems to hybrid ML-KEM and ML-DSA standards before quantum threats mature."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do Caesar and Vigenere ciphers break easily even if the key is kept secret?",
+      "options": [
+        "Tiny keyspaces and repeating shift patterns leave language letter frequencies intact for frequency analysis",
+        "They require public Certificate Authorities to run",
+        "They double the size of every AES-256 key",
+        "They only encrypt numbers and skip all letters"
+      ],
+      "answer": 0,
+      "why": "Monoalphabetic shifts have only 25 useful keys, and Vigenere repeats its shift every L letters, exposing predictable letter frequencies."
+    },
+    {
+      "q": "What is the 'Harvest Now, Decrypt Later' (HNDL) risk?",
+      "options": [
+        "Adversaries capture today's classically encrypted traffic and wait to decrypt it once capable quantum computers exist",
+        "Browsers cache TLS certificates for 30 days",
+        "Password managers sync salted hashes over HTTPS",
+        "Servers renew short-lived ACME certificates every 24 hours"
+      ],
+      "answer": 0,
+      "why": "Data requiring confidentiality for 10 to 20 years can be recorded today and broken in the future if protected only by classical RSA or ECDHE."
+    },
+    {
+      "q": "Which NIST standards specify ML-KEM for key establishment and ML-DSA for digital signatures?",
+      "options": [
+        "FIPS 203 (ML-KEM) and FIPS 204 (ML-DSA)",
+        "RFC 9106 and RFC 5280",
+        "FIPS 197 (AES) and FIPS 180-4 (SHA-256)",
+        "RFC 8996 and SP 800-63B"
+      ],
+      "answer": 0,
+      "why": "NIST standardized Module-Lattice Key-Encapsulation Mechanism as FIPS 203 and Module-Lattice Digital Signature Algorithm as FIPS 204."
+    },
+    {
+      "q": "How does deploying hybrid key exchange (e.g., X25519 + ML-KEM) help organizations transition safely?",
+      "options": [
+        "An attacker would have to break both classical ECDHE and post-quantum ML-KEM to recover session keys",
+        "It replaces all symmetric AES encryption with Caesar shifts",
+        "It eliminates the need to inventory certificates and keys",
+        "It forces servers back to TLS 1.0"
+      ],
+      "answer": 0,
+      "why": "Combining classical and post-quantum key exchange ensures security even if a flaw were discovered in either mechanism independently."
+    }
+  ],
+  "glossary": [
+    "Caesar Cipher",
+    "Vigenere Cipher",
+    "Frequency Analysis",
+    "Harvest Now, Decrypt Later",
+    "ML-KEM",
+    "ML-DSA",
+    "Crypto Agility",
+    "Symmetric Encryption",
+    "Asymmetric Encryption",
+    "ECDHE",
+    "RSA",
+    "Digital Signature",
+    "Key Rotation",
+    "Confidentiality"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/fips/203/final",
+    "https://csrc.nist.gov/pubs/fips/204/final",
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/fips/203/final",
+    "https://csrc.nist.gov/pubs/fips/204/final",
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ]
+}

@@ -1,0 +1,1141 @@
+{
+  "id": "identity-iam-least-privilege",
+  "route": "network-identity/iam-least-privilege",
+  "module": "network-identity",
+  "submodule": "",
+  "title": "Identity: IAM & Least Privilege",
+  "description": "Learn the difference between authentication and authorization, compare RBAC and ABAC models, and apply the Principle of Least Privilege to prevent privilege creep inside Orbit Bank.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's internal IAM directory and cloud treasury lab, 10.20.10.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1098",
+      "techniqueName": "Account Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1098/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Managing Staff Access Across Orbit Bank",
+      "metrics": [
+        {
+          "label": "IDENTITIES",
+          "value": "320"
+        },
+        {
+          "label": "APPS",
+          "value": "8"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-iam-lab",
+          "label": "Orbit Bank IAM Lab · 10.20.10.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "user",
+          "label": "Branch Teller",
+          "sub": "10.20.10.42",
+          "x": 145,
+          "y": 215
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "Finance Analyst",
+          "sub": "10.20.10.58",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "iam",
+          "kind": "cloud",
+          "label": "Orbit IAM",
+          "sub": "iam.orbitbank.lab",
+          "x": 405,
+          "y": 265,
+          "tone": "teal"
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Treasury DB",
+          "sub": "10.20.10.90",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "iam"
+        },
+        {
+          "from": "analyst",
+          "to": "iam"
+        },
+        {
+          "from": "iam",
+          "to": "ledger",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "iam",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "teller",
+          "to": "iam",
+          "pill": "sign in + check access",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "IAM LAB BRIEF",
+          "text": "Directory: iam.orbitbank.lab (10.20.10.10)\nGoal: Match every employee's permissions strictly to their job role",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:00:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "IAM policy engine initialised for 320 Orbit Bank workforce identities"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's Identity and Access Management lab. Tellers, finance analysts, and engineers all work on the same banking network, yet each role needs very different permissions. IAM helps ensure the right person accesses only the right resource at the right time."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Authentication (AuthN) vs Authorization (AuthZ)",
+      "metrics": [
+        {
+          "label": "STEP 1",
+          "value": "AUTHN"
+        },
+        {
+          "label": "STEP 2",
+          "value": "AUTHZ"
+        },
+        {
+          "label": "DECISION",
+          "value": "POLICY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "authn-authz",
+          "label": "Identity Decision Pipeline · iam.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "user",
+          "label": "Employee",
+          "sub": "presents MFA + pass",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "authn",
+          "kind": "server",
+          "label": "1. AuthN Check",
+          "sub": "Who are you?",
+          "x": 345,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "authz",
+          "kind": "firewall",
+          "label": "2. AuthZ Policy",
+          "sub": "What can you do?",
+          "x": 515,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Ledger Read",
+          "sub": "allow / deny",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "authn"
+        },
+        {
+          "from": "authn",
+          "to": "authz"
+        },
+        {
+          "from": "authz",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "user",
+          "to": "authn",
+          "pill": "verify identity",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "authn",
+          "to": "authz",
+          "pill": "verified: teller_04",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "authz",
+          "to": "vault",
+          "pill": "read-only granted",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "AUTHN VS AUTHZ",
+          "text": "Authentication (AuthN): Proves who you are (password + FIDO2)\nAuthorization (AuthZ): Checks what actions & records you may touch",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "AuthN succeeded for user teller_04 via FIDO2 security key"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "11:01:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "AuthZ evaluated policy: teller_04 permitted GET /balances, denied POST /wire-approve"
+        }
+      ],
+      "narration": {
+        "en": "First comes Authentication, or AuthN—proving who you are using credentials and multi-factor checks. Second comes Authorization, or AuthZ—checking policy rules to decide what actions that verified identity is allowed to perform. Signing in proves identity; authorization limits power."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "RBAC vs ABAC & The Principle of Least Privilege",
+      "metrics": [
+        {
+          "label": "RBAC",
+          "value": "JOB ROLE"
+        },
+        {
+          "label": "ABAC",
+          "value": "CONTEXT"
+        },
+        {
+          "label": "BASELINE",
+          "value": "NIST AC-6"
+        }
+      ],
+      "zones": [
+        {
+          "id": "rbac-zone",
+          "label": "RBAC · Static Role Permissions",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "abac-zone",
+          "label": "ABAC · Dynamic Attribute Context",
+          "x": 410,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "role",
+          "kind": "user",
+          "label": "Role: Teller",
+          "sub": "group membership",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "perm",
+          "kind": "server",
+          "label": "Role Policy",
+          "sub": "view account balance",
+          "x": 300,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "ctx",
+          "kind": "laptop",
+          "label": "Managed Laptop",
+          "sub": "dept=Treasury, 09:00-17:00",
+          "x": 500,
+          "y": 255
+        },
+        {
+          "id": "pdp",
+          "kind": "firewall",
+          "label": "ABAC Engine",
+          "sub": "evaluates attributes",
+          "x": 655,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "role",
+          "to": "perm"
+        },
+        {
+          "from": "ctx",
+          "to": "pdp"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "perm",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "role",
+          "to": "perm",
+          "pill": "role=Teller",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.6,
+          "action": "flow",
+          "from": "ctx",
+          "to": "pdp",
+          "pill": "device=compliant + hrs=work",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "RBAC + ABAC",
+          "text": "RBAC: Assigns baseline permissions by job role\nABAC: Adds runtime attributes (device posture, data tag, time)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "RBAC matched group role=Teller -> baseline customer-read permissions"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "11:02:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "ABAC verified device_managed=true AND branch_subnet=10.20.10.0/24"
+        }
+      ],
+      "narration": {
+        "en": "Role-Based Access Control, or RBAC, bundles permissions into job roles like Teller or Auditor so nobody manages individual permissions by hand. Attribute-Based Access Control, or ABAC, adds live context—such as whether the laptop is compliant and on the branch network. Together they enforce NIST AC-6 Least Privilege."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Privilege Creep & Over-Privileged Accounts",
+      "metrics": [
+        {
+          "label": "OLD ROLES KEPT",
+          "value": "4",
+          "accent": "alert"
+        },
+        {
+          "label": "BLAST RADIUS",
+          "value": "WIDE",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "creep-zone",
+          "label": "Privilege Creep · Unrevoked Role Accumulation",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "user",
+          "label": "Transferred Staff",
+          "sub": "Teller -> QA -> Finance",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "iam",
+          "kind": "cloud",
+          "label": "Orbit IAM",
+          "sub": "4 stacked roles active",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "treasury",
+          "kind": "database",
+          "label": "Admin Console",
+          "sub": "10.20.10.90",
+          "x": 640,
+          "y": 215,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "watches privilege use",
+          "x": 515,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "iam"
+        },
+        {
+          "from": "iam",
+          "to": "treasury"
+        },
+        {
+          "from": "iam",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staff",
+          "to": "treasury",
+          "pill": "uses old admin role",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "treasury",
+          "to": "staff",
+          "pill": "excessive export allowed",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "User changed teams twice but old roles were never removed\nOne compromised login inherits 4 departments of access",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "iam",
+          "to": "siem",
+          "pill": "dormant role activated",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "AUDIT: acct=m_patel used dormant QA-Admin role\nRole unused for 180 days before sudden export query",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:05:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "User m_patel (Finance) authorised via legacy group QA-Admin"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:05:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Dormant privilege alert: QA-Admin role invoked after 180 days of inactivity",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Privilege creep happens slowly: an employee transfers from Teller to QA to Finance, collecting new roles each time while old ones are never removed. If that single account is ever phished or misused, the blast radius spans four teams. Toggle to Defender View to watch the SIEM spot that dormant privilege waking up."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing IAM Telemetry & Dormant Roles",
+      "metrics": [
+        {
+          "label": "UNUSED ROLES",
+          "value": "28",
+          "accent": "alert"
+        },
+        {
+          "label": "CONFLICTS",
+          "value": "3",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "iam-audit",
+          "label": "Defender Telemetry · IAM Audit & SIEM",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "iam",
+          "kind": "cloud",
+          "label": "Orbit IAM Logs",
+          "sub": "role & grant events",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "flags SoD + stale roles",
+          "x": 395,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "reviewer",
+          "kind": "user",
+          "label": "IAM Reviewer",
+          "sub": "verifies role fit",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "iam",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "reviewer",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "iam",
+          "to": "siem",
+          "pill": "role_change + unused_90d",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "siem",
+          "to": "reviewer",
+          "pill": "review ticket OB-IAM-44",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "IAM AUDIT QUERIES",
+          "tone": "alert",
+          "text": "1. Alert on Separation of Duties conflict (Create + Approve)\n2. Flag roles unused > 90 days for revocation\n3. Alert on unexpected group membership additions",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:06:10",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Audit scan found 28 role assignments unused for >90 days across 14 accounts"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:06:12",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Separation of Duties violation: 1 user holds both Payment-Creator and Payment-Approver"
+        }
+      ],
+      "narration": {
+        "en": "Defenders catch privilege creep through continuous IAM logging and scheduled audits. Orbit Bank's SIEM flags accounts holding conflicting duties—like creating and approving a payment—alongside roles that have sat unused for over ninety days."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Stopping Privilege Creep with JIT & Reviews",
+      "metrics": [
+        {
+          "label": "STANDING ADMIN",
+          "value": "0",
+          "accent": "success"
+        },
+        {
+          "label": "JIT LEASE",
+          "value": "2 HRS",
+          "accent": "success"
+        },
+        {
+          "label": "ACCESS REVIEW",
+          "value": "QUARTERLY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-iam",
+          "label": "Hardened IAM · Least Privilege & Time-Bound Access",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hr",
+          "kind": "server",
+          "label": "HR Sync",
+          "sub": "auto-revokes on transfer",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "iam",
+          "kind": "cloud",
+          "label": "Hardened IAM",
+          "sub": "JIT + Separation of Duties",
+          "x": 405,
+          "y": 255,
+          "tone": "green",
+          "progress": {
+            "label": "least-privilege score",
+            "value": 45
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Treasury DB",
+          "sub": "scoped, time-bound access",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hr",
+          "to": "iam"
+        },
+        {
+          "from": "iam",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "hr",
+          "to": "iam",
+          "pill": "transfer -> strip old roles",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "iam",
+          "to": "vault",
+          "pill": "2h JIT elevation",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "iam",
+          "value": 98,
+          "label": "least-privilege score"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "NIST AC-6 CONTROLS",
+          "tone": "defence",
+          "text": "- Separate daily user account from admin session (AC-6(2))\n- Just-In-Time (JIT) elevation expires automatically\n- Quarterly access certification + HR offboarding sync",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:08:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "HR department-transfer hook removed 3 legacy roles from m_patel automatically"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:08:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "JIT privileged session approved with ticket #CHG-881 (auto-expires in 120m)"
+        }
+      ],
+      "narration": {
+        "en": "Four practical controls keep least privilege intact: tie role changes to HR transfers so old roles vanish automatically, separate daily accounts from admin accounts, grant elevated rights Just-In-Time for a few hours instead of permanently, and run regular access reviews."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping IAM Gaps to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "MITIGATIONS",
+          "value": "M1026/M1018"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1098",
+          "techniqueName": "Account Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1098/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "acct",
+          "kind": "user",
+          "label": "Account Abuse",
+          "sub": "T1078 & T1098",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "iam",
+          "kind": "cloud",
+          "label": "Privileged Account Mgmt",
+          "sub": "M1026 + M1018 User Account Mgmt",
+          "x": 410,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "IAM Audit Trail",
+          "sub": "alerts on role edits",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "acct",
+          "to": "iam"
+        },
+        {
+          "from": "iam",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "acct",
+          "to": "iam",
+          "pill": "T1078 / T1098",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "iam"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "iam",
+          "to": "siem",
+          "pill": "M1026 / M1018 enforced",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "MITRE MAPPING",
+          "tone": "defence",
+          "text": "T1078 Valid Accounts -> M1026 Privileged Account Management\nT1098 Account Manipulation -> M1018 User Account Management",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:09:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "IAM controls aligned to MITRE M1026 and M1018 covering T1078 & T1098"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, misusing existing accounts maps to T1078 Valid Accounts, while silently adding extra groups or roles maps to T1098 Account Manipulation. Mitigations M1026 Privileged Account Management and M1018 User Account Management keep standing privileges small and audited."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Least Privilege by Design",
+      "metrics": [
+        {
+          "label": "AUTHN vs AUTHZ",
+          "value": "SEPARATE"
+        },
+        {
+          "label": "MODELS",
+          "value": "RBAC + ABAC",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "authn",
+          "kind": "user",
+          "label": "Verify Identity",
+          "sub": "AuthN + AuthZ",
+          "x": 160,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "policy",
+          "kind": "cloud",
+          "label": "RBAC + ABAC",
+          "sub": "role + context checks",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "jit",
+          "kind": "firewall",
+          "label": "Least Privilege",
+          "sub": "JIT + regular reviews",
+          "x": 640,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "authn",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "jit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "authn",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "policy",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "jit",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. AuthN verifies who you are; AuthZ limits what you do\n2. Combine RBAC roles with ABAC context\n3. Prevent privilege creep via JIT & role reviews",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:10:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for IAM & Least Privilege knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: authentication proves identity while authorization enforces boundaries. Combine RBAC job roles with ABAC context checks, remove unused permissions whenever people change roles, and favour short-lived Just-In-Time elevation over permanent admin rights."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the key difference between Authentication (AuthN) and Authorization (AuthZ)?",
+      "options": [
+        "Authentication verifies who the user is, while authorization decides what actions and resources they may access",
+        "Authentication assigns network VLANs, while authorization encrypts hard drives",
+        "Authentication happens after logout, while authorization happens before login",
+        "Authentication replaces the need for access policies completely"
+      ],
+      "answer": 0,
+      "why": "AuthN confirms identity (such as via password and FIDO2), and AuthZ evaluates policies to determine permitted actions."
+    },
+    {
+      "q": "How does ABAC extend traditional RBAC inside an organization like Orbit Bank?",
+      "options": [
+        "ABAC evaluates runtime context attributes like device health, network zone, data sensitivity, and time alongside user roles",
+        "ABAC gives every employee global administrator rights for simplicity",
+        "ABAC removes the need to verify user identity at sign-in",
+        "ABAC stores plaintext passwords inside URL parameters"
+      ],
+      "answer": 0,
+      "why": "Per NIST SP 800-162, ABAC evaluates attributes of the subject, resource, and environment dynamically at request time."
+    },
+    {
+      "q": "What causes 'privilege creep' over an employee's career at a company?",
+      "options": [
+        "Accumulating new role permissions across team transfers or projects without revoking old roles",
+        "Requiring MFA before accessing the treasury console",
+        "Using short-lived Just-In-Time administrative sessions",
+        "Separating payment creation from payment approval"
+      ],
+      "answer": 0,
+      "why": "When access is added for new duties but legacy roles are never removed, accounts accumulate far more power than needed."
+    },
+    {
+      "q": "Which NIST SP 800-53 AC-6 practice limits the impact if a staff member's everyday workstation is compromised?",
+      "options": [
+        "Using separate non-privileged accounts for daily tasks and time-bound JIT elevation for admin duties",
+        "Granting permanent admin rights to every employee's daily account",
+        "Disabling access reviews for accounts older than one year",
+        "Sharing one root account across the entire IT department"
+      ],
+      "answer": 0,
+      "why": "NIST AC-6(2) and AC-6(7) recommend non-privileged accounts for routine work, JIT elevation, and periodic privilege reviews."
+    }
+  ],
+  "glossary": [
+    "Authentication",
+    "Authorization",
+    "RBAC",
+    "ABAC",
+    "Least Privilege",
+    "Privilege Creep",
+    "Separation of Duties",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/162/final",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1098/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/162/final",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1098/"
+  ]
+}

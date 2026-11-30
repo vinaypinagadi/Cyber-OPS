@@ -1,0 +1,1119 @@
+{
+  "id": "networking-ports-and-sockets",
+  "route": "networking/ports-and-sockets",
+  "module": "networking",
+  "title": "Networking: Ports, Sockets & Listeners",
+  "description": "Learn how well-known, registered, and ephemeral ports route traffic to applications, how IP:Port sockets form unique 4-tuple connections, and how defenders inspect and close unused listeners.",
+  "level": "beginner",
+  "scenario": "Orbit Bank application server (10.10.20.15) running HTTPS on TCP 443 alongside an unapproved debug listener on TCP 8080",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1046",
+      "techniqueName": "Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1021",
+      "techniqueName": "Remote Services",
+      "url": "https://attack.mitre.org/techniques/T1021/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Many Services on One Orbit Bank Server",
+      "metrics": [
+        {
+          "label": "SERVER IP",
+          "value": "10.10.20.15"
+        },
+        {
+          "label": "EXPECTED PORT",
+          "value": "443/TCP"
+        },
+        {
+          "label": "LISTENERS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-zone",
+          "label": "Branch LAN · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 250,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "app-zone",
+          "label": "App Segment · 10.10.20.0/24",
+          "x": 310,
+          "y": 115,
+          "width": 445,
+          "height": 310,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller PC",
+          "sub": "192.168.10.25",
+          "x": 165,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Core Firewall",
+          "sub": "10.10.20.1",
+          "x": 400,
+          "y": 260
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.20.15 :443, :8080",
+          "x": 635,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "portal",
+          "pill": "HTTPS :443",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "highlight",
+          "target": "portal",
+          "tone": "blue",
+          "duration": 2.4
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "LAB SCENARIO",
+          "text": "Host: 10.10.20.15\nApproved: 443/tcp (portal) | Extra: 8080/tcp (dev debug)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:10:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Orbit Portal service active on 10.10.20.15:443 (HTTPS)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:10:02",
+          "source": "system",
+          "severity": "warn",
+          "message": "Residual dev-debug process listening on 0.0.0.0:8080"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's application segment. A single server at 10.10.20.15 often hosts multiple programs at the same time. An IP address gets packets to the right machine, while port numbers hand each packet to the exact program waiting for it—including forgotten debug listeners you might not expect."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Port Ranges and What a Socket Is",
+      "metrics": [
+        {
+          "label": "WELL-KNOWN",
+          "value": "0-1023"
+        },
+        {
+          "label": "REGISTERED",
+          "value": "1024-49151"
+        },
+        {
+          "label": "EPHEMERAL",
+          "value": "49152-65535"
+        }
+      ],
+      "zones": [
+        {
+          "id": "client-zone",
+          "label": "Client Endpoint",
+          "x": 40,
+          "y": 128,
+          "width": 265,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "server-zone",
+          "label": "Server Sockets · 10.10.20.15",
+          "x": 330,
+          "y": 115,
+          "width": 425,
+          "height": 310,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Browser Socket",
+          "sub": "192.168.10.25:51422",
+          "x": 170,
+          "y": 260
+        },
+        {
+          "id": "web-svc",
+          "kind": "server",
+          "label": "HTTPS Listener",
+          "sub": "10.10.20.15:443",
+          "x": 465,
+          "y": 200
+        },
+        {
+          "id": "db-svc",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "10.10.20.15:5432",
+          "x": 465,
+          "y": 325
+        },
+        {
+          "id": "dev-svc",
+          "kind": "server",
+          "label": "Debug API",
+          "sub": "10.10.20.15:8080",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "web-svc"
+        },
+        {
+          "from": "web-svc",
+          "to": "db-svc",
+          "dashed": true
+        },
+        {
+          "from": "web-svc",
+          "to": "dev-svc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "browser",
+          "to": "web-svc",
+          "pill": ":51422 -> :443",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "highlight",
+          "target": "db-svc",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "RFC 6335 PORT RANGES",
+          "text": "0-1023: System / Well-Known (22 SSH, 443 HTTPS)\n1024-49151: Registered (5432 Postgres, 8080 Alt)\n49152-65535: Ephemeral (temporary client ports)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:11:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Socket bound: 10.10.20.15:443 (TCP LISTEN, well-known port)"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:11:06",
+          "source": "system",
+          "severity": "info",
+          "message": "Client OS allocated ephemeral source port 51422 from dynamic pool"
+        }
+      ],
+      "narration": {
+        "en": "Ports are 16-bit numbers from 0 to 65,535. Under RFC 6335, ports 0 to 1023 are well-known system ports like 443 for HTTPS. Ports 1024 to 49,151 are registered application ports like 5432 or 8080. Ports 49,152 to 65,535 are ephemeral ports—temporary source ports your computer borrows for each outbound connection. Combine an IP address with a protocol and port, such as 10.10.20.15:443, and you have a socket."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "How the 4-Tuple Separates Concurrent Streams",
+      "metrics": [
+        {
+          "label": "ACTIVE SOCKETS",
+          "value": "2"
+        },
+        {
+          "label": "SERVER PORT",
+          "value": "443"
+        },
+        {
+          "label": "COLLISIONS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "workstation-zone",
+          "label": "Teller PC · 192.168.10.25",
+          "x": 40,
+          "y": 128,
+          "width": 310,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "portal-zone",
+          "label": "Orbit Portal · 10.10.20.15",
+          "x": 395,
+          "y": 115,
+          "width": 360,
+          "height": 310,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tab1",
+          "kind": "laptop",
+          "label": "Tab 1 (Balances)",
+          "sub": "src :51422",
+          "x": 185,
+          "y": 200
+        },
+        {
+          "id": "tab2",
+          "kind": "laptop",
+          "label": "Tab 2 (Transfers)",
+          "sub": "src :51423",
+          "x": 185,
+          "y": 325
+        },
+        {
+          "id": "rtr",
+          "kind": "router",
+          "label": "Gateway Router",
+          "sub": "routes flows",
+          "x": 455,
+          "y": 260
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "HTTPS Listener",
+          "sub": "10.10.20.15:443",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "tab1",
+          "to": "rtr"
+        },
+        {
+          "from": "tab2",
+          "to": "rtr"
+        },
+        {
+          "from": "rtr",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tab1",
+          "to": "portal",
+          "pill": ":51422 -> :443",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "tab2",
+          "to": "portal",
+          "pill": ":51423 -> :443",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "portal",
+          "to": "tab1",
+          "pill": ":443 -> :51422",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "4-TUPLE SOCKET PAIR",
+          "text": "Flow A: 192.168.10.25:51422 <-> 10.10.20.15:443\nFlow B: 192.168.10.25:51423 <-> 10.10.20.15:443",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:12:10",
+          "source": "web",
+          "severity": "info",
+          "message": "ESTABLISHED TCP 192.168.10.25:51422 -> 10.10.20.15:443"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:12:11",
+          "source": "web",
+          "severity": "info",
+          "message": "ESTABLISHED TCP 192.168.10.25:51423 -> 10.10.20.15:443"
+        }
+      ],
+      "narration": {
+        "en": "How can one server on port 443 talk to dozens of browser tabs without mixing up replies? The operating system tracks a 4-tuple: source IP, source port, destination IP, and destination port. Because Tab 1 uses ephemeral port 51422 and Tab 2 uses 51423, their socket pairs are completely distinct."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Exposed Listeners Create Unplanned Entry Points",
+      "metrics": [
+        {
+          "label": "OPEN PORTS",
+          "value": "3"
+        },
+        {
+          "label": "BIND SCOPE",
+          "value": "0.0.0.0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "target-zone",
+          "label": "App Segment · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Unapproved Host",
+          "sub": "192.168.56.99",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Segment Firewall",
+          "sub": "monitors ports",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "0.0.0.0:8080 open",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "ingests alerts",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "portal",
+          "pill": "probe :22,443,8080",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "portal",
+          "to": "rogue",
+          "pill": "SYN-ACK :8080",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "EXPOSED",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "text": "10.10.20.15:443 -> HTTPS (expected)\n10.10.20.15:8080 -> Unauth dev panel (0.0.0.0)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: :8080 hit",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Connection attempt to unapproved port 8080\nss -tulnp shows python3 bound to 0.0.0.0:8080",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:14:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Unexpected SYN from 192.168.56.99 to 10.10.20.15:8080"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:14:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Non-baseline listener traffic detected on TCP/8080",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When a developer binds a test tool to 0.0.0.0:8080, it listens on every network interface instead of localhost alone. An attacker probing the segment discovers that extra port and can reach an unhardened dashboard. Switch to Defender View to see how the firewall and SIEM flag traffic hitting that unexpected socket."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Inspecting Open Listeners with ss and netstat",
+      "metrics": [
+        {
+          "label": "EXPOSED PORTS",
+          "value": "3"
+        },
+        {
+          "label": "LOCAL-ONLY",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Host & SOC Inspection",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "user",
+          "label": "SOC / Admin",
+          "sub": "runs ss -tulnp",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.20.15",
+          "x": 410,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "baseline drift alert",
+          "x": 640,
+          "y": 280
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "siem",
+          "dashed": true,
+          "label": "host inventory"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "admin",
+          "to": "portal",
+          "pill": "ss -tulnp",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "portal",
+          "to": "siem",
+          "pill": "0.0.0.0:8080",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.6,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "SOCKET AUDIT (ss -tulnp)",
+          "tone": "alert",
+          "text": "LISTEN 0.0.0.0:443   users:((\"nginx\",pid=812))\nLISTEN 0.0.0.0:8080  users:((\"python3\",pid=2491))\nLISTEN 127.0.0.1:5432 users:((\"postgres\",pid=904))",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:15:01",
+          "source": "system",
+          "severity": "info",
+          "message": "ss -tulnp inventory: 443 (nginx), 8080 (python3), 5432 (postgres loopback)"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:15:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Port baseline mismatch: pid=2491 listening on 0.0.0.0:8080 without change ticket"
+        }
+      ],
+      "narration": {
+        "en": "On Linux hosts, defenders run ss minus t u l n p—or legacy netstat—to list every listening TCP and UDP socket, numeric port, and owning process. Notice the difference in bind addresses: 127.0.0.1:5432 accepts connections only from the server itself, while 0.0.0.0:8080 accepts connections from the network."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Closing Unused Ports and Restricting Bindings",
+      "metrics": [
+        {
+          "label": "ATTACK SURFACE",
+          "value": "MINIMAL"
+        },
+        {
+          "label": "BLOCKED PORTS",
+          "value": "8080"
+        },
+        {
+          "label": "ALLOWED",
+          "value": "443/TCP"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Hardened App Zone · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Unapproved Host",
+          "sub": "192.168.56.99",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Host & Edge FW",
+          "sub": "default deny",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "unused ports closed",
+            "value": 35
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "only 443/tcp open",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "fw",
+          "pill": "SYN :8080",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "unused ports closed"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "HARDENING STEPS",
+          "tone": "defence",
+          "text": "1. Stop & disable unused service (kill PID 2491)\n2. Bind local services to 127.0.0.1\n3. ufw default deny incoming && ufw allow 443/tcp",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:16:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Stopped dev-debug listener on port 8080 and disabled unit"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:16:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Default-deny rule dropped 192.168.56.99 -> 10.10.20.15:8080"
+        }
+      ],
+      "narration": {
+        "en": "Hardening listeners follows least exposure. First, stop and disable any service the server does not need. Second, bind internal tools like databases or metrics to 127.0.0.1 loopback so they never accept remote packets. Finally, enforce default-deny firewall rules that allow only required ports like 443."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Service Exposure to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "DISCOVERY",
+          "value": "T1046"
+        },
+        {
+          "label": "LATERAL",
+          "value": "T1021"
+        },
+        {
+          "label": "CONTROL",
+          "value": "M1030"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1046",
+          "techniqueName": "Network Service Discovery",
+          "url": "https://attack.mitre.org/techniques/T1046/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1021",
+          "techniqueName": "Remote Services",
+          "url": "https://attack.mitre.org/techniques/T1021/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "laptop",
+          "label": "Port Sweep",
+          "sub": "T1046 · Discovery",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Correlation",
+          "sub": "T1046 + T1021 rules",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Defender Action",
+          "sub": "close & segment",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "siem",
+          "pill": "T1046 / T1021",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "remediate",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1046: Discovering open ports/listeners\nT1021: Connecting to exposed remote services\nMitigation: M1030 Segmentation & M1042 Disable Features",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:17:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Detection linked to MITRE ATT&CK T1046 and T1021; baseline verified"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, enumerating open ports maps to T1046 Network Service Discovery, while reaching exposed management ports maps to T1021 Remote Services. Regular ss audits, network segmentation, and disabling unused services close both paths."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Every Open Socket Needs a Purpose",
+      "metrics": [
+        {
+          "label": "PORT RANGES",
+          "value": "3 TIERS"
+        },
+        {
+          "label": "AUDIT TOOL",
+          "value": "ss -tulnp"
+        },
+        {
+          "label": "POSTURE",
+          "value": "HARDENED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ranges",
+          "kind": "laptop",
+          "label": "Ports & Sockets",
+          "sub": "IP:Port + 4-tuple",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "audit",
+          "kind": "server",
+          "label": "Listener Audit",
+          "sub": "ss -tulnp / bind IP",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Least Exposure",
+          "sub": "close unused ports",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ranges",
+          "to": "audit"
+        },
+        {
+          "from": "audit",
+          "to": "fw"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ranges",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "audit",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Well-known (0-1023), Registered (1024-49151), Ephemeral (49152-65535)\n2. Sockets pair IP + port; 4-tuples separate sessions\n3. Audit with ss -tulnp, bind internal apps to 127.0.0.1, default-deny FW",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:18:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let's recap. Well-known, registered, and ephemeral ports let one host run many programs cleanly using unique 4-tuple socket pairs. Defenders keep attack surfaces small by checking listeners with ss, binding local services to 127.0.0.1, and closing unused ports at both the host and firewall."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "According to RFC 6335, which port range is reserved for Dynamic / Private (ephemeral) ports allocated temporarily to client connections?",
+      "options": ["0–1023", "1024–49151", "49152–65535", "65536–99999"],
+      "answer": 2,
+      "why": "RFC 6335 defines 0–1023 as System (well-known) ports, 1024–49151 as User (registered) ports, and 49152–65535 as Dynamic/Private (ephemeral) ports."
+    },
+    {
+      "q": "When running `ss -tulnp` on an Orbit Bank server, what does `127.0.0.1:5432` mean compared to `0.0.0.0:8080`?",
+      "options": [
+        "127.0.0.1:5432 accepts only local loopback traffic on that host, whereas 0.0.0.0:8080 listens on all network interfaces",
+        "127.0.0.1:5432 encrypts traffic automatically while 0.0.0.0:8080 uses UDP",
+        "0.0.0.0:8080 is disabled and blocked by the Linux kernel",
+        "127.0.0.1:5432 broadcasts packets to every subnet router"
+      ],
+      "answer": 0,
+      "why": "Binding to loopback (127.0.0.1) restricts access to processes on the same host; binding to 0.0.0.0 exposes the socket on every IPv4 interface."
+    },
+    {
+      "q": "How does a server on 10.10.20.15:443 keep two simultaneous HTTPS tabs from 192.168.10.25 separate?",
+      "options": [
+        "Each tab uses a different server well-known port",
+        "The OS distinguishes flows using the full 4-tuple, including each tab's unique ephemeral source port",
+        "TCP pauses the second tab until the first tab disconnects",
+        "MAC addresses replace port numbers after the handshake"
+      ],
+      "answer": 1,
+      "why": "Each connection has a unique 4-tuple (source IP, source port, destination IP, destination port) because the client picks a distinct ephemeral source port per connection."
+    },
+    {
+      "q": "What is the best defensive sequence when you discover an unapproved test listener bound to 0.0.0.0:8080?",
+      "options": [
+        "Leave it running so future scans look normal",
+        "Change its port to 8081 without notifying anyone",
+        "Stop and disable the unneeded service, bind required local tools to 127.0.0.1, and enforce default-deny firewall rules",
+        "Disable SIEM alerts for port 8080"
+      ],
+      "answer": 2,
+      "why": "Removing unnecessary services, restricting local tools to loopback, and enforcing default-deny firewall policies eliminates the exposure."
+    }
+  ],
+  "glossary": [
+    "Socket",
+    "Well-Known Port",
+    "Ephemeral Port",
+    "ss",
+    "Loopback",
+    "Least Privilege",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc6335",
+    "https://datatracker.ietf.org/doc/html/rfc9293",
+    "https://attack.mitre.org/techniques/T1046/",
+    "https://attack.mitre.org/techniques/T1021/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc6335",
+    "https://datatracker.ietf.org/doc/html/rfc9293",
+    "https://attack.mitre.org/techniques/T1046/",
+    "https://attack.mitre.org/techniques/T1021/"
+  ]
+}

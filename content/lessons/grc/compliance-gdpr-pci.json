@@ -1,0 +1,1118 @@
+{
+  "id": "grc-compliance-gdpr-pci",
+  "route": "grc/compliance-gdpr-pci",
+  "module": "grc",
+  "submodule": "",
+  "title": "GRC: Compliance (GDPR & PCI DSS)",
+  "description": "Learn how Orbit Bank translates legal and payment standards—GDPR data minimisation and 72-hour breach reporting alongside PCI DSS cardholder segmentation and encryption—into engineering controls.",
+  "level": "beginner",
+  "scenario": "Orbit Bank EU customer onboarding portal (10.20.20.0/24) and isolated Cardholder Data Environment (10.10.50.0/24)",
+  "estimatedMinutes": 6,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1530",
+      "techniqueName": "Data from Cloud Storage",
+      "url": "https://attack.mitre.org/techniques/T1530/"
+    },
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1005",
+      "techniqueName": "Data from Local System",
+      "url": "https://attack.mitre.org/techniques/T1005/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Translating Privacy & Payment Rules Into Code",
+      "metrics": [
+        {
+          "label": "MANDATES",
+          "value": "GDPR + PCI"
+        },
+        {
+          "label": "PII FIELDS",
+          "value": "MINIMAL"
+        },
+        {
+          "label": "CDE SCOPE",
+          "value": "ISOLATED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-reg",
+          "label": "Orbit Bank EU Card Launch · 10.20.20.0/24 & 10.10.50.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "compliance",
+          "kind": "user",
+          "label": "Privacy & Compliance",
+          "sub": "GDPR + PCI DSS v4.0",
+          "x": 145,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "EU Card Portal",
+          "sub": "10.20.20.10",
+          "x": 400,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "pii_db",
+          "kind": "database",
+          "label": "EU Customer PII",
+          "sub": "10.20.20.30 · GDPR",
+          "x": 645,
+          "y": 195,
+          "tone": "green"
+        },
+        {
+          "id": "cde_db",
+          "kind": "database",
+          "label": "Cardholder Vault",
+          "sub": "10.10.50.20 · PCI CDE",
+          "x": 645,
+          "y": 315,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "compliance",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "pii_db"
+        },
+        {
+          "from": "portal",
+          "to": "cde_db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "compliance",
+          "duration": 2.0
+        },
+        {
+          "at": 1.1,
+          "action": "flow",
+          "from": "compliance",
+          "to": "portal",
+          "pill": "legal -> tech controls",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "COMPLIANCE BRIEF",
+          "text": "GDPR: Protects EU personal data & breach notice\nPCI DSS v4.0: Protects card numbers (PANs) in CDE",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Architecture review started for EU Card Portal (GDPR + PCI DSS scope)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank is launching a new debit card portal for European customers. Legal teams bring two binding standards: GDPR for personal privacy and PCI DSS for payment card security. Compliance works best when engineers turn those mandates directly into system design."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "GDPR: Data Minimisation & 72-Hour Breach Notification",
+      "metrics": [
+        {
+          "label": "ART. 5(1)(c)",
+          "value": "MINIMISE"
+        },
+        {
+          "label": "ART. 33 CLOCK",
+          "value": "72 HOURS"
+        },
+        {
+          "label": "EXTRA PII",
+          "value": "DROPPED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "gdpr-flow",
+          "label": "GDPR Engineering Pipeline · 10.20.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Onboarding Form",
+          "sub": "only needed fields",
+          "x": 145,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "gateway",
+          "kind": "server",
+          "label": "Privacy Gateway",
+          "sub": "10.20.20.15 · strips excess",
+          "x": 400,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Breach Timer & DPO",
+          "sub": "72h Art. 33 log",
+          "x": 645,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "gateway",
+          "pill": "name + verified email only",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "gateway",
+          "to": "siem",
+          "pill": "audit access timestamps",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "GDPR KEY RULES",
+          "text": "Art. 5(1)(c): Collect only strictly necessary PII\nArt. 33: Notify regulator within 72h of breach awareness",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "11:01:05",
+          "source": "web",
+          "severity": "info",
+          "message": "Privacy Gateway schema rejected unused national-ID field per GDPR minimisation"
+        }
+      ],
+      "narration": {
+        "en": "Under GDPR Article 5, data minimisation means never hoarding extra personal fields just in case. If an attacker cannot steal data you never stored, risk drops automatically. And under Article 33, Orbit Bank must notify regulators within 72 hours of spotting a qualifying breach."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "PCI DSS: Segmenting the CDE, Tokenising & Encrypting",
+      "metrics": [
+        {
+          "label": "CDE SUBNET",
+          "value": "10.10.50.0/24"
+        },
+        {
+          "label": "IN TRANSIT",
+          "value": "TLS 1.3"
+        },
+        {
+          "label": "AT REST",
+          "value": "TOKEN + AES"
+        }
+      ],
+      "zones": [
+        {
+          "id": "corp-zone",
+          "label": "Corporate Zone (Out of PCI Scope)",
+          "x": 45,
+          "y": 128,
+          "width": 245,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "cde-zone",
+          "label": "Isolated CDE · 10.10.50.0/24",
+          "x": 310,
+          "y": 120,
+          "width": 440,
+          "height": 295,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Billing Web App",
+          "sub": "holds safe token only",
+          "x": 140,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "CDE Firewall",
+          "sub": "strict VLAN boundary",
+          "x": 365,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "tok",
+          "kind": "server",
+          "label": "Token Service",
+          "sub": "10.10.50.15 · TLS 1.3",
+          "x": 525,
+          "y": 195,
+          "tone": "blue"
+        },
+        {
+          "id": "pan",
+          "kind": "database",
+          "label": "Encrypted PAN DB",
+          "sub": "10.10.50.20 · KMS AES",
+          "x": 655,
+          "y": 315,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "tok"
+        },
+        {
+          "from": "tok",
+          "to": "pan"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "fw",
+          "pill": "TLS 1.3 token request",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "tok",
+          "pill": "allowlisted API port",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "tok",
+          "to": "pan",
+          "pill": "AES-256 KMS unwrap",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PCI DSS ENGINEERING",
+          "text": "1. Segment CDE (10.10.50.0/24) from general LAN\n2. Tokenise PANs so web apps never store card numbers\n3. Encrypt PANs at rest (AES) + in transit (TLS 1.3)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:02:10",
+          "source": "firewall",
+          "severity": "info",
+          "message": "CDE boundary verified: only tokenisation API traffic allowed into 10.10.50.0/24"
+        }
+      ],
+      "narration": {
+        "en": "PCI DSS protects payment cards using three technical pillars. First, firewall segmentation isolates the Cardholder Data Environment so unrelated office machines stay out of audit scope. Second, tokenisation swaps card numbers for harmless tokens, while strong encryption guards stored and moving data."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Flat Network & Unmasked Export Exposure",
+      "metrics": [
+        {
+          "label": "SEGMENTATION",
+          "value": "MISCONFIGURED"
+        },
+        {
+          "label": "EXPOSED DATA",
+          "value": "RAW PII"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "flat-zone",
+          "label": "Exposed Analytics Bucket · 10.20.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "wkst",
+          "kind": "attacker",
+          "label": "Compromised Host",
+          "sub": "10.10.10.88",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "sw",
+          "kind": "firewall",
+          "label": "Permissive Rule",
+          "sub": "allows east-west read",
+          "x": 385,
+          "y": 210,
+          "tone": "pink"
+        },
+        {
+          "id": "bucket",
+          "kind": "cloud",
+          "label": "Raw Export Store",
+          "sub": "10.20.20.40 · unmasked",
+          "x": 645,
+          "y": 210,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "DLP & SOC SIEM",
+          "sub": "10.10.90.10",
+          "x": 520,
+          "y": 335,
+          "hiddenInitially": true,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "wkst",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "bucket"
+        },
+        {
+          "from": "bucket",
+          "to": "siem",
+          "dashed": true,
+          "label": "storage + DLP log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "wkst",
+          "to": "bucket",
+          "pill": "lateral read 10.20.20.40",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "bucket",
+          "to": "wkst",
+          "pill": "bulk PII dump (T1530)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "LEAK RISK",
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "text": "Flaw 1: Unmasked CSV kept unused PII fields\nFlaw 2: Weak ACL let 10.10.10.88 reach 10.20.20.40",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "bucket",
+          "to": "siem",
+          "pill": "DLP: unmasked PII pull",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DLP & SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Non-analytics host 10.10.10.88 read 10.20.20.40\nDLP Flag: Plaintext PII detected -> Start 72h triage",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:03:11",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Unexpected cross-subnet connection from 10.10.10.88 to 10.20.20.40"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:03:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "DLP Alert: Bulk unmasked PII export accessed by non-privileged workstation",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is how compliance gaps turn into incidents. An engineer exported extra personal data into a staging bucket without strict subnet isolation, inviting collection under T1530. Toggle to Defender View to watch DLP and the SIEM flag the cross-subnet read immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Scoping Exposure & Starting the 72-Hour GDPR Clock",
+      "metrics": [
+        {
+          "label": "BREACH CLOCK",
+          "value": "00:18 / 72H"
+        },
+        {
+          "label": "CDE STATUS",
+          "value": "ISOLATED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "triage-zone",
+          "label": "Breach Triage & Evidence Desk · Orbit Bank",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dlp",
+          "kind": "server",
+          "label": "Storage Audit Log",
+          "sub": "10.20.20.40 access trail",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "scopes affected records",
+          "x": 400,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "dpo",
+          "kind": "user",
+          "label": "DPO & IR Lead",
+          "sub": "assesses Art. 33 notice",
+          "x": 650,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "dlp",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "dpo"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "dlp",
+          "to": "siem",
+          "pill": "exact object list + IP",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "dpo",
+          "pill": "CDE untouched · PII scoped",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ART. 33 BREACH TRIAGE",
+          "tone": "alert",
+          "text": "1. Verify CDE (10.10.50.0/24) had zero unauthorised reads\n2. Count affected EU records & notify within 72h",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:04:01",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-405: 10.10.50.0/24 CDE verified isolated; unmasked export scoped to 10.20.20.40"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:04:04",
+          "source": "system",
+          "severity": "info",
+          "message": "DPO logged awareness timestamp T0 for GDPR Article 33 72-hour assessment"
+        }
+      ],
+      "narration": {
+        "en": "Good logging turns panic into structured facts. Storage audit trails prove the isolated PCI CDE was untouched while showing the Data Protection Officer exactly which EU records were accessed. That gives Orbit Bank clean evidence well inside GDPR's 72-hour reporting window."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Compliance by Design: Minimise, Segment, Encrypt",
+      "metrics": [
+        {
+          "label": "MINIMISATION",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "PCI CDE",
+          "value": "DEFAULT DENY"
+        },
+        {
+          "label": "ENCRYPTION",
+          "value": "KMS + TLS 1.3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-comp",
+          "label": "Compliance-by-Design Architecture · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "redact",
+          "kind": "server",
+          "label": "Schema & Redact GW",
+          "sub": "drops extra PII + TTL",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Default-Deny CDE GW",
+          "sub": "isolates 10.10.50.0/24",
+          "x": 400,
+          "y": 255,
+          "tone": "teal",
+          "progress": {
+            "label": "compliance gates",
+            "value": 45
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "KMS Token Vault",
+          "sub": "AES-256 + TLS 1.3",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "redact",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "redact",
+          "to": "fw",
+          "pill": "minimised + masked",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "compliance gates"
+        },
+        {
+          "at": 2.5,
+          "action": "flow",
+          "from": "fw",
+          "to": "vault",
+          "pill": "tokenised PAN stored",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ENGINEERING CONTROLS",
+          "tone": "defence",
+          "text": "GDPR: Drop unneeded fields + auto-expire exports\nPCI DSS: Segment 10.10.50.0/24 + tokenise PANs\nCrypto: TLS 1.3 in transit + KMS AES-256 at rest",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:05:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Default-deny ACL enforced around 10.10.50.0/24 and 10.20.20.40"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:05:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Automated retention & PII redaction active on analytics exports"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank locks every legal rule into automated engineering guardrails. Ingest schemas strip unnecessary personal data, strict firewalls isolate the CDE from ordinary office subnets, and KMS encryption plus tokenisation ensure stolen exports hold no usable card numbers."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Shrinking ATT&CK Collection Exposure",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0009"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "IMPACT CUT",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1530",
+          "techniqueName": "Data from Cloud Storage",
+          "url": "https://attack.mitre.org/techniques/T1530/"
+        },
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1005",
+          "techniqueName": "Data from Local System",
+          "url": "https://attack.mitre.org/techniques/T1005/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Collection TTPs",
+          "sub": "T1530 · T1005",
+          "x": 165,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "DLP + CDE Controls",
+          "sub": "shrinks & encrypts",
+          "x": 415,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "dpo",
+          "kind": "user",
+          "label": "DPO & Security Eng",
+          "sub": "verifies 72h & PCI scope",
+          "x": 655,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "dpo",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1530 / T1005",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "dpo",
+          "pill": "minimised + segmented",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1530 Cloud Storage -> Minimise PII + Block Public/LAN ACLs\nT1005 Local Data -> CDE isolation + KMS Tokenisation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped MITRE ATT&CK T1530 and T1005 protections to GDPR and PCI DSS controls"
+        }
+      ],
+      "narration": {
+        "en": "Compliance controls directly defeat ATT&CK Collection techniques. When you minimise retained PII and isolate payment databases, adversaries targeting cloud buckets (T1530) or local exports (T1005) find less data and hit strict encryption and network boundaries."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Privacy & Payment Engineering",
+      "metrics": [
+        {
+          "label": "GDPR",
+          "value": "MINIMISE · 72H"
+        },
+        {
+          "label": "PCI DSS",
+          "value": "CDE · ENCRYPT"
+        },
+        {
+          "label": "STATUS",
+          "value": "COMPLIANT"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gdpr",
+          "kind": "user",
+          "label": "GDPR Rules",
+          "sub": "minimise & 72h notice",
+          "x": 155,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "pci",
+          "kind": "firewall",
+          "label": "PCI Segmentation",
+          "sub": "isolated CDE VLAN",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "crypto",
+          "kind": "database",
+          "label": "Tokenise & Encrypt",
+          "sub": "KMS AES + TLS 1.3",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "gdpr",
+          "to": "pci"
+        },
+        {
+          "from": "pci",
+          "to": "crypto"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "gdpr",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "pci",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "crypto",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. GDPR: Minimise personal data & prepare 72h reporting\n2. PCI DSS: Isolate the CDE and tokenise card numbers\n3. Encrypt in transit & at rest with clean audit logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for GDPR & PCI DSS compliance knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: GDPR and PCI DSS become practical when built straight into code and networks. Collect only needed personal data, maintain telemetry ready for GDPR's 72-hour clock, isolate your Cardholder Data Environment, and protect card numbers with tokenisation and strong encryption."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does GDPR's data minimisation principle require Orbit Bank engineering teams to do?",
+      "options": [
+        "Keep every optional customer field forever in case marketing wants it later",
+        "Collect and retain only personal data that is adequate, relevant, and strictly necessary for the purpose",
+        "Store unencrypted customer exports on shared corporate laptops",
+        "Disable audit logging on database servers"
+      ],
+      "answer": 1,
+      "why": "GDPR Article 5(1)(c) requires limiting collection and retention to what is strictly necessary, reducing exposure if a breach occurs."
+    },
+    {
+      "q": "Under GDPR Article 33, within how many hours of becoming aware of a qualifying personal data breach must an organisation normally notify the supervisory authority?",
+      "options": ["72 hours", "30 days", "180 days", "Only during the next annual audit"],
+      "answer": 0,
+      "why": "GDPR Article 33 sets a 72-hour notification deadline from awareness of a breach unless it is unlikely to risk individuals' rights and freedoms."
+    },
+    {
+      "q": "Why does Orbit Bank isolate its Cardholder Data Environment (CDE) behind strict firewall segmentation?",
+      "options": [
+        "To let corporate workstations browse payment databases directly",
+        "To block lateral movement into payment systems and keep unrelated corporate systems out of PCI DSS audit scope",
+        "To turn off TLS encryption inside the banking network",
+        "To replace multi-factor authentication on admin portals"
+      ],
+      "answer": 1,
+      "why": "Proper CDE segmentation restricts network reachability to cardholder systems, lowering attack risk and shrinking the systems audited under PCI DSS."
+    },
+    {
+      "q": "Which combination best protects payment card numbers (PANs) across Orbit Bank's web apps and databases?",
+      "options": [
+        "Sending raw PANs over plain HTTP and saving CSV backups",
+        "Tokenisation in general apps paired with strong encryption at rest and TLS 1.3 in transit",
+        "Storing PANs inside public browser cookies",
+        "Naming the database column private_notes"
+      ],
+      "answer": 1,
+      "why": "Tokenisation removes raw PANs from everyday applications, while strong encryption protects stored and transmitted cardholder data."
+    }
+  ],
+  "glossary": [
+    "GDPR",
+    "Data Minimisation",
+    "PCI DSS",
+    "Cardholder Data Environment (CDE)",
+    "Tokenisation",
+    "Network Segmentation",
+    "TLS",
+    "PII Redaction",
+    "KMS",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://gdpr.eu/",
+    "https://www.pcisecuritystandards.org/",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1005/"
+  ],
+  "sources": [
+    "https://gdpr.eu/",
+    "https://www.pcisecuritystandards.org/",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1005/"
+  ]
+}

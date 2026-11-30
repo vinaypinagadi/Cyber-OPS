@@ -1,0 +1,1087 @@
+{
+  "id": "burp-auth-and-session-weaknesses",
+  "route": "tools/burp-suite/auth-and-session-weaknesses",
+  "module": "tools",
+  "submodule": "burp-suite",
+  "title": "Burp Suite: Auth & Session Weaknesses",
+  "description": "Learn how HTTP proxy inspection uncovers weak session cookies, missing cookie flags, and brute-force exposure in Orbit Bank's lab, and how MFA, rate limits, and secure cookie attributes defend accounts.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's lab authentication portal at auth.orbitbank.lab (192.168.56.10)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1110",
+      "techniqueName": "Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1539",
+      "techniqueName": "Steal Web Session Cookie",
+      "url": "https://attack.mitre.org/techniques/T1539/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Reviewing Orbit Bank's Login Flow",
+      "metrics": [
+        {
+          "label": "SESSION FLAGS",
+          "value": "MISSING"
+        },
+        {
+          "label": "MFA STATUS",
+          "value": "OFF"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank Auth Sandbox · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Lab Browser",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "router",
+          "label": "Burp Proxy",
+          "sub": "captures Set-Cookie",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Lab Auth Portal",
+          "sub": "192.168.56.10",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Session Store",
+          "sub": "192.168.56.20",
+          "x": 645,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "auth",
+          "duration": 2.2
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "proxy",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Target: http://auth.orbitbank.lab (192.168.56.10)\nFocus: Login rate limits & Set-Cookie session attributes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:30:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Authorised authentication review started for auth.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Welcome back to Orbit Bank's sandbox. Every time a user signs in to a web portal, two critical layers keep their account safe: how the login endpoint handles repeated password guesses, and how the browser stores the session cookie handed back after login. Let us inspect both through Burp Proxy."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Cookies as Temporary Identity Badges",
+      "metrics": [
+        {
+          "label": "ENTROPY",
+          "value": "LOW"
+        },
+        {
+          "label": "FLAGS",
+          "value": "NONE"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "session-zone",
+          "label": "HTTP Stateless Session Flow · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "User Browser",
+          "sub": "stores Cookie",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "router",
+          "label": "Burp History",
+          "sub": "reads headers",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Auth Portal",
+          "sub": "issues session ID",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "auth"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "browser",
+          "to": "auth",
+          "pill": "POST /login",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "auth",
+          "to": "browser",
+          "pill": "Set-Cookie: sid=1042",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "WEAK SESSION HEADER",
+          "text": "Set-Cookie: sid=1042; Path=/\n# Sequential ID (1042) & missing HttpOnly / Secure / SameSite",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.2,
+          "timestamp": "10:31:04",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Lab portal issued short sequential session cookie without HttpOnly or Secure flags"
+        }
+      ],
+      "narration": {
+        "en": "HTTP itself is stateless, so after you sign in, the server gives your browser a session cookie that acts like a temporary visitor badge. Looking at the Set-Cookie header in Burp History shows two immediate red flags here: the token value 1042 looks sequential and guessable, and it lacks HttpOnly, Secure, and SameSite protections."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Token Randomness & Login Exposure",
+      "metrics": [
+        {
+          "label": "SAMPLE TOKENS",
+          "value": "5"
+        },
+        {
+          "label": "LOCKOUT",
+          "value": "NONE"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "analysis-zone",
+          "label": "Passive Inspection & Token Checks · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Burp Suite",
+          "sub": "compares responses",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Login Endpoint",
+          "sub": "no delay / lockout",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Session Table",
+          "sub": "predictable IDs",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "auth",
+          "pill": "5 test logins",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "auth",
+          "to": "tester",
+          "pill": "sid=1043..1047",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "TWO AUTHENTICATION GAPS",
+          "text": "1. Predictable tokens: 1043, 1044, 1045 (low entropy)\n2. Brute-force risk: 200/302 replies with zero throttling",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.6,
+          "timestamp": "10:32:10",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Multiple login checks completed in 2s with no rate-limit or delay header"
+        }
+      ],
+      "narration": {
+        "en": "By observing a handful of fresh lab logins in HTTP history, a reviewer can measure two risks without cracking real user accounts. First, sequential tokens like 1043, 1044, and 1045 show low randomness—anyone could guess an active session. Second, fast replies with no delay reveal missing brute-force throttling."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "How Weak Sessions & Logins Are Abused",
+      "metrics": [
+        {
+          "label": "TOKENS",
+          "value": "WEAK"
+        },
+        {
+          "label": "FAILED LOGINS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "auth-perimeter",
+          "label": "Auth Perimeter · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "attacker",
+          "kind": "attacker",
+          "label": "Unauthorised Actor",
+          "sub": "192.168.56.50",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Auth Gateway",
+          "sub": "watches login rate",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Lab Auth Portal",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "alerts on spikes",
+          "x": 540,
+          "y": 338,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "attacker",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "auth"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "attacker",
+          "to": "auth",
+          "pill": "Cookie guess / spray",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "auth",
+          "to": "attacker",
+          "pill": "Session hijacked (no MFA)",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "48",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "THREAT SCENARIO",
+          "text": "Missing lockout -> automated password guessing\nMissing HttpOnly / weak ID -> stolen or guessed session cookie",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "48 failed logins / 5s",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "6",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "AUTH TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=192.168.56.50 FAILURES=48\nANOMALY: Session ID replayed from new client IP",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:33:15",
+          "source": "auth",
+          "severity": "warn",
+          "message": "48 failed authentication attempts in 5 seconds from 192.168.56.50"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:33:17",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Session token sid=1042 used simultaneously from two distinct endpoints",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Without strong defences, attackers exploit both weaknesses at once: automated login bursts hammer unthrottled forms, while predictable or unprotected session cookies can be guessed or stolen via script flaws to bypass login altogether. Flip to Defender View to see how authentication logs expose the burst immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Brute Force & Session Hijacking",
+      "metrics": [
+        {
+          "label": "FAILED LOGINS",
+          "value": "48"
+        },
+        {
+          "label": "SID ANOMALIES",
+          "value": "2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "6"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "source",
+          "kind": "attacker",
+          "label": "Source Host",
+          "sub": "192.168.56.50",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Auth Gateway",
+          "sub": "logs 401 & cookies",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Auth Service",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates auth alerts",
+          "x": 540,
+          "y": 338
+        }
+      ],
+      "edges": [
+        {
+          "from": "source",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "source",
+          "to": "waf",
+          "pill": "401 burst",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "alert: spray + sid reuse",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "9"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SIEM DETECTION RULES",
+          "tone": "alert",
+          "text": "ALERT 1: >10 failed logins per IP or account in 60s\nALERT 2: Same session token seen with abrupt User-Agent/IP shift",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:34:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Threshold exceeded: 48 HTTP 401 failures from 192.168.56.50"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "10:34:03",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Sequential session cookie enumeration detected across /account"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "10:34:05",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-219: Revoke active sessions and block offending IP"
+        }
+      ],
+      "narration": {
+        "en": "In Orbit Bank's SOC, authentication logs make these attacks stand out quickly. SIEM rules trigger when one host generates dozens of HTTP 401 failures in seconds, or when a single session identifier suddenly appears from a mismatched device or IP. Analysts can immediately revoke active tokens and contain the source."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "MFA, Rate Limits & Secure Cookie Flags",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "82"
+        },
+        {
+          "label": "RATE LIMIT",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "COOKIE FLAGS",
+          "value": "STRICT"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Identity Tier · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "attacker",
+          "kind": "attacker",
+          "label": "Burst Client",
+          "sub": "192.168.56.50",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Rate Limit + Lockout",
+          "sub": "429 Too Many Requests",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "auth hardening",
+            "value": 45
+          }
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "MFA + Secure Session",
+          "sub": "CSPRNG 128-bit+ ID",
+          "x": 650,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "attacker",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "auth",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "attacker",
+          "to": "waf",
+          "pill": "Login flood",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "waf",
+          "pill": "429 Rate Limited"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "waf",
+          "value": 96,
+          "label": "auth hardening"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "10"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "HARDENED SET-COOKIE & AUTH",
+          "tone": "defence",
+          "text": "Set-Cookie: sid=<CSPRNG_128bit+>; HttpOnly; Secure; SameSite=Lax\nControls: MFA + rate limiting + temporary lockout + session timeouts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:35:05",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Rate limit enforced (HTTP 429) and temporary account lockout triggered"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:35:07",
+          "source": "auth",
+          "severity": "info",
+          "message": "Issued high-entropy CSPRNG session cookie with HttpOnly, Secure, SameSite=Lax; MFA verified"
+        }
+      ],
+      "narration": {
+        "en": "Strong authentication and session hygiene close every gap we found. Rate limiting and account lockouts halt brute-force bursts, while MFA protects accounts even if a password leaks. For sessions, generate long unpredictable tokens with a cryptographically secure random generator and set HttpOnly, Secure, and SameSite flags on every cookie."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Brute Force & Cookie Theft",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1110",
+          "techniqueName": "Brute Force",
+          "url": "https://attack.mitre.org/techniques/T1110/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1539",
+          "techniqueName": "Steal Web Session Cookie",
+          "url": "https://attack.mitre.org/techniques/T1539/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Credential Access",
+          "sub": "T1110 & T1539",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps auth telemetry",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC & Identity Team",
+          "sub": "locks & revokes",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1110 / T1539",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "revoke & enforce MFA",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION & MITIGATION",
+          "tone": "defence",
+          "text": "T1110 Brute Force: MFA, rate limiting, account lockout\nT1539 Steal Web Session Cookie: HttpOnly, Secure, short timeouts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:36:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped login burst and session cookie theft detections to ATT&CK T1110 & T1539"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, repeated login guessing falls under T1110 Brute Force, and capturing active browser tokens maps to T1539 Steal Web Session Cookie. Pairing these detections with MFA, rate limiting, and HttpOnly Secure cookies stops attackers from turning one stolen secret into lasting access."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Resilient Auth & Sessions",
+      "metrics": [
+        {
+          "label": "LOGIN DEFENCE",
+          "value": "MFA + LIMIT"
+        },
+        {
+          "label": "COOKIE FLAGS",
+          "value": "HTTPONLY/SEC"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "proxy",
+          "kind": "laptop",
+          "label": "Proxy Audit",
+          "sub": "checks Set-Cookie",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "MFA & CSPRNG",
+          "sub": "strong tokens + limits",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Visibility",
+          "sub": "T1110 & T1539",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "proxy",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "proxy",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "auth",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Session IDs need high CSPRNG entropy (never sequential)\n2. Always set HttpOnly, Secure & SameSite on session cookies\n3. Combine MFA, rate limits, lockouts & SIEM auth alerts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:37:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: inspecting Set-Cookie headers and login responses in Burp Suite makes weak session entropy, missing flags, and absent rate limits easy to catch in a lab. Defend production portals with high-entropy CSPRNG tokens, HttpOnly and Secure cookies, MFA, rate limiting, and SIEM alerts."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What does adding the HttpOnly flag to a session cookie protect against?",
+      "options": [
+        "Client-side JavaScript reading the cookie via document.cookie during an XSS flaw",
+        "All brute-force attempts on the login page",
+        "Weak passwords chosen by users",
+        "DNS cache poisoning on local routers"
+      ],
+      "answer": 0,
+      "why": "HttpOnly prevents browser scripts from accessing the cookie, reducing the risk of session theft if XSS occurs."
+    },
+    {
+      "q": "Why are short sequential session identifiers like sid=1042 dangerous?",
+      "options": [
+        "They slow down TLS handshakes",
+        "An attacker can predict or enumerate another user's active session ID",
+        "Browsers refuse to store numbers in cookies",
+        "They automatically disable HTTPS"
+      ],
+      "answer": 1,
+      "why": "Session identifiers must be generated with high cryptographic entropy so active sessions cannot be guessed."
+    },
+    {
+      "q": "What does the Secure cookie attribute guarantee?",
+      "options": [
+        "The cookie is encrypted with the user's password",
+        "The browser only sends the cookie over encrypted HTTPS connections",
+        "The server never expires the session",
+        "The cookie works across every unrelated domain"
+      ],
+      "answer": 1,
+      "why": "The Secure flag instructs the browser never to transmit the cookie over unencrypted HTTP connections."
+    },
+    {
+      "q": "Which combination best defends a login portal against automated credential guessing (MITRE ATT&CK T1110)?",
+      "options": [
+        "Multi-Factor Authentication (MFA), rate limiting, account lockout, and SIEM alerting",
+        "Sequential session tokens and verbose error messages",
+        "Removing HTTPS from the login form",
+        "Storing plaintext passwords for faster comparison"
+      ],
+      "answer": 0,
+      "why": "Rate limits and temporary lockouts slow automated bursts, MFA stops stolen passwords, and SIEM alerts enable fast response."
+    }
+  ],
+  "glossary": [
+    "Session Cookie",
+    "HttpOnly",
+    "Secure Flag",
+    "SameSite",
+    "Entropy",
+    "MFA",
+    "Rate Limiting",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://portswigger.net/burp/documentation/desktop/tools/proxy",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1539/"
+  ],
+  "sources": [
+    "https://portswigger.net/burp/documentation/desktop/tools/proxy",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1539/"
+  ]
+}

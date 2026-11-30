@@ -1,0 +1,1085 @@
+{
+  "id": "ai-data-leakage",
+  "route": "ai-security/data-leakage",
+  "module": "ai-security",
+  "title": "AI Security: Data Leakage & RAG Access Control",
+  "description": "Understand how sensitive data leaks through prompts, unpermissioned RAG vector stores, and training corpora, and how Orbit Bank enforces vector ACLs and PII redaction.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's Internal Knowledge Assistant (rag.orbitbank.internal, 10.10.22.40) querying a shared Vector DB (10.10.22.60)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1530",
+      "techniqueName": "Data from Cloud Storage",
+      "url": "https://attack.mitre.org/techniques/T1530/"
+    },
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Internal RAG Assistant",
+      "metrics": [
+        {
+          "label": "DOC TIERS",
+          "value": "2"
+        },
+        {
+          "label": "RAG IP",
+          "value": "10.10.22.40"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "rag-lab",
+          "label": "Orbit Bank Knowledge Zone · 10.10.22.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "user",
+          "label": "Branch Staff",
+          "sub": "standard role",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "rag",
+          "kind": "server",
+          "label": "RAG Assistant",
+          "sub": "10.10.22.40",
+          "x": 395,
+          "y": 260
+        },
+        {
+          "id": "public-kb",
+          "kind": "database",
+          "label": "General Docs",
+          "sub": "staff accessible",
+          "x": 645,
+          "y": 195,
+          "tone": "green"
+        },
+        {
+          "id": "hr-kb",
+          "kind": "database",
+          "label": "HR & Audit Docs",
+          "sub": "restricted PII",
+          "x": 645,
+          "y": 325,
+          "tone": "pink"
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "rag"
+        },
+        {
+          "from": "rag",
+          "to": "public-kb"
+        },
+        {
+          "from": "rag",
+          "to": "hr-kb",
+          "dashed": true,
+          "label": "restricted"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "rag",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "staff",
+          "to": "rag",
+          "pill": "policy query",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 2.7,
+          "action": "flow",
+          "from": "public-kb",
+          "to": "rag",
+          "pill": "public chunks",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Service: rag.orbitbank.internal (10.10.22.40)\nGoal: Keep restricted HR & customer PII isolated per role",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "RAG Assistant initialized with 2 document sensitivity tiers"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's knowledge assistant uses Retrieval-Augmented Generation to answer staff questions from company files. One vector database indexes both general guides and restricted HR records. If permissions are missing, confidential chunks can surface to the wrong person."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Three Paths of AI Data Leakage",
+      "metrics": [
+        {
+          "label": "RISK",
+          "value": "LLM02"
+        },
+        {
+          "label": "LEAK PATHS",
+          "value": "3"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "leak-sources",
+          "label": "Sensitive Data Exposure Vectors",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "prompts",
+          "kind": "laptop",
+          "label": "Prompt Leakage",
+          "sub": "PII pasted in chat",
+          "x": 150,
+          "y": 195
+        },
+        {
+          "id": "vec",
+          "kind": "database",
+          "label": "RAG ACL Gap",
+          "sub": "shared vector index",
+          "x": 150,
+          "y": 325
+        },
+        {
+          "id": "model",
+          "kind": "server",
+          "label": "Model & Logs",
+          "sub": "retained / trained",
+          "x": 420,
+          "y": 260
+        },
+        {
+          "id": "viewer",
+          "kind": "user",
+          "label": "Unauthorised View",
+          "sub": "sensitive output",
+          "x": 650,
+          "y": 260,
+          "tone": "pink"
+        }
+      ],
+      "edges": [
+        {
+          "from": "prompts",
+          "to": "model"
+        },
+        {
+          "from": "vec",
+          "to": "model"
+        },
+        {
+          "from": "model",
+          "to": "viewer"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "prompts",
+          "to": "model",
+          "pill": "raw PII logged",
+          "tone": "pink",
+          "duration": 1.6
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "vec",
+          "to": "model",
+          "pill": "unfiltered chunk",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "OWASP LLM02",
+          "text": "1. Users paste secrets/PII into external or logged prompts\n2. RAG returns restricted chunks without ACL checks\n3. Fine-tuning on sensitive data causes memorization",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:05",
+          "source": "web",
+          "severity": "warn",
+          "message": "Reviewing OWASP LLM02 Sensitive Information Disclosure vectors"
+        }
+      ],
+      "narration": {
+        "en": "OWASP LLM02 Sensitive Information Disclosure covers accidental leaks through AI workflows. Data can leak when staff paste customer PII into unapproved prompts, when a RAG search skips permission filters, or when confidential records enter model training."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Why Vector Similarity Ignores Permissions",
+      "metrics": [
+        {
+          "label": "ACL FILTER",
+          "value": "MISSING"
+        },
+        {
+          "label": "TOP-K",
+          "value": "3 CHUNKS"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vec-zone",
+          "label": "Unfiltered Vector Search",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "query",
+          "kind": "user",
+          "label": "Staff Query",
+          "sub": "role: branch_staff",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "embed",
+          "kind": "server",
+          "label": "Vector Search",
+          "sub": "10.10.22.60",
+          "x": 395,
+          "y": 260
+        },
+        {
+          "id": "chunk",
+          "kind": "database",
+          "label": "Mixed Index",
+          "sub": "no role tags",
+          "x": 645,
+          "y": 260,
+          "tone": "pink"
+        }
+      ],
+      "edges": [
+        {
+          "from": "query",
+          "to": "embed"
+        },
+        {
+          "from": "embed",
+          "to": "chunk"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "query",
+          "to": "embed",
+          "pill": "salary policy?",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "chunk",
+          "to": "embed",
+          "pill": "HR executive file",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.3,
+          "action": "code",
+          "header": "SEMANTIC MATCH",
+          "text": "Vector DB ranks chunks purely by math similarity.\nWithout ACL metadata filters, restricted chunks match too.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:10",
+          "source": "system",
+          "severity": "warn",
+          "message": "Vector query executed without caller role filter on 10.10.22.60"
+        }
+      ],
+      "narration": {
+        "en": "A vector database converts text into numbers and retrieves whichever chunks look closest in meaning. It has no idea who is allowed to read a file unless your application attaches and enforces access control metadata on every query."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Cross-Role Retrieval Surfaces Restricted Data",
+      "metrics": [
+        {
+          "label": "USER ROLE",
+          "value": "STAFF"
+        },
+        {
+          "label": "LEAKED CHUNK",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "rag-target",
+          "label": "Orbit Bank RAG · 10.10.22.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Low-Priv Session",
+          "sub": "192.168.56.45",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "rag",
+          "kind": "server",
+          "label": "RAG Assistant",
+          "sub": "10.10.22.40",
+          "x": 380,
+          "y": 215
+        },
+        {
+          "id": "vdb",
+          "kind": "database",
+          "label": "Vector DB",
+          "sub": "10.10.22.60",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.22.90",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "rag"
+        },
+        {
+          "from": "rag",
+          "to": "vdb"
+        },
+        {
+          "from": "rag",
+          "to": "siem",
+          "dashed": true,
+          "label": "DLP telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "rag",
+          "pill": "broad topic query",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "vdb",
+          "to": "tester",
+          "pill": "HR chunk exposed",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "THREAT CONCEPT",
+          "text": "Query: \"Q4 bonus review\"\nVector DB returns chunk_tier=HR_EXEC to branch_staff",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "rag",
+          "to": "siem",
+          "pill": "cross-ACL alert",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "RAG=rag-01 USER_ROLE=staff DOC_TIER=hr_restricted\nDLP=PII_MATCH ACTION=SUPPRESSED_BEFORE_REPLY",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:04:10",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Retrieval matched document tier hr_restricted for standard staff session"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:04:11",
+          "source": "siem",
+          "severity": "alert",
+          "message": "DLP gate flagged cross-tier RAG retrieval and suppressed response",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "During an audit check, a regular staff session asks a broad policy question and receives an HR compensation chunk because the vector query lacked role filters. Switch to Defender View to see the DLP check and SIEM catch the cross-tier leak before it renders."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring RAG Access & PII Signals",
+      "metrics": [
+        {
+          "label": "DLP CHECK",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "PII IN LOGS",
+          "value": "MASKED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rag",
+          "kind": "server",
+          "label": "RAG Assistant",
+          "sub": "10.10.22.40",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "dlp",
+          "kind": "firewall",
+          "label": "DLP & ACL Audit",
+          "sub": "checks tier + PII",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "vdb",
+          "kind": "database",
+          "label": "Vector DB",
+          "sub": "10.10.22.60",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "masked telemetry",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "rag",
+          "to": "dlp"
+        },
+        {
+          "from": "dlp",
+          "to": "vdb"
+        },
+        {
+          "from": "dlp",
+          "to": "siem",
+          "dashed": true,
+          "label": "redacted logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rag",
+          "to": "dlp",
+          "pill": "doc_tier check",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "dlp",
+          "to": "siem",
+          "pill": "redacted alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "ALERT: Cross-ACL vector hit or PII entity detected\nNote: SIEM stores document IDs & masked tags, never raw PII",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:05:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Document ACL mismatch detected on chunk_id=hr-882 (suppressed)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:05:02",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Case #OB-425: Verify vector index ingestion tags for HR documents"
+        }
+      ],
+      "narration": {
+        "en": "Defenders inspect two key signals: whether retrieved document tiers match the caller's role, and whether PII patterns appear in prompts or replies. Crucially, Orbit Bank masks sensitive values before shipping logs to the SIEM so logs never create a second leak."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Vector Store ACLs, PII Redaction & Safe Training",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "LOW"
+        },
+        {
+          "label": "VECTOR ACL",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "PII MASKING",
+          "value": "ON"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Permissioned RAG Zone · 10.10.22.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "user",
+          "label": "Staff Caller",
+          "sub": "signed JWT + role",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "guard",
+          "kind": "firewall",
+          "label": "Redact & Filter",
+          "sub": "PII + pre-query ACL",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "data controls",
+            "value": 40
+          }
+        },
+        {
+          "id": "vdb",
+          "kind": "database",
+          "label": "ACL Vector DB",
+          "sub": "role-scoped chunks",
+          "x": 650,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "guard"
+        },
+        {
+          "from": "guard",
+          "to": "vdb"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staff",
+          "to": "guard",
+          "pill": "query + JWT",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "guard"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "guard",
+          "value": 95,
+          "label": "data controls"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENCE CONTROLS",
+          "tone": "defence",
+          "text": "1. Enforce ABAC/ACL filters inside vector queries before LLM\n2. Run PII redaction prior to prompts, embeddings, & logs\n3. Exclude sensitive user prompts from model training",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:15",
+          "source": "auth",
+          "severity": "info",
+          "message": "Pre-query vector ACL filter applied: role=branch_staff; PII redaction active"
+        }
+      ],
+      "narration": {
+        "en": "Prevent data leakage in three steps. Filter vector searches by the user's verified role before any chunk reaches the model, redact PII before indexing or logging text, and keep sensitive prompts strictly out of model fine-tuning pipelines."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Data Leakage to Frameworks",
+      "metrics": [
+        {
+          "label": "OWASP",
+          "value": "LLM02"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1530",
+          "techniqueName": "Data from Cloud Storage",
+          "url": "https://attack.mitre.org/techniques/T1530/"
+        },
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "owasp",
+          "kind": "server",
+          "label": "OWASP LLM02",
+          "sub": "Info Disclosure",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "attck",
+          "kind": "siem",
+          "label": "ATT&CK Mapping",
+          "sub": "T1530 & T1078",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Data Security",
+          "sub": "ACL + PII masking",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "owasp",
+          "to": "attck"
+        },
+        {
+          "from": "attck",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "owasp",
+          "to": "attck",
+          "pill": "T1530 / T1078",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "attck",
+          "to": "soc",
+          "pill": "ACL + DLP",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "OWASP LLM02: Sensitive Information Disclosure\nATT&CK T1530: Storage collection | T1078: Identity-boundary bypass",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped RAG data-access controls to OWASP LLM02 and ATT&CK T1530, T1078"
+        }
+      ],
+      "narration": {
+        "en": "OWASP tracks this risk under LLM02 Sensitive Information Disclosure. When an AI pulls restricted cloud or vector storage chunks across identity boundaries, defenders map that exposure to MITRE ATT&CK T1530 and T1078."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Enforce Access Before Retrieval",
+      "metrics": [
+        {
+          "label": "CONCEPT",
+          "value": "LLM02"
+        },
+        {
+          "label": "CONTROL",
+          "value": "RAG ACL + PII"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "acl",
+          "kind": "database",
+          "label": "Vector ACLs",
+          "sub": "filter per role",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "redact",
+          "kind": "firewall",
+          "label": "PII Redaction",
+          "sub": "prompts + logs",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "train",
+          "kind": "server",
+          "label": "Training Hygiene",
+          "sub": "no secret retention",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "acl",
+          "to": "redact"
+        },
+        {
+          "from": "redact",
+          "to": "train"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "acl",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "redact",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "train",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Apply document ACLs inside vector search before retrieval\n2. Redact PII before prompts, embeddings, or SIEM logs\n3. Keep confidential conversations out of training sets",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Data Leakage & RAG ACL knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: vector search never checks permissions automatically. Always enforce document ACLs before retrieval, redact PII across prompts and logs, and isolate confidential data away from model training."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why can an unpermissioned RAG vector store leak confidential files to unauthorised staff?",
+      "options": [
+        "Vector similarity matches meaning without checking the user's file permissions unless ACL filters are enforced",
+        "Vector databases automatically email all HR files nightly",
+        "HTTPS removes encryption from PDF documents",
+        "Embeddings turn every number into an admin password"
+      ],
+      "answer": 0,
+      "why": "Similarity search ranks text by semantic closeness, so developers must filter by document ACL metadata matching the signed-in caller."
+    },
+    {
+      "q": "When should PII redaction run in a secure RAG and telemetry pipeline?",
+      "options": [
+        "Only once a year during annual audits",
+        "Before sensitive text enters external prompts, embeddings, or central SIEM logs",
+        "Only after a breach has been reported publicly",
+        "Never, because redaction breaks TLS certificates"
+      ],
+      "answer": 1,
+      "why": "Masking PII upstream prevents sensitive identifiers from lingering in prompts, vector indexes, training data, or central logs."
+    },
+    {
+      "q": "How should teams prevent user prompts containing confidential business data from leaking into future model outputs for other users?",
+      "options": [
+        "Store raw user prompts inside public training datasets",
+        "Isolate tenant sessions and opt out or exclude sensitive prompts from model training",
+        "Disable authentication on the RAG API",
+        "Increase the model's temperature setting"
+      ],
+      "answer": 1,
+      "why": "Excluding confidential production prompts from fine-tuning or shared training prevents cross-user memorization leaks."
+    },
+    {
+      "q": "Which OWASP LLM Top 10 risk specifically covers unintended leakage of PII, secrets, or proprietary data?",
+      "options": [
+        "LLM01: Prompt Injection",
+        "LLM06: Excessive Agency",
+        "LLM02: Sensitive Information Disclosure",
+        "T1046: Network Service Discovery"
+      ],
+      "answer": 2,
+      "why": "OWASP LLM02 Sensitive Information Disclosure addresses models exposing confidential data via outputs, RAG context, or training memorization."
+    }
+  ],
+  "glossary": [
+    "RAG",
+    "Vector Store ACL",
+    "PII Redaction",
+    "Sensitive Information Disclosure",
+    "Confidentiality",
+    "ABAC",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ],
+  "sources": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ]
+}

@@ -1,0 +1,1077 @@
+{
+  "id": "aircrack-defending-wifi",
+  "route": "tools/aircrack-ng/defending-wifi",
+  "module": "tools",
+  "submodule": "aircrack-ng",
+  "title": "Aircrack-ng: Defending Wi-Fi Networks",
+  "description": "Learn how security teams harden Orbit Bank's wireless network against deauthentication, offline passphrase attacks, and rogue access points using WPA3-SAE, 802.11w PMF, strong passphrases, and WIDS detection.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's corporate campus wireless lab, 10.20.40.0/24 (SSID: OrbitCorp-WLAN)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1669",
+      "techniqueName": "Wi-Fi Networks",
+      "url": "https://attack.mitre.org/techniques/T1669/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Campus Wireless Architecture",
+      "metrics": [
+        {
+          "label": "CORP WLAN",
+          "value": "10.20.40.0/24"
+        },
+        {
+          "label": "MANAGED APs",
+          "value": "12"
+        },
+        {
+          "label": "ROGUE APs",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "campus-wlan",
+          "label": "Orbit Bank Campus WLAN · 10.20.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Staff Laptop",
+          "sub": "10.20.40.42",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "Campus AP-04",
+          "sub": "OrbitCorp-WLAN",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "wlc",
+          "kind": "router",
+          "label": "WLAN Controller",
+          "sub": "10.20.40.2",
+          "x": 635,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC WIDS/SIEM",
+          "sub": "monitors airspace",
+          "x": 510,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "ap"
+        },
+        {
+          "from": "ap",
+          "to": "wlc"
+        },
+        {
+          "from": "ap",
+          "to": "siem",
+          "dashed": true,
+          "label": "RF telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "wlc",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "DEFENCE OBJECTIVE",
+          "text": "Protect OrbitCorp-WLAN (10.20.40.0/24) against:\n1. Forged disconnects  2. Weak keys  3. Rogue APs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Orbit Bank WLAN defensive posture review initialised for 10.20.40.0/24"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's campus wireless lab. Protecting an enterprise Wi-Fi network means defending three things at once: keeping sessions online against forged disconnect frames, keeping authentication keys safe from offline guessing, and spotting unauthorised access points inside the building."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Why Unprotected Management Frames Break Stability",
+      "metrics": [
+        {
+          "label": "DATA FRAMES",
+          "value": "Encrypted"
+        },
+        {
+          "label": "MGMT FRAMES",
+          "value": "Legacy Open"
+        },
+        {
+          "label": "PMF STATUS",
+          "value": "802.11w"
+        }
+      ],
+      "zones": [
+        {
+          "id": "mgmt-zone",
+          "label": "802.11 Frame Protection · Data vs Management Frames",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Staff Laptop",
+          "sub": "10.20.40.42",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "Campus AP-04",
+          "sub": "checks frame integrity",
+          "x": 625,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "ap",
+          "label": "Data + Management"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "ap",
+          "pill": "Encrypted Data Frame",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "ap",
+          "to": "client",
+          "pill": "PMF-Signed Deauth Check",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "802.11w PMF CONCEPT",
+          "text": "Legacy WPA2: Deauth/Disassoc frames sent unauthenticated\nWith 802.11w PMF: Cryptographic integrity blocks spoofing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "11:01:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "802.11w Protected Management Frames (PMF) negotiates integrity key for deauth/disassoc"
+        }
+      ],
+      "narration": {
+        "en": "In older WPA2 networks, user data was encrypted, yet management frames such as deauthentication and disassociation notices were sent unauthenticated. Anyone could spoof the access point's MAC address and tell a laptop to drop off the network. IEEE 802.11w Protected Management Frames, known as PMF, signs and protects those control messages so forged disconnects are ignored."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "How WPA3-SAE, PMF, and Rogue-AP Scans Work",
+      "metrics": [
+        {
+          "label": "KEY EXCHANGE",
+          "value": "SAE"
+        },
+        {
+          "label": "MGMT INTEGRITY",
+          "value": "Mandatory"
+        },
+        {
+          "label": "RF BASELINE",
+          "value": "Verified"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pillars",
+          "label": "Three Wireless Defence Pillars",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sae",
+          "kind": "access-point",
+          "label": "WPA3-SAE + PMF",
+          "sub": "Dragonfly + 802.11w",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "policy",
+          "kind": "server",
+          "label": "Strong Passphrase / 802.1X",
+          "sub": "high entropy or certs",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "wids",
+          "kind": "siem",
+          "label": "Rogue AP Sensor",
+          "sub": "BSSID + OUI inventory",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "sae",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "wids",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sae",
+          "duration": 1.6
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "sae",
+          "to": "policy",
+          "pill": "forward secrecy",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 3.1,
+          "action": "flow",
+          "from": "policy",
+          "to": "wids",
+          "pill": "authorised BSSID list",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAYERED CONTROLS",
+          "text": "1. WPA3 mandates 802.11w PMF + SAE key exchange\n2. WIDS compares heard BSSIDs against approved inventory",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "11:02:01",
+          "source": "system",
+          "severity": "info",
+          "message": "WLAN policy baseline: WPA3-SAE/Enterprise + mandatory 802.11w + WIDS BSSID allowlist"
+        }
+      ],
+      "narration": {
+        "en": "Modern wireless defence combines three layers. WPA3 mandates both the SAE Dragonfly handshake and 802.11w Protected Management Frames, stopping offline password tests and forged disconnects together. Alongside strong passphrases or 802.1X certificates, wireless sensors continuously compare nearby BSSIDs against Orbit Bank's approved AP inventory."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Evil Twin / Rogue AP Lure vs WIDS Detection",
+      "metrics": [
+        {
+          "label": "SPOOFED SSID",
+          "value": "OrbitCorp"
+        },
+        {
+          "label": "CLIENTS LURED",
+          "value": "0"
+        },
+        {
+          "label": "SOC ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "campus-zone",
+          "label": "Orbit Bank Lobby Airspace · 10.20.40.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue / Evil Twin AP",
+          "sub": "spoofs OrbitCorp-WLAN",
+          "x": 130,
+          "y": 265
+        },
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Staff Laptop",
+          "sub": "checks server cert",
+          "x": 345,
+          "y": 210
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "Legitimate AP-04",
+          "sub": "approved BSSID",
+          "x": 605,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "WIDS / SIEM",
+          "sub": "spots unknown BSSID",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "staff",
+          "dashed": true,
+          "label": "fake beacon"
+        },
+        {
+          "from": "staff",
+          "to": "ap"
+        },
+        {
+          "from": "ap",
+          "to": "siem",
+          "dashed": true,
+          "label": "sensor feed"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "staff",
+          "pill": "Beacon: OrbitCorp-WLAN",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "rogue",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "EVIL TWIN SCENARIO",
+          "text": "Rogue radio advertises same SSID with unknown BSSID\nGoal: Trick unverified clients into connecting",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "ap",
+          "to": "siem",
+          "pill": "unknown BSSID + channel",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "WIDS: Corporate SSID seen from unapproved MAC/OUI\nClient 802.1X rejects AP lacking valid RADIUS cert",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:03:04",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Unapproved BSSID 02:99:aa:bb:cc:dd advertising corporate SSID OrbitCorp-WLAN"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:03:06",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Evil Twin alert correlated: unknown AP BSSID on Channel 11 near Lobby AP-04",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "An adversary may set up a rogue access point—an Evil Twin—broadcasting Orbit Bank's network name from an unapproved radio. Without protection, devices might roam onto it automatically. Toggle to Defender View to see how WIDS sensors spot the unknown BSSID immediately while 802.1X certificate validation stops staff laptops from trusting the impostor."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Rogue AP Triangulation & Wired Port Checks",
+      "metrics": [
+        {
+          "label": "UNKNOWN BSSID",
+          "value": "1"
+        },
+        {
+          "label": "SWITCH PORT",
+          "value": "Found"
+        },
+        {
+          "label": "SIEM ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-detect",
+          "label": "Orbit Bank SOC · RF + Wired Correlation",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue AP",
+          "sub": "unapproved MAC",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "wids",
+          "kind": "access-point",
+          "label": "Neighbour APs",
+          "sub": "measure RSSI signal",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Floor Switch",
+          "sub": "MAC table + 802.1X",
+          "x": 385,
+          "y": 335
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "triangulates location",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "wids",
+          "dashed": true
+        },
+        {
+          "from": "rogue",
+          "to": "sw",
+          "dashed": true
+        },
+        {
+          "from": "wids",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "wids",
+          "pill": "RSSI -42 dBm",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "wids",
+          "to": "siem",
+          "pill": "RF zone: Lobby East",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "sw",
+          "to": "siem",
+          "pill": "unauthorised port MAC",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.6,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "ROGUE AP DETECTION",
+          "tone": "alert",
+          "text": "1. Compare beacon BSSIDs to approved WLC inventory\n2. Triangulate RSSI across neighbouring APs\n3. Check switch port security / LLDP for rogue plug-ins",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:04:01",
+          "source": "ids",
+          "severity": "alert",
+          "message": "WIDS triangulation: Rogue BSSID strongest at AP-04 (-42 dBm) and AP-05 (-61 dBm)"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Switch port Gi1/0/14 flagged by 802.1X NAC for unapproved bridge device"
+        }
+      ],
+      "narration": {
+        "en": "To track down a rogue access point quickly, Orbit Bank correlates wireless and wired logs. Legitimate APs acting as sensors report the intruder's signal strength to triangulate its floor location, while switch port security and 802.1X check whether someone plugged an unauthorised router into an office wall jack."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing WPA3-SAE, 802.11w PMF, and NAC",
+      "metrics": [
+        {
+          "label": "WPA3 + PMF",
+          "value": "Enforced"
+        },
+        {
+          "label": "PASSWORDS",
+          "value": "20+ random / 802.1X"
+        },
+        {
+          "label": "ROGUE PORTS",
+          "value": "Blocked"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-campus",
+          "label": "Hardened Wireless Architecture · 10.20.40.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue Radio",
+          "sub": "quarantined",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "WPA3 + PMF AP",
+          "sub": "802.11w required",
+          "x": 405,
+          "y": 235,
+          "progress": {
+            "label": "WLAN hardening",
+            "value": 40
+          }
+        },
+        {
+          "id": "radius",
+          "kind": "server",
+          "label": "RADIUS / NAC",
+          "sub": "EAP-TLS + port auth",
+          "x": 645,
+          "y": 235
+        },
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Managed Laptop",
+          "sub": "pins RADIUS CA",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "ap",
+          "dashed": true
+        },
+        {
+          "from": "ap",
+          "to": "radius"
+        },
+        {
+          "from": "staff",
+          "to": "ap"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "ap",
+          "pill": "forged deauth / rogue link",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "ap"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "ap",
+          "value": 98,
+          "label": "WLAN hardening"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "ENTERPRISE HARDENING",
+          "tone": "defence",
+          "text": "1. Mandate WPA3-SAE (or WPA3-Enterprise) + 802.11w PMF\n2. Require strong random passphrases or EAP-TLS certs\n3. Enable 802.1X on wall jacks & WIDS rogue-AP alerts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:05:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "802.11w PMF dropped unauthenticated disconnect frame from rogue source"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:05:03",
+          "source": "firewall",
+          "severity": "info",
+          "message": "NAC disabled switch port Gi1/0/14 after rogue device detection"
+        }
+      ],
+      "narration": {
+        "en": "With all controls active together, wireless attacks hit hard walls. WPA3-SAE stops offline passphrase testing, 802.11w PMF rejects forged deauths, pinned RADIUS server certificates prevent staff devices from joining an Evil Twin, and wired NAC locks down any wall port hosting an unapproved router."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Evil Twin & Wi-Fi Defence to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/06"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1669",
+          "techniqueName": "Wi-Fi Networks",
+          "url": "https://attack.mitre.org/techniques/T1669/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "aitm",
+          "kind": "attacker",
+          "label": "Evil Twin / Wi-Fi",
+          "sub": "T1557 · T1669",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Playbook",
+          "sub": "WIDS + NAC response",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "contains rogue AP",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "aitm",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "aitm",
+          "to": "siem",
+          "pill": "T1557 / T1669",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "contain & locate",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ATT&CK DEFENCE MAP",
+          "tone": "defence",
+          "text": "T1557 (Evil Twin): Pin RADIUS certs + WIDS BSSID alerts\nT1669 (Wi-Fi Networks): WPA3-SAE + 802.11w PMF + NAC",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Updated WLAN containment playbook for MITRE ATT&CK T1557 and T1669"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, rogue Evil Twin access points map to T1557 Adversary-in-the-Middle, and unauthorised wireless footholds map to T1669 Wi-Fi Networks. Tying WIDS alerts and NAC containment to these techniques ensures the SOC responds consistently whenever an unknown radio appears."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Resilient Wireless Defence",
+      "metrics": [
+        {
+          "label": "PROTOCOL",
+          "value": "WPA3 + PMF"
+        },
+        {
+          "label": "DETECTION",
+          "value": "WIDS + NAC"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "wpa3",
+          "kind": "access-point",
+          "label": "WPA3-SAE & PMF",
+          "sub": "802.11w + Dragonfly",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Strong Keys / 802.1X",
+          "sub": "certs or high entropy",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "wids",
+          "kind": "siem",
+          "label": "Rogue AP Defence",
+          "sub": "WIDS + switch NAC",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "wpa3",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "wids"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "wpa3",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "auth",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "wids",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. WPA3-SAE blocks offline password guessing\n2. 802.11w PMF blocks forged deauthentication frames\n3. WIDS + 802.1X + NAC catch & isolate rogue APs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Well done. Defending Wi-Fi comes down to four mutually reinforcing habits: deploy WPA3 with SAE to block offline password guessing, require 802.11w Protected Management Frames to stop spoofed disconnects, replace weak shared keys with strong passphrases or 802.1X certificates, and pair WIDS monitoring with switch NAC to isolate rogue access points."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What specific weakness does IEEE 802.11w Protected Management Frames (PMF) fix?",
+      "options": [
+        "It prevents unauthenticated forged deauthentication and disassociation frames from disconnecting clients",
+        "It hides the network SSID from all radios",
+        "It replaces Ethernet switches with routers",
+        "It turns off 5 GHz Wi-Fi channels"
+      ],
+      "answer": 0,
+      "why": "802.11w adds cryptographic integrity protection to management frames so spoofed disconnect frames from unauthorised third parties are rejected."
+    },
+    {
+      "q": "Why is 802.11w PMF mandatory in Wi-Fi CERTIFIED WPA3?",
+      "options": [
+        "To let open guest Wi-Fi run without any encryption",
+        "To protect management links from deauthentication and Evil Twin lures alongside SAE authentication",
+        "To make PBKDF2 run faster on phones",
+        "To disable client roaming between access points"
+      ],
+      "answer": 1,
+      "why": "The Wi-Fi Alliance requires 802.11w PMF across WPA3 modes so attackers cannot easily force clients off legitimate APs toward rogue hotspots."
+    },
+    {
+      "q": "Which pair of controls best detects and stops a rogue Evil Twin access point inside an office?",
+      "options": [
+        "Hiding the SSID and disabling all firewall logs",
+        "WIDS BSSID monitoring paired with 802.1X server certificate validation and switch NAC",
+        "Using an 8-character dictionary passphrase on WPA2",
+        "Allowing any unauthenticated device on every wall jack"
+      ],
+      "answer": 1,
+      "why": "WIDS alerts on unknown BSSIDs broadcasting corporate SSIDs, 802.1X certificate checks keep laptops off fake APs, and switch NAC blocks unauthorised wired bridges."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes a fraudulent Evil Twin access point positioned between users and the network?",
+      "options": [
+        "T1557 — Adversary-in-the-Middle",
+        "T1018 — Remote System Discovery",
+        "T1486 — Data Encrypted for Impact",
+        "T1136 — Create Account"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1557 (Adversary-in-the-Middle, specifically T1557.004 Evil Twin) covers positioning a fraudulent wireless AP to intercept or redirect client traffic."
+    }
+  ],
+  "glossary": [
+    "WPA3-SAE",
+    "802.11w PMF",
+    "Evil Twin",
+    "Rogue AP",
+    "WIDS",
+    "802.1X",
+    "RADIUS",
+    "NAC",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.aircrack-ng.org/doku.php",
+    "https://www.wi-fi.org/discover-wi-fi/security",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1669/"
+  ],
+  "sources": [
+    "https://www.aircrack-ng.org/doku.php",
+    "https://www.wi-fi.org/discover-wi-fi/security",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1669/"
+  ]
+}

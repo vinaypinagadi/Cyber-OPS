@@ -1,0 +1,1076 @@
+{
+  "id": "crypto-hashing-and-salting",
+  "route": "cryptography/hashing-and-salting",
+  "module": "cryptography",
+  "submodule": "",
+  "title": "Cryptography: Hashing, Integrity & Salting",
+  "description": "Learn how one-way hashes like SHA-256 verify file integrity, why collision resistance matters, and why password storage requires unique random salts plus slow memory-hard KDFs like Argon2id.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's authentication DB and release host, 10.10.30.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1110",
+      "techniqueName": "Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1565",
+      "techniqueName": "Data Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1565/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Checking Files & Protecting Passwords at Orbit Bank",
+      "metrics": [
+        {
+          "label": "PASSWORD STORE",
+          "value": "Hashing Needed"
+        },
+        {
+          "label": "FILE CHECK",
+          "value": "Pending"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "auth-zone",
+          "label": "Orbit Bank Core Lab · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Admin Host",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Auth Service",
+          "sub": "10.10.30.15",
+          "x": 400,
+          "y": 225
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Auth Database",
+          "sub": "10.10.30.50",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "admin",
+          "to": "auth",
+          "pill": "login + patch file",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TWO GOALS",
+          "text": "1. Verify downloaded files were not modified\n2. Store passwords so leaks stay unreadable\nBoth rely on one-way cryptographic digests!",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:20:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Audit started on auth.orbitbank.lab (10.10.30.15) and Auth DB (10.10.30.50)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's hashing lab. Our engineers need two protections inside 10.10.30.0/24: verifying software updates were not altered, and storing user passwords safely inside the Auth Database. Both tasks use cryptographic hashes, though in very different ways."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "One-Way Functions, Avalanche & Collisions",
+      "metrics": [
+        {
+          "label": "ALGORITHM",
+          "value": "SHA-256"
+        },
+        {
+          "label": "OUTPUT SIZE",
+          "value": "256 bits"
+        },
+        {
+          "label": "REVERSIBLE",
+          "value": "No (One-Way)"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hash-zone",
+          "label": "SHA-256 Fingerprint Properties",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "input",
+          "kind": "laptop",
+          "label": "Input Stream",
+          "sub": "any file or string",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "hasher",
+          "kind": "server",
+          "label": "SHA-256 Engine",
+          "sub": "FIPS 180-4",
+          "x": 400,
+          "y": 225,
+          "tone": "beige"
+        },
+        {
+          "id": "digest",
+          "kind": "database",
+          "label": "64-Hex Digest",
+          "sub": "fixed 256-bit hash",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "hasher"
+        },
+        {
+          "from": "hasher",
+          "to": "digest"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "input",
+          "to": "hasher",
+          "pill": "patch.tar.gz",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "hasher",
+          "to": "digest",
+          "pill": "e3b0c442... (64 hex)",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "HASH PROPERTIES",
+          "text": "One-way: cannot reverse digest -> input\nAvalanche: 1-bit edit scrambles full output\nCollision-resistant: hard to find two matching inputs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:21:05",
+          "source": "system",
+          "severity": "info",
+          "message": "sha256sum verified deterministic 256-bit digest for release archive"
+        }
+      ],
+      "narration": {
+        "en": "Unlike encryption, hashing is strictly one-way—there is no decryption key. SHA-256 shrinks any file into a fixed 64-character hexadecimal fingerprint. Change even one comma and the avalanche effect scrambles the entire digest, while collision resistance prevents attackers from crafting two files with the same hash."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Why Passwords Need Salts & Slow KDFs",
+      "metrics": [
+        {
+          "label": "FILE CHECK",
+          "value": "Fast SHA-256"
+        },
+        {
+          "label": "PASSWORDS",
+          "value": "Argon2id"
+        },
+        {
+          "label": "SALT",
+          "value": "128-bit Random"
+        }
+      ],
+      "zones": [
+        {
+          "id": "salt-zone",
+          "label": "Unique Salt Input",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "kdf-zone",
+          "label": "Memory-Hard Slow KDF",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "login",
+          "kind": "laptop",
+          "label": "User Login",
+          "sub": "password + unique salt",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "kdf",
+          "kind": "server",
+          "label": "Argon2id KDF",
+          "sub": "slow + memory-hard",
+          "x": 325,
+          "y": 265
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Auth Database",
+          "sub": "stores salt + KDF hash",
+          "x": 635,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "login",
+          "to": "kdf"
+        },
+        {
+          "from": "kdf",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "login",
+          "to": "kdf",
+          "pill": "pass + 128-bit salt",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "kdf",
+          "to": "db",
+          "pill": "$argon2id$salt$hash",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "FILE vs PASSWORD HASHING",
+          "text": "Files: Fast SHA-256 checks gigabytes quickly\nPasswords: Slow KDF (Argon2id / PBKDF2)\nUnique salt per user stops duplicate hashes!",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.0,
+          "timestamp": "09:22:10",
+          "source": "auth",
+          "severity": "info",
+          "message": "Derived Argon2id verifier with fresh 16-byte CSPRNG salt"
+        }
+      ],
+      "narration": {
+        "en": "SHA-256 is built for speed, which is great for checking big files—but dangerous for passwords. Attackers can test billions of fast SHA-256 guesses per second on GPUs. Mixing a unique random salt per user and stretching it through a slow, memory-hard KDF like Argon2id makes bulk guessing impractical."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Why Unsalted Fast Hashes Fail Audit Review",
+      "metrics": [
+        {
+          "label": "SALTED",
+          "value": "No"
+        },
+        {
+          "label": "DUPLICATE HASHES",
+          "value": "Visible"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "legacy-zone",
+          "label": "Legacy Auth Table · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "attacker",
+          "label": "Offline Auditor",
+          "sub": "192.168.56.99",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Legacy Auth",
+          "sub": "raw SHA-256 only",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Legacy DB",
+          "sub": "10.10.30.50",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "DB & integrity audit",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "auth",
+          "dashed": true
+        },
+        {
+          "from": "auth",
+          "to": "db"
+        },
+        {
+          "from": "db",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "db",
+          "to": "auth",
+          "pill": "alice = bob digest!",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "highlight",
+          "target": "auditor",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "attacker"
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 1,
+          "value": "Lookup Table Hit",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "UNSALTED HASH WEAKNESS",
+          "tone": "alert",
+          "text": "alice: sha256(pw) -> 9f86d081...\nbob:   sha256(pw) -> 9f86d081...\nIdentical hashes + fast GPU rate = high risk!",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "db",
+          "to": "siem",
+          "pill": "alert: unsalted hash",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Legacy unsalted hashes detected\nTable=legacy_users lacks KDF prefix\nAction: Enforce Argon2id upgrade on login",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:23:02",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Security audit found unsalted raw SHA-256 entries in legacy_users"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:23:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "High-risk credential storage finding triggered on 10.10.30.50",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Suppose a legacy test table stored raw unsalted SHA-256 hashes. Notice two accounts sharing a password produce the exact same digest, allowing precomputed rainbow-table lookups and fast GPU testing if the dump leaks. Flip to Defender View to see the SIEM catch this storage flaw."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring File Integrity & Auth Bursts",
+      "metrics": [
+        {
+          "label": "FIM MISMATCH",
+          "value": "1"
+        },
+        {
+          "label": "AUTH SPIKES",
+          "value": "Tracked"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "server",
+          "label": "App Server",
+          "sub": "10.10.30.10",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fim",
+          "kind": "firewall",
+          "label": "Integrity Agent",
+          "sub": "compares SHA-256",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Auth Database",
+          "sub": "10.10.30.50",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "FIM & auth correlation",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "fim"
+        },
+        {
+          "from": "fim",
+          "to": "db",
+          "dashed": true
+        },
+        {
+          "from": "fim",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "fim",
+          "pill": "digest mismatch!",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fim",
+          "to": "siem",
+          "pill": "T1565 FIM alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM DETECTION",
+          "tone": "alert",
+          "text": "FIM Alert: /opt/orbit/config.json hash changed\nAuth Alert: >30 failed logins from 192.168.56.99\nBoth forwarded for immediate triage",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:24:01",
+          "source": "system",
+          "severity": "alert",
+          "message": "FIM SHA-256 mismatch on /opt/orbit/config.json at 10.10.30.10"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:24:03",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Rate limit engaged on Auth Service after repeated failed logins"
+        }
+      ],
+      "narration": {
+        "en": "On the defence side, Orbit Bank relies on hashing every minute for detection. File integrity agents recompute SHA-256 digests on critical configs and immediately alert the SIEM if a single byte changes. Meanwhile, auth logs catch rapid online brute-force attempts."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing Argon2id, Unique Salts & SHA-256",
+      "metrics": [
+        {
+          "label": "PASSWORD KDF",
+          "value": "Argon2id"
+        },
+        {
+          "label": "FILE DIGEST",
+          "value": "SHA-256"
+        },
+        {
+          "label": "LEGACY MD5/SHA1",
+          "value": "Blocked"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Integrity & Password Policy",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "CI & User Auth",
+          "sub": "SHA-256 + salt",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "policy",
+          "kind": "firewall",
+          "label": "Crypto Gate",
+          "sub": "blocks MD5 / SHA-1",
+          "x": 385,
+          "y": 225,
+          "progress": {
+            "label": "hash hygiene",
+            "value": 45
+          }
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Auth & Artifacts",
+          "sub": "Argon2id + SHA-256",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "policy",
+          "pill": "Argon2id + SHA-256",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "policy",
+          "pill": "reject MD5/SHA-1"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "policy",
+          "value": 100,
+          "label": "hash hygiene"
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "policy",
+          "to": "db",
+          "pill": "salted verifier",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Passwords: Argon2id (or PBKDF2) + 128-bit salt\n2. Integrity: SHA-256 (retire MD5 & SHA-1)\n3. Add rate limits + MFA on login portals",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:25:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "Password policy updated: Argon2id with unique 16-byte salts required"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "09:25:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Deprecated MD5 and SHA-1 integrity checks disabled in CI"
+        }
+      ],
+      "narration": {
+        "en": "Strong hashing hygiene follows clear standards. Retire MD5 and SHA-1 completely because researchers have already broken their collision resistance. Use SHA-256 for fast file integrity checks, and protect passwords with unique 128-bit salts inside Argon2id plus rate limiting and MFA."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Hash Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1110",
+          "techniqueName": "Brute Force",
+          "url": "https://attack.mitre.org/techniques/T1110/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1565",
+          "techniqueName": "Data Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1565/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Guessing / Tamper",
+          "sub": "T1110 · T1565",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1110 & T1565",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "isolates tampered host",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1110 / T1565",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1110 Brute Force -> Salted Argon2id + MFA\nT1565 Data Manipulation -> SHA-256 FIM Alerts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:26:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped password and integrity detections to ATT&CK T1110 & T1565"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, offline password cracking and rapid login guessing fall under T1110 Brute Force, which salted Argon2id and MFA slow down dramatically. Unauthorized tampering with stored files maps to T1565 Data Manipulation, caught quickly by SHA-256 integrity checks."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Fast for Files, Slow for Passwords",
+      "metrics": [
+        {
+          "label": "FILES",
+          "value": "SHA-256"
+        },
+        {
+          "label": "PASSWORDS",
+          "value": "Salt + Argon2id"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "file",
+          "kind": "laptop",
+          "label": "SHA-256 Digest",
+          "sub": "fast integrity check",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "salt",
+          "kind": "server",
+          "label": "Unique Salt",
+          "sub": "defeats lookup tables",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "kdf",
+          "kind": "database",
+          "label": "Argon2id KDF",
+          "sub": "resists GPU guessing",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "file",
+          "to": "salt"
+        },
+        {
+          "from": "salt",
+          "to": "kdf"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "file",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "salt",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "kdf",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Hashes are one-way digests, not encryption\n2. Use SHA-256 to spot file manipulation\n3. Always salt + stretch passwords with Argon2id",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:27:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for hashing and salting quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: cryptographic hashes like SHA-256 produce one-way fingerprints ideal for checking file integrity. When protecting passwords, never rely on raw fast hashes. Always pair a unique per-user salt with a slow, memory-hard KDF like Argon2id."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the main difference between hashing and encryption?",
+      "options": [
+        "Hashing is a one-way mathematical digest with no decryption key, while encryption is reversible with the right key",
+        "Hashing is slower than asymmetric encryption",
+        "Encryption only produces 256-bit outputs",
+        "Hashing requires a public and private key pair"
+      ],
+      "answer": 0,
+      "why": "Cryptographic hashes map arbitrary inputs to fixed-size digests that cannot be decrypted back into the original data."
+    },
+    {
+      "q": "Why should Orbit Bank NOT store user passwords as raw unsalted SHA-256 hashes?",
+      "options": [
+        "SHA-256 outputs vary in length for different passwords",
+        "SHA-256 is so fast that GPUs test billions of guesses per second, and identical passwords yield identical hashes",
+        "SHA-256 cannot hash ASCII characters",
+        "SHA-256 is reversible with a shared AES key"
+      ],
+      "answer": 1,
+      "why": "Fast general-purpose hashes make offline GPU guessing easy, and omitting salts allows precomputed lookup tables and duplicate-hash detection."
+    },
+    {
+      "q": "What protection does a unique per-user random salt provide?",
+      "options": [
+        "It encrypts the database backup automatically",
+        "It replaces the need for TLS on the login form",
+        "It ensures two users with the same password get completely different stored hashes",
+        "It reduces password length requirements to 4 characters"
+      ],
+      "answer": 2,
+      "why": "A unique salt forces an attacker to evaluate guesses separately for every single account rather than reusing one precomputed table."
+    },
+    {
+      "q": "Which algorithm is recommended by OWASP and RFC 9106 for modern password storage due to memory-hardness?",
+      "options": ["MD5", "SHA-1", "Argon2id", "AES-ECB"],
+      "answer": 2,
+      "why": "Argon2id combines memory-hardness and configurable time cost to resist GPU and ASIC offline guessing attacks."
+    }
+  ],
+  "glossary": [
+    "Cryptographic Hash",
+    "SHA-256",
+    "Collision Resistance",
+    "Avalanche Effect",
+    "Salt",
+    "Key Derivation Function",
+    "Argon2id",
+    "PBKDF2",
+    "Rainbow Table",
+    "Integrity"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/63/b",
+    "https://datatracker.ietf.org/doc/html/rfc9106",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/63/b",
+    "https://datatracker.ietf.org/doc/html/rfc9106",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ]
+}

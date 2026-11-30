@@ -1,0 +1,1049 @@
+{
+  "id": "soc-threat-hunting-and-intel",
+  "route": "soc/threat-hunting-and-intel",
+  "module": "soc",
+  "title": "SOC: Threat Hunting & Threat Intel",
+  "description": "Use hypothesis-driven threat hunting, Cyber Threat Intelligence, the Pyramid of Pain (IOCs vs TTPs), and MITRE ATT&CK to uncover stealthy gaps in Orbit Bank's network.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank proactive threat hunting across 14 days of normalized telemetry",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071",
+      "techniqueName": "Application Layer Protocol",
+      "url": "https://attack.mitre.org/techniques/T1071/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1021",
+      "techniqueName": "Remote Services",
+      "url": "https://attack.mitre.org/techniques/T1021/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Zero Alerts Does Not Mean Zero Risk",
+      "metrics": [
+        {
+          "label": "OPEN ALERTS",
+          "value": "0"
+        },
+        {
+          "label": "STATIC IOC HITS",
+          "value": "0"
+        },
+        {
+          "label": "BLIND SPOTS",
+          "value": "UNKNOWN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-hunt",
+          "label": "Orbit Bank Telemetry Lake · 14-Day History",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "corp",
+          "kind": "laptop",
+          "label": "Corp Endpoints",
+          "sub": "10.10.20.0/24",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Quiet Alert Queue",
+          "sub": "0 static IOC matches",
+          "x": 400,
+          "y": 260
+        },
+        {
+          "id": "hunter",
+          "kind": "user",
+          "label": "Threat Hunter",
+          "sub": "asks 'what if?'",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "corp",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "hunter",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "hunter",
+          "pill": "no alerts yet",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PROACTIVE MINDSET",
+          "text": "Alerts only catch what you already wrote rules for\nThreat hunting searches proactively for unknown gaps",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:20:01",
+          "source": "siem",
+          "severity": "info",
+          "message": "0 active alerts from static IP/hash watchlists in past 14 days"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's SIEM dashboard shows zero alerts today. Does that guarantee the network is clean? Not necessarily—automated rules only catch patterns someone already expected, so threat hunters look proactively for subtle behaviors hiding in the logs."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Threat Intel and the Pyramid of Pain",
+      "metrics": [
+        {
+          "label": "IOC LEVEL",
+          "value": "EASY SWAP"
+        },
+        {
+          "label": "TTP LEVEL",
+          "value": "PAINFUL"
+        },
+        {
+          "label": "FOCUS",
+          "value": "BEHAVIOR"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pyramid-zone",
+          "label": "Indicators (IOCs) vs Behaviors (TTPs)",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ioc",
+          "kind": "server",
+          "label": "Atomic IOCs",
+          "sub": "hashes · IPs · domains",
+          "x": 155,
+          "y": 260
+        },
+        {
+          "id": "tools",
+          "kind": "router",
+          "label": "Host & Net Artifacts",
+          "sub": "paths · timing patterns",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "ttp",
+          "kind": "siem",
+          "label": "TTPs (Top Tier)",
+          "sub": "adversary methods",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "ioc",
+          "to": "tools"
+        },
+        {
+          "from": "tools",
+          "to": "ttp"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ioc",
+          "to": "tools",
+          "pill": "trivial to change",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "tools",
+          "to": "ttp",
+          "pill": "hardest to change",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PYRAMID OF PAIN",
+          "text": "Bottom: File hashes, IPs, domains (trivially rotated)\nTop: Tactics, Techniques, Procedures (durable TTPs)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:21:02",
+          "source": "system",
+          "severity": "info",
+          "message": "CTI briefing ingested: focus hunts on TTP behavior over stale IPs"
+        }
+      ],
+      "narration": {
+        "en": "The Pyramid of Pain ranks how hard it is for an adversary to change what defenders detect. File hashes, IP addresses, and domains sit near the bottom because attackers rotate them cheaply. Tactics, techniques, and procedures—or TTPs—sit at the top."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "The Hypothesis-Driven Hunting Loop",
+      "metrics": [
+        {
+          "label": "STEP 1",
+          "value": "HYPOTHESIS"
+        },
+        {
+          "label": "STEP 2",
+          "value": "INVESTIGATE"
+        },
+        {
+          "label": "STEP 3",
+          "value": "AUTOMATE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hunt-loop",
+          "label": "Structured Threat Hunting Cycle",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hyp",
+          "kind": "user",
+          "label": "1. Form Hypothesis",
+          "sub": "CTI + ATT&CK",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "query",
+          "kind": "database",
+          "label": "2. Query Logs",
+          "sub": "test across 14 days",
+          "x": 400,
+          "y": 260
+        },
+        {
+          "id": "rule",
+          "kind": "siem",
+          "label": "3. Build Rule",
+          "sub": "close coverage gap",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "hyp",
+          "to": "query"
+        },
+        {
+          "from": "query",
+          "to": "rule"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "hyp",
+          "to": "query",
+          "pill": "test behavior",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "query",
+          "to": "rule",
+          "pill": "codify detection",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "HUNT HYPOTHESIS",
+          "text": "Hypothesis: Remote admin tools or periodic beacons\nmay run from non-IT workstations without firing alerts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:22:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Hunt hypothesis H-19 started: anomalous remote service + periodic DNS"
+        }
+      ],
+      "narration": {
+        "en": "Great hunters never wander logs at random—they start with a clear hypothesis backed by threat intel or MITRE ATT&CK. Next, they query historical telemetry to test that idea, and finally they turn proven findings into automated SIEM detections."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Rotating IPs While Keeping the Same TTP",
+      "metrics": [
+        {
+          "label": "IOC MATCHES",
+          "value": "0"
+        },
+        {
+          "label": "BEHAVIOR HITS",
+          "value": "0"
+        },
+        {
+          "label": "GAP STATUS",
+          "value": "HIDDEN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "stealth-zone",
+          "label": "Stealthy Behavior Test · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Workstation",
+          "sub": "10.10.20.61",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "c2new",
+          "kind": "attacker",
+          "label": "Rotated Dest",
+          "sub": "203.0.113.90 (unlisted)",
+          "x": 405,
+          "y": 205
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Proxy & EDR",
+          "sub": "records timing & parent",
+          "x": 405,
+          "y": 325
+        },
+        {
+          "id": "hunt",
+          "kind": "siem",
+          "label": "Hunt Workbench",
+          "sub": "groups by TTP pattern",
+          "x": 645,
+          "y": 260,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "c2new"
+        },
+        {
+          "from": "host",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "hunt",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "c2new",
+          "pill": "fresh IP every 60s",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "c2new",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "IOC EVASION",
+          "text": "Swap 198.51.100.80 -> 203.0.113.90\nStatic IP blocklists miss the new destination",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "hunt",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "proxy",
+          "to": "hunt",
+          "pill": "steady 60s beacon",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "alert",
+          "target": "hunt",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "14",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "FOUND",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "BEHAVIORAL HUNT",
+          "tone": "alert",
+          "text": "Query: regular outbound intervals + rare process\nCatches 10.10.20.61 despite fresh IP 203.0.113.90",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:23:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Outbound HTTPS call from 10.10.20.61 to unlisted IP 203.0.113.90"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "10:23:03",
+          "source": "dns",
+          "severity": "info",
+          "message": "No static threat-feed IOC hit for 203.0.113.90"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "10:23:05",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Hunt query flagged rhythmic 60s outbound timing from rare process on 10.10.20.61",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Suppose a stealthy implant swaps to a brand-new external IP address 203.0.113.90. Static IOC blocklists miss it completely. Flip to Defender View to see how hunting for steady timing intervals and rare process behavior catches it right away."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Uncovering the Detection Gap",
+      "metrics": [
+        {
+          "label": "HOSTS REVIEWED",
+          "value": "180"
+        },
+        {
+          "label": "OUTLIER",
+          "value": "10.10.20.61"
+        },
+        {
+          "label": "NEW GAP",
+          "value": "EXPOSED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hunt-det",
+          "label": "Orbit Bank Hunt Findings · Behavior Outlier",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "lake",
+          "kind": "database",
+          "label": "14-Day Telemetry",
+          "sub": "proxy + process logs",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "hunt",
+          "kind": "siem",
+          "label": "Outlier Analysis",
+          "sub": "rare parent + cadence",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "ir",
+          "kind": "user",
+          "label": "Hunt & IR Team",
+          "sub": "escalates 10.10.20.61",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "lake",
+          "to": "hunt"
+        },
+        {
+          "from": "hunt",
+          "to": "ir"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "lake",
+          "to": "hunt",
+          "pill": "stack rank",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "hunt"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "hunt",
+          "to": "ir",
+          "pill": "finding + gap",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "HUNT FINDING",
+          "tone": "alert",
+          "text": "Host 10.10.20.61: 60s outbound rhythm + lateral check\nWhy no alert fired: rule relied only on known bad IPs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:24:01",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Stack counting revealed 1 rare executable making 1,440 periodic calls/day"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:24:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Incident opened for 10.10.20.61 and detection gap logged for Sigma team"
+        }
+      ],
+      "narration": {
+        "en": "By grouping 14 days of proxy and process logs—a technique called stack counting—the hunter finds one workstation checking out every 60 seconds from a rare parent process. Not only is the host investigated, the team also spots why old IP-only rules missed it."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Closing Gaps with Automated Rules and CTI",
+      "metrics": [
+        {
+          "label": "NEW SIGMA",
+          "value": "DEPLOYED"
+        },
+        {
+          "label": "INTEL FLOW",
+          "value": "STIX/TAXII"
+        },
+        {
+          "label": "RESILIENCE",
+          "value": "HIGHER"
+        }
+      ],
+      "zones": [
+        {
+          "id": "close-loop",
+          "label": "Hunt-to-Detection Feedback Loop",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hunt",
+          "kind": "user",
+          "label": "Hunt Output",
+          "sub": "proven query",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "sigma",
+          "kind": "server",
+          "label": "New Sigma Rule",
+          "sub": "behavioral check",
+          "x": 405,
+          "y": 235,
+          "progress": {
+            "label": "gap closure",
+            "value": 40
+          }
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Automated SIEM",
+          "sub": "watches continuously",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "hunt",
+          "to": "sigma"
+        },
+        {
+          "from": "sigma",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "hunt",
+          "to": "sigma",
+          "pill": "codify TTP",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "progress",
+          "target": "sigma",
+          "value": 95,
+          "label": "gap closure"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "sigma",
+          "to": "siem",
+          "pill": "24/7 watch",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CLOSING THE LOOP",
+          "tone": "defence",
+          "text": "1. Turn successful hunts into Sigma detections\n2. Share curated TTP intel via STIX/TAXII\n3. Re-evaluate ATT&CK blind spots quarterly",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:25:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Behavioral beacon & rare-process Sigma rule merged from hunt H-19"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:25:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Automated detection active; threat hunters move to next hypothesis"
+        }
+      ],
+      "narration": {
+        "en": "Every threat hunt should make the SOC permanently smarter. Orbit Bank converts validated hunt queries into automated Sigma rules, shares structured TTP context across teams, and moves hunters forward to search for the next blind spot."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Using MITRE ATT&CK to Guide Hunts",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "GAP CLOSED",
+          "value": "YES"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071",
+          "techniqueName": "Application Layer Protocol",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1021",
+          "techniqueName": "Remote Services",
+          "url": "https://attack.mitre.org/techniques/T1021/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "matrix",
+          "kind": "server",
+          "label": "ATT&CK Matrix",
+          "sub": "T1071 · T1021",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "hunt",
+          "kind": "user",
+          "label": "Threat Hunter",
+          "sub": "targets weak cells",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Hardened Coverage",
+          "sub": "behaviors monitored",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "matrix",
+          "to": "hunt"
+        },
+        {
+          "from": "hunt",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "matrix",
+          "to": "hunt",
+          "pill": "T1071 / T1021",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "hunt",
+          "to": "siem",
+          "pill": "new coverage",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK HUNT MAP",
+          "tone": "defence",
+          "text": "T1071: Hunt periodic app-layer beacons\nT1021: Hunt unexpected internal remote sessions\nGoal: Detect durable TTPs, not temporary IPs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:26:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "ATT&CK heatmap updated for T1071 and T1021 behavioral coverage"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK acts as the treasure map for threat hunting. Whenever a heatmap cell looks empty—such as T1071 Application Layer Protocol or T1021 Remote Services—hunters craft a hypothesis around that TTP and verify whether existing logs can catch it."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Hunt TTPs and Turn Findings into Rules",
+      "metrics": [
+        {
+          "label": "PYRAMID",
+          "value": "TTPs FIRST"
+        },
+        {
+          "label": "METHOD",
+          "value": "HYPOTHESIS"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "intel",
+          "kind": "server",
+          "label": "1. Intel & ATT&CK",
+          "sub": "focus on TTPs",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "hunt",
+          "kind": "user",
+          "label": "2. Hypothesis Hunt",
+          "sub": "sweep historical logs",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "automate",
+          "kind": "siem",
+          "label": "3. Automate Rule",
+          "sub": "permanent coverage",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "intel",
+          "to": "hunt"
+        },
+        {
+          "from": "hunt",
+          "to": "automate"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "intel",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "hunt",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "automate",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Static IOCs expire fast; TTPs stay durable\n2. Hunt from clear ATT&CK/CTI hypotheses\n3. Convert every hunt win into a lasting rule",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:27:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Threat hunting and threat intelligence mastered"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: static IOCs like IPs and hashes expire quickly, whereas TTP-focused hunts catch adversaries even when infrastructure rotates. Start each hunt with a clear hypothesis, inspect historical logs, and graduate discoveries into automated detections."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "According to the Pyramid of Pain, why are TTP detections far more valuable than blocking single IP addresses or file hashes?",
+      "options": [
+        "IPs and hashes are trivial for adversaries to swap, while changing core TTP behavior is costly",
+        "Hashes never match any executable files",
+        "TTPs require zero telemetry to detect",
+        "IP blocklists automatically fix software vulnerabilities"
+      ],
+      "answer": 0,
+      "why": "Adversaries can generate new hashes or rotate infrastructure in minutes, whereas changing underlying techniques forces major retooling."
+    },
+    {
+      "q": "What makes threat hunting different from standard SIEM alert monitoring?",
+      "options": [
+        "Threat hunting turns off all automated alerts",
+        "Threat hunting proactively tests behavioral hypotheses across logs to uncover stealthy gaps",
+        "Threat hunting only runs on offline paper records",
+        "Threat hunting waits for an external breach notification"
+      ],
+      "answer": 1,
+      "why": "Instead of waiting for alerts to fire, hunters actively query telemetry using CTI and ATT&CK hypotheses."
+    },
+    {
+      "q": "What should Orbit Bank do right after a threat hunt uncovers a previously undetected attack pattern?",
+      "options": [
+        "Delete the historical telemetry so the query runs faster",
+        "Convert the validated hunt logic into an automated detection rule and close the gap",
+        "Keep the finding secret from detection engineers",
+        "Rely solely on manual weekly re-runs forever"
+      ],
+      "answer": 1,
+      "why": "Graduating successful hunt queries into automated Sigma/SIEM rules ensures continuous protection going forward."
+    },
+    {
+      "q": "How does MITRE ATT&CK help threat hunters prioritize what to hunt next?",
+      "options": [
+        "It reveals technique blind spots where current telemetry or rules have weak coverage",
+        "It assigns IP addresses to branch laptops",
+        "It encrypts syslog streams automatically",
+        "It replaces endpoint detection agents"
+      ],
+      "answer": 0,
+      "why": "Mapping existing detections to ATT&CK highlights uncovered tactics and techniques for targeted hypothesis testing."
+    }
+  ],
+  "glossary": [
+    "Threat Hunting",
+    "Threat Intelligence",
+    "IOC",
+    "TTP",
+    "Pyramid of Pain",
+    "MITRE ATT&CK",
+    "Beaconing",
+    "Lateral Movement",
+    "SIEM"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1021/",
+    "https://d3fend.mitre.org/",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1021/",
+    "https://d3fend.mitre.org/",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+  ]
+}

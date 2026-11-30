@@ -1,0 +1,1179 @@
+{
+  "id": "networking-osi-vs-tcpip",
+  "route": "networking/osi-vs-tcpip",
+  "module": "networking",
+  "title": "Networking: OSI vs TCP/IP Models",
+  "description": "Compare the 7-layer OSI reference model with the 4-layer TCP/IP suite, trace encapsulation and decapsulation across Orbit Bank's lab, and see exactly where TLS and firewalls operate.",
+  "level": "beginner",
+  "scenario": "Orbit Bank employee workstation connecting to portal.orbitbank.lab (10.10.30.10)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    },
+    {
+      "tactic": "Reconnaissance",
+      "techniqueId": "T1590",
+      "techniqueName": "Gather Victim Network Information",
+      "url": "https://attack.mitre.org/techniques/T1590/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "A Teller Logs Into Orbit Bank's Portal",
+      "metrics": [
+        {
+          "label": "ACTIVE LAYER",
+          "value": "L7 HTTP"
+        },
+        {
+          "label": "PATH HOPS",
+          "value": "3"
+        },
+        {
+          "label": "SECURITY",
+          "value": "BASELINE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-lan",
+          "label": "Branch LAN · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 295,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "core-dc",
+          "label": "Core Server Zone · 10.10.30.0/24",
+          "x": 360,
+          "y": 115,
+          "width": 395,
+          "height": 310,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.10.25",
+          "x": 125,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Branch Switch",
+          "sub": "L2 Ethernet",
+          "x": 270,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Core Firewall",
+          "sub": "L3/L4 Filter",
+          "x": 450,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.30.10:443",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "teller",
+          "duration": 2.0
+        },
+        {
+          "at": 0.8,
+          "action": "flow",
+          "from": "teller",
+          "to": "portal",
+          "pill": "HTTPS GET /ledger",
+          "tone": "blue",
+          "duration": 2.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB SCENARIO",
+          "text": "Client: 192.168.10.25 -> portal.orbitbank.lab\nTouches Switch (L2), Firewall (L3/L4), Server (L7)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:00:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Teller browser opens https://portal.orbitbank.lab (10.10.30.10:443)"
+        }
+      ],
+      "narration": {
+        "en": "Every time an Orbit Bank teller opens portal.orbitbank.lab, a single click crosses switches, firewalls, and web servers. To troubleshoot outages or spot security gaps quickly, engineers divide that journey into stacked layers using the OSI and TCP/IP models."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "7-Layer OSI vs 4-Layer TCP/IP",
+      "metrics": [
+        {
+          "label": "OSI LAYERS",
+          "value": "7"
+        },
+        {
+          "label": "TCP/IP LAYERS",
+          "value": "4"
+        },
+        {
+          "label": "STANDARD",
+          "value": "RFC 1122"
+        }
+      ],
+      "zones": [
+        {
+          "id": "osi-zone",
+          "label": "OSI Reference Model (7 Layers)",
+          "x": 40,
+          "y": 128,
+          "width": 340,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "tcpip-zone",
+          "label": "TCP/IP Suite (4 Layers · RFC 1122)",
+          "x": 405,
+          "y": 115,
+          "width": 350,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "osi-top",
+          "kind": "laptop",
+          "label": "L7-L5 App/Pres/Sess",
+          "sub": "HTTP, TLS, Sessions",
+          "x": 205,
+          "y": 175
+        },
+        {
+          "id": "osi-mid",
+          "kind": "router",
+          "label": "L4-L3 Trans & Net",
+          "sub": "TCP/UDP & IP",
+          "x": 205,
+          "y": 265
+        },
+        {
+          "id": "osi-low",
+          "kind": "switch",
+          "label": "L2-L1 Link & Phys",
+          "sub": "Ethernet MAC & Wire",
+          "x": 205,
+          "y": 340
+        },
+        {
+          "id": "tcp-app",
+          "kind": "server",
+          "label": "Application Layer",
+          "sub": "HTTPS, DNS, SSH",
+          "x": 580,
+          "y": 175
+        },
+        {
+          "id": "tcp-net",
+          "kind": "firewall",
+          "label": "Transport + Internet",
+          "sub": "TCP/UDP + IP/ICMP",
+          "x": 580,
+          "y": 265
+        },
+        {
+          "id": "tcp-link",
+          "kind": "switch",
+          "label": "Link Layer",
+          "sub": "ARP, Ethernet Frames",
+          "x": 580,
+          "y": 340
+        }
+      ],
+      "edges": [
+        {
+          "from": "osi-top",
+          "to": "tcp-app",
+          "dashed": true,
+          "label": "maps to"
+        },
+        {
+          "from": "osi-mid",
+          "to": "tcp-net",
+          "dashed": true,
+          "label": "maps to"
+        },
+        {
+          "from": "osi-low",
+          "to": "tcp-link",
+          "dashed": true,
+          "label": "maps to"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "osi-top",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "highlight",
+          "target": "tcp-app",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.4,
+          "action": "highlight",
+          "target": "osi-mid",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "tcp-net",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAYER MAPPING",
+          "text": "OSI L7+L6+L5 -> TCP/IP Application\nOSI L4 -> Transport | L3 -> Internet | L2+L1 -> Link",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:01:00",
+          "source": "system",
+          "severity": "info",
+          "message": "OSI separates Application, Presentation, and Session; TCP/IP merges them into one Application layer"
+        }
+      ],
+      "narration": {
+        "en": "The OSI model is a seven-layer teaching map: Physical, Data Link, Network, Transport, Session, Presentation, and Application. Real internet software follows RFC 1122's practical four-layer TCP/IP model: Link, Internet, Transport, and Application, which folds OSI's top three layers together."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Encapsulation, Decapsulation, Firewalls & TLS",
+      "metrics": [
+        {
+          "label": "PDU STEP",
+          "value": "FRAME"
+        },
+        {
+          "label": "TLS POSITION",
+          "value": "ABOVE TCP"
+        },
+        {
+          "label": "FIREWALL",
+          "value": "L3/L4+L7"
+        }
+      ],
+      "zones": [
+        {
+          "id": "encap-zone",
+          "label": "Encapsulation Path (Sender -> Middlebox -> Server)",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app-sender",
+          "kind": "laptop",
+          "label": "Sender Stack",
+          "sub": "Data -> Seg -> Pkt -> Frame",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "tls-wrap",
+          "kind": "server",
+          "label": "TLS 1.3 Wrap",
+          "sub": "Encrypts App Payload",
+          "x": 310,
+          "y": 200
+        },
+        {
+          "id": "fw-inspect",
+          "kind": "firewall",
+          "label": "Firewall Check",
+          "sub": "Reads IP + TCP :443",
+          "x": 480,
+          "y": 265
+        },
+        {
+          "id": "srv-decap",
+          "kind": "database",
+          "label": "Portal Decapsulates",
+          "sub": "Frame -> Pkt -> Seg -> Data",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "app-sender",
+          "to": "tls-wrap"
+        },
+        {
+          "from": "tls-wrap",
+          "to": "fw-inspect"
+        },
+        {
+          "from": "fw-inspect",
+          "to": "srv-decap"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app-sender",
+          "to": "tls-wrap",
+          "pill": "HTTP + TLS",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "tls-wrap",
+          "to": "fw-inspect",
+          "pill": "TCP+IP+MAC Frame",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "fw-inspect",
+          "to": "srv-decap",
+          "pill": "Strip Headers",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ENCAPSULATION STACK",
+          "text": "[Eth MAC][IP 192.168.10.25->10.10.30.10][TCP :443][TLS Ciphertext]",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:02:04",
+          "source": "system",
+          "severity": "info",
+          "message": "TLS 1.3 encrypts application payload above TCP before IP and Ethernet headers are added"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:02:04",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Stateful firewall allows L3 192.168.10.25 -> 10.10.30.10 on L4 TCP/443"
+        }
+      ],
+      "narration": {
+        "en": "As data moves down the sender's stack, each layer wraps it in a header: TLS encrypts the HTTP message, TCP adds ports to build a segment, IP adds addresses to build a packet, and Ethernet adds MAC headers to form a frame. Firewalls inspect the IP and TCP headers in the middle, and the server strips each layer off in reverse."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Why Layer Gaps Matter: Plaintext Sniffing",
+      "metrics": [
+        {
+          "label": "CAPTURED LAYER",
+          "value": "L2-L7"
+        },
+        {
+          "label": "CLEARTEXT LEAK",
+          "value": "NONE"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lab-tap",
+          "label": "Lab Segment · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Legacy Client",
+          "sub": "192.168.10.25",
+          "x": 135,
+          "y": 240
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "MIRROR Switch",
+          "sub": "SPAN Port",
+          "x": 360,
+          "y": 240
+        },
+        {
+          "id": "sniffer",
+          "kind": "attacker",
+          "label": "Packet Tap",
+          "sub": "Reads L2-L7 Frames",
+          "x": 360,
+          "y": 340
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Test Legacy App",
+          "sub": "10.10.30.10:80",
+          "x": 640,
+          "y": 240
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "TLS Policy Monitor",
+          "x": 640,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "portal"
+        },
+        {
+          "from": "sw",
+          "to": "sniffer",
+          "dashed": true,
+          "label": "mirror"
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true,
+          "label": "netflow"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "portal",
+          "pill": "HTTP :80 (no TLS)",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "sw",
+          "to": "sniffer",
+          "pill": "L7 Cookie Exposed",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "PLAIN HTTP",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "L2-L4 firewall allowed :80, but without TLS\nL7 payload is readable on the wire",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "sw",
+          "to": "siem",
+          "pill": "alert: plaintext :80",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "FLOW: 192.168.10.25 -> 10.10.30.10:80\nPOLICY: Unencrypted L7 HTTP detected",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:03:10",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Deprecated TCP/80 session allowed in legacy test zone: 192.168.10.25 -> 10.10.30.10:80",
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:03:11",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Plaintext HTTP header observed on port 80 without TLS wrapper",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Knowing the layers exposes a classic blind spot. A basic Layer 3 and 4 firewall only checks IPs and ports; if port 80 is left open without Layer 7 TLS encryption, anyone capturing frames on the wire can read the application data. Switch to Defender View to see how telemetry catches plaintext flows."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Layer Violations in Telemetry",
+      "metrics": [
+        {
+          "label": "PLAIN FLOWS",
+          "value": "1"
+        },
+        {
+          "label": "TLS 1.3 FLOWS",
+          "value": "99%"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank SOC Visibility",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Next-Gen Firewall",
+          "sub": "L3/L4 + App-ID",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "ids",
+          "kind": "server",
+          "label": "Network Sensor",
+          "sub": "inspects L4/L7 headers",
+          "x": 405,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "correlates layers",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "fw",
+          "to": "ids"
+        },
+        {
+          "from": "ids",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "fw",
+          "to": "ids",
+          "pill": "L3/L4 + TLS meta",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "ids",
+          "to": "siem",
+          "pill": "alert: non-TLS HTTP",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.5,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "MULTI-LAYER LOGS",
+          "tone": "alert",
+          "text": "L3/L4: 192.168.10.25 -> 10.10.30.10:80\nL7 App-ID: http-cleartext -> ALERT",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:04:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "L3/L4 log: SRC=192.168.10.25 DST=10.10.30.10 DPT=80 PROTO=TCP"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:04:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "L7 inspection: HTTP cleartext traffic detected outside TLS 1.3 baseline"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "09:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Ticket #OB-201: Disable port 80 listener and enforce HTTPS"
+        }
+      ],
+      "narration": {
+        "en": "Defenders inspect multiple layers at once. Firewalls log Layer 3 IP addresses and Layer 4 TCP ports, while network sensors check Layer 7 protocol signatures. When unencrypted HTTP appears where TLS 1.3 is required, the SIEM raises an immediate policy alert."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Layered Controls Across the Stack",
+      "metrics": [
+        {
+          "label": "PORT 80",
+          "value": "BLOCKED"
+        },
+        {
+          "label": "TLS VERSION",
+          "value": "1.3"
+        },
+        {
+          "label": "EXPOSURE",
+          "value": "LOW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-stack",
+          "label": "Hardened Orbit Bank Stack",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "TLS 1.3 + HSTS",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Hardened Firewall",
+          "sub": "Drops :80, Allows :443",
+          "x": 395,
+          "y": 255,
+          "progress": {
+            "label": "stack controls active",
+            "value": 45
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "HTTPS Only (L7)",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "fw",
+          "pill": "Attempt :80",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "TLS 1.3 :443",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "stack controls active"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENCE IN DEPTH",
+          "tone": "defence",
+          "text": "L2: Switch port security\nL3/L4: Firewall denies TCP/80, allows TCP/443\nL7: TLS 1.3 encrypts payload end-to-end",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.6,
+          "timestamp": "09:05:00",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Blocked legacy TCP/80 connection by perimeter policy"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "09:05:01",
+          "source": "web",
+          "severity": "info",
+          "message": "TLS 1.3 handshake completed on TCP/443; HSTS header enforced"
+        }
+      ],
+      "narration": {
+        "en": "Strong defence matches a control to each layer. Switch port security guards Layer 2, firewalls enforce Layer 3 and 4 allowlists by blocking port 80, and TLS 1.3 protects Layer 7 application data even if someone captures traffic along the path."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Wire Visibility to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0006/43"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "TLS COVERAGE",
+          "value": "100%"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        },
+        {
+          "tactic": "Reconnaissance",
+          "techniqueId": "T1590",
+          "techniqueName": "Gather Victim Network Information",
+          "url": "https://attack.mitre.org/techniques/T1590/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sniff",
+          "kind": "attacker",
+          "label": "Wire Capture",
+          "sub": "T1040 · Sniffing",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Mapping",
+          "sub": "T1040 & T1590",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Playbook",
+          "sub": "Enforce TLS + Egress",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sniff",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sniff",
+          "to": "siem",
+          "pill": "T1040 / T1590",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "mitigate",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK DEFENCE",
+          "tone": "defence",
+          "text": "T1040 Network Sniffing -> Encrypt L7 with TLS 1.3\nT1590 Network Info -> Limit L3/L4 exposure",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Controls mapped to MITRE ATT&CK T1040 (Network Sniffing) and T1590"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, capturing traffic on the wire maps to T1040 Network Sniffing, and mapping IP topology maps to T1590 Gather Victim Network Information. Encrypting application payloads with TLS and tightening firewall layers directly blunts both techniques."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Thinking in Network Layers",
+      "metrics": [
+        {
+          "label": "OSI / TCP-IP",
+          "value": "7 / 4"
+        },
+        {
+          "label": "TLS LAYER",
+          "value": "ABOVE TCP"
+        },
+        {
+          "label": "STATUS",
+          "value": "SECURED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "stack",
+          "kind": "laptop",
+          "label": "Encapsulation",
+          "sub": "Data -> Seg -> Pkt -> Frame",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Firewall Layers",
+          "sub": "L3 IP + L4 Port + L7 App",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "tls",
+          "kind": "server",
+          "label": "TLS 1.3",
+          "sub": "Protects L7 Payload",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "stack",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "tls"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "stack",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "tls",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. OSI (7 layers) maps to TCP/IP (4 layers)\n2. Encapsulation adds headers top-to-bottom\n3. Firewalls filter L3/L4/L7; TLS shields L7",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: the 7-layer OSI model gives us clear troubleshooting language, while the 4-layer TCP/IP model powers real networks. Encapsulation wraps data down the stack and decapsulation unwraps it at the server. Combining strict firewall rules with TLS 1.3 protects both network headers and application secrets."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which three OSI layers are combined into the single Application layer in the 4-layer TCP/IP model?",
+      "options": [
+        "Physical, Data Link, and Network",
+        "Network, Transport, and Session",
+        "Session, Presentation, and Application",
+        "Data Link, Transport, and Application"
+      ],
+      "answer": 2,
+      "why": "In RFC 1122/1123, the TCP/IP Application layer encompasses the responsibilities of OSI Layers 5 (Session), 6 (Presentation), and 7 (Application)."
+    },
+    {
+      "q": "What is the correct top-down encapsulation order as data leaves a client application?",
+      "options": [
+        "Frame -> Packet -> Segment -> Application Data",
+        "Application Data -> Segment -> Packet -> Frame",
+        "Packet -> Frame -> Segment -> Application Data",
+        "Segment -> Application Data -> Frame -> Packet"
+      ],
+      "answer": 1,
+      "why": "Data is wrapped with a Transport header (Segment), then a Network/IP header (Packet), and finally a Link/MAC header and trailer (Frame)."
+    },
+    {
+      "q": "A traditional packet-filtering firewall checks source/destination IPs and TCP port 443. Which layers is it inspecting?",
+      "options": [
+        "Layer 1 and Layer 2",
+        "Layer 3 (Network) and Layer 4 (Transport)",
+        "Layer 5 and Layer 6 only",
+        "Layer 7 only"
+      ],
+      "answer": 1,
+      "why": "IP addresses live at Layer 3 (Network/Internet) and TCP/UDP port numbers live at Layer 4 (Transport)."
+    },
+    {
+      "q": "Where does TLS operate to protect Orbit Bank's web traffic from passive Layer 2/3 sniffing (MITRE ATT&CK T1040)?",
+      "options": [
+        "Below Ethernet MAC headers at Layer 1",
+        "Inside ARP broadcast frames only",
+        "Above TCP (Transport) to encrypt Application layer payloads",
+        "Inside switch VLAN tags"
+      ],
+      "answer": 2,
+      "why": "TLS runs over a reliable transport like TCP and encrypts Application layer payloads (such as HTTP) before IP and Ethernet headers are attached."
+    }
+  ],
+  "glossary": [
+    "OSI Model",
+    "TCP/IP Model",
+    "Encapsulation",
+    "Decapsulation",
+    "TLS",
+    "HTTP",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc1122",
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1590/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc1122",
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1590/"
+  ]
+}

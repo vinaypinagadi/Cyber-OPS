@@ -1,0 +1,89 @@
+{
+  "id": "burp-suite",
+  "title": "Burp Suite Cheat Sheet",
+  "module": "tools",
+  "tags": ["tool", "web", "proxy"],
+  "summary": "Burp Suite intercepts, inspects, and replays lab HTTP requests to verify headers, cookies, and input handling.",
+  "whenToUse": "Use when reviewing authorised lab web apps for weak session flags, missing security headers, or unsafe input handling.",
+  "labWarning": "Intercept and replay traffic only against local or authorised lab hosts such as dvwa.orbitbank.lab.",
+  "groups": [
+    {
+      "name": "Proxy setup & scope rules",
+      "commands": [
+        {
+          "cmd": "Proxy -> Proxy settings -> Bind to 127.0.0.1:8080",
+          "explain": "Run the intercepting listener on loopback so only your lab browser routes through Burp.",
+          "output": "Proxy listener running on 127.0.0.1:8080",
+          "defenderSees": "Web server logs still record the lab workstation IP and browser User-Agent."
+        },
+        {
+          "cmd": "Target -> Scope -> Add https://dvwa.orbitbank.lab",
+          "explain": "Restrict active project scope to your target lab domain before capturing traffic.",
+          "defenderSees": "Keeps proxy inspection inside the isolated test domain."
+        },
+        {
+          "cmd": "Proxy -> HTTP history -> Filter: Show only in-scope items",
+          "explain": "Hide background browser noise so you review only relevant lab endpoints."
+        }
+      ]
+    },
+    {
+      "name": "Repeater & cookie/header checks",
+      "commands": [
+        {
+          "cmd": "Ctrl+R (Send to Repeater) -> GET /login HTTP/1.1",
+          "explain": "Send a captured lab request to Repeater to inspect status codes and response headers.",
+          "output": "HTTP/1.1 200 OK\nSet-Cookie: session=lab_token; HttpOnly; Secure; SameSite=Strict",
+          "defenderSees": "Repeated single-endpoint requests from 192.168.56.15 in web access logs."
+        },
+        {
+          "cmd": "curl -I -x http://127.0.0.1:8080 http://portal.orbitbank.lab/login",
+          "explain": "Route a header check through Burp Proxy to confirm defensive headers like CSP and X-Frame-Options.",
+          "output": "Content-Security-Policy: default-src 'self'\nX-Frame-Options: DENY",
+          "defenderSees": "HEAD request logged by the reverse proxy and stored in Burp Proxy history."
+        },
+        {
+          "cmd": "Repeater -> Verify Set-Cookie flags (HttpOnly, Secure, SameSite)",
+          "explain": "Confirm session cookies block script access and cross-site request leakage."
+        }
+      ]
+    },
+    {
+      "name": "Input encoding & WAF verification",
+      "commands": [
+        {
+          "cmd": "Repeater -> GET /search?q=orbit_test_123 HTTP/1.1",
+          "explain": "Send a harmless baseline string to observe how the server reflects and escapes user input.",
+          "output": "HTTP/1.1 200 OK\n<p>Results for: orbit_test_123</p>",
+          "defenderSees": "Baseline query string recorded in application and WAF request logs."
+        },
+        {
+          "cmd": "Decoder -> Inspect URL and HTML-entity encoding",
+          "explain": "Verify that special characters are safely encoded rather than rendered as raw markup.",
+          "defenderSees": "WAF normalises encoded parameters before applying input-validation rules."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Leaving Proxy Intercept toggled on and thinking the lab browser is frozen",
+    "Testing without setting Target Scope, risking captures of unrelated sites",
+    "Overlooking missing HttpOnly, Secure, or SameSite flags on session cookies"
+  ],
+  "defence": [
+    "Use parameterised SQL queries and context-aware output encoding to prevent injection",
+    "Mark session cookies HttpOnly, Secure, and SameSite=Strict and enforce MFA",
+    "Enforce strict Content Security Policy headers and monitor anomalous request bursts via WAF"
+  ],
+  "relatedLessons": [
+    "burp-intercepting-proxy",
+    "burp-injection-and-xss",
+    "burp-auth-and-session-weaknesses"
+  ],
+  "sources": [
+    "https://portswigger.net/burp/documentation/desktop/tools/proxy",
+    "https://portswigger.net/burp/documentation/desktop/tools/repeater",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

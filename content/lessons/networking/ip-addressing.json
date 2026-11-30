@@ -1,0 +1,1157 @@
+{
+  "id": "networking-ip-addressing",
+  "route": "networking/ip-addressing",
+  "module": "networking",
+  "title": "Networking: IPv4, IPv6 & Private Addressing",
+  "description": "Understand 32-bit IPv4 and 128-bit IPv6 addresses, RFC 1918 private blocks vs public addressing, loopback interfaces, and how default gateways route traffic out of Orbit Bank's branch.",
+  "level": "beginner",
+  "scenario": "Orbit Bank branch workstation (192.168.10.25) reaching internal and external services via gateway 192.168.10.1",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Reconnaissance",
+      "techniqueId": "T1590",
+      "techniqueName": "Gather Victim Network Information",
+      "url": "https://attack.mitre.org/techniques/T1590/"
+    },
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1018",
+      "techniqueName": "Remote System Discovery",
+      "url": "https://attack.mitre.org/techniques/T1018/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Addressing Every Device at Orbit Bank",
+      "metrics": [
+        {
+          "label": "LOCAL IP",
+          "value": "192.168.10.25"
+        },
+        {
+          "label": "GATEWAY",
+          "value": "192.168.10.1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-lan",
+          "label": "Branch LAN · RFC 1918 (192.168.10.0/24)",
+          "x": 40,
+          "y": 128,
+          "width": 355,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "ext-zone",
+          "label": "Simulated WAN Edge · 203.0.113.0/24",
+          "x": 420,
+          "y": 115,
+          "width": 335,
+          "height": 310,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.10.25 | 127.0.0.1",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Default Gateway",
+          "sub": "192.168.10.1 / NAT",
+          "x": 325,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "203.0.113.1 (TEST-NET)",
+          "x": 510,
+          "y": 265
+        },
+        {
+          "id": "cloud",
+          "kind": "cloud",
+          "label": "Partner API Lab",
+          "sub": "203.0.113.50",
+          "x": 665,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "cloud"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "host",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "host",
+          "to": "gw",
+          "pill": "Private -> GW",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "IP INVENTORY",
+          "text": "Host: 192.168.10.25 (Private)\nGateway: 192.168.10.1\nLoopback: 127.0.0.1 (self only)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:10:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Interface eth0 assigned RFC 1918 IP 192.168.10.25 with default gateway 192.168.10.1"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's branch network. Every workstation receives a Layer 3 IP address so routers know where to deliver packets. Today we will compare IPv4 and IPv6 formats, see why private RFC 1918 addresses cannot cross the public internet directly, and trace loopback and default gateway paths."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "IPv4 (32-bit) vs IPv6 (128-bit) & RFC 1918",
+      "metrics": [
+        {
+          "label": "IPV4 BITS",
+          "value": "32-BIT"
+        },
+        {
+          "label": "IPV6 BITS",
+          "value": "128-BIT"
+        },
+        {
+          "label": "PRIVATE RFC",
+          "value": "1918 / 4193"
+        }
+      ],
+      "zones": [
+        {
+          "id": "v4-zone",
+          "label": "IPv4 Addressing (32-bit Dotted Decimal)",
+          "x": 40,
+          "y": 128,
+          "width": 345,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "v6-zone",
+          "label": "IPv6 Addressing (128-bit Hex · RFC 4291)",
+          "x": 405,
+          "y": 115,
+          "width": 350,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "v4-priv",
+          "kind": "laptop",
+          "label": "RFC 1918 Private",
+          "sub": "10/8, 172.16/12, 192.168/16",
+          "x": 210,
+          "y": 200
+        },
+        {
+          "id": "v4-loop",
+          "kind": "server",
+          "label": "IPv4 Loopback & Pub",
+          "sub": "127.0.0.1 | 203.0.113.50",
+          "x": 210,
+          "y": 325
+        },
+        {
+          "id": "v6-ula",
+          "kind": "laptop",
+          "label": "IPv6 ULA & Link-Local",
+          "sub": "fd00:10:30::10 | fe80::1",
+          "x": 580,
+          "y": 200
+        },
+        {
+          "id": "v6-loop",
+          "kind": "server",
+          "label": "IPv6 Loopback & Global",
+          "sub": "::1 | 2001:db8::50",
+          "x": 580,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "v4-priv",
+          "to": "v6-ula",
+          "dashed": true,
+          "label": "internal"
+        },
+        {
+          "from": "v4-loop",
+          "to": "v6-loop",
+          "dashed": true,
+          "label": "loopback/pub"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "v4-priv",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "v6-ula",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "v4-loop",
+          "duration": 2.0
+        },
+        {
+          "at": 4.2,
+          "action": "highlight",
+          "target": "v6-loop",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ADDRESS BLOCKS",
+          "text": "RFC 1918: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16\nIPv4 Loopback: 127.0.0.1 | IPv6 Loopback: ::1",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:11:00",
+          "source": "system",
+          "severity": "info",
+          "message": "RFC 1918 reserves three private IPv4 ranges; RFC 4291 and RFC 4193 structure IPv6"
+        }
+      ],
+      "narration": {
+        "en": "IPv4 uses 32-bit addresses written as four decimal numbers, giving about four billion total addresses. To save space, RFC 1918 reserves three private blocks—10/8, 172.16/12, and 192.168/16—for internal networks. IPv6 expands to 128-bit hexadecimal addresses, using fd00:: for internal Unique Local Addresses, fe80:: for link-local, and ::1 for loopback."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Loopback vs Local vs Default Gateway Routing",
+      "metrics": [
+        {
+          "label": "LOOPBACK",
+          "value": "127.0.0.1"
+        },
+        {
+          "label": "NAT TRANSLATE",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "GATEWAY HOP",
+          "value": "192.168.10.1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "internal-net",
+          "label": "Branch LAN · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 355,
+          "height": 297,
+          "tone": "green"
+        },
+        {
+          "id": "external-net",
+          "label": "External Test Network · 203.0.113.0/24",
+          "x": 420,
+          "y": 115,
+          "width": 335,
+          "height": 310,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.10.25",
+          "x": 140,
+          "y": 215
+        },
+        {
+          "id": "local-app",
+          "kind": "server",
+          "label": "Local Agent",
+          "sub": "127.0.0.1:8080",
+          "x": 140,
+          "y": 335
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Gateway + NAT",
+          "sub": "192.168.10.1 -> 203.0.113.1",
+          "x": 325,
+          "y": 255
+        },
+        {
+          "id": "partner",
+          "kind": "cloud",
+          "label": "Partner API Lab",
+          "sub": "203.0.113.50",
+          "x": 640,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "local-app",
+          "dashed": true,
+          "label": "loopback"
+        },
+        {
+          "from": "host",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "partner"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "local-app",
+          "pill": "127.0.0.1 (stays on host)",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "host",
+          "to": "gw",
+          "pill": "dst 203.0.113.50",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "gw",
+          "to": "partner",
+          "pill": "NAT src 203.0.113.1",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ROUTING DECISION",
+          "text": "127.0.0.1 -> internal OS loopback\n203.0.113.50 (off-subnet) -> Default Gateway 192.168.10.1",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:12:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Loopback packet to 127.0.0.1:8080 processed locally without hitting NIC wire"
+        },
+        {
+          "at": 3.2,
+          "timestamp": "09:12:02",
+          "source": "firewall",
+          "severity": "info",
+          "message": "NAT translated private source 192.168.10.25 -> 203.0.113.1 for outbound session"
+        }
+      ],
+      "narration": {
+        "en": "When an application talks to 127.0.0.1 or IPv6 ::1, the packet loops right back inside the operating system and never touches the cable. When it targets an outside address like 203.0.113.50, the host checks its routing table, forwards the packet to its default gateway at 192.168.10.1, and the gateway translates the private IP via NAT."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Internal Address Leaks & Spoofed Private Traffic",
+      "metrics": [
+        {
+          "label": "INTERNAL LEAK",
+          "value": "CHECK"
+        },
+        {
+          "label": "BOGON DROPS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "wan-edge",
+          "label": "External Untrusted Edge · 203.0.113.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 295,
+          "height": 297,
+          "tone": "pink"
+        },
+        {
+          "id": "orbit-edge",
+          "label": "Orbit Bank Edge · 192.168.10.0/24",
+          "x": 360,
+          "y": 115,
+          "width": 395,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "attacker",
+          "label": "External Tester",
+          "sub": "203.0.113.99",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Perimeter Router",
+          "sub": "203.0.113.1",
+          "x": 430,
+          "y": 220
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Edge Proxy",
+          "sub": "leaked 10.10.30.10 header?",
+          "x": 650,
+          "y": 220
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "Bogon & Leak Alerts",
+          "x": 550,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "fw",
+          "pill": "Spoofed src 10.10.30.5",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "portal",
+          "to": "probe",
+          "pill": "X-Backend: 10.10.30.10",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 0,
+          "value": "10.10.30.10",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "RECON FINDING",
+          "tone": "alert",
+          "text": "Misconfigured header leaks internal RFC 1918 IP\nHelps map Orbit Bank internal topology (T1590)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: RFC1918 on WAN",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "PERIMETER TELEMETRY",
+          "tone": "alert",
+          "text": "DENY INGRESS: SRC=10.10.30.5 on WAN interface\nRFC 1918 source is invalid from public edge",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:13:04",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Unexpected RFC 1918 source 10.10.30.5 arrived on external WAN interface",
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:13:05",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Anti-spoof / bogon rule triggered on WAN ingress; header leak check flagged",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Two classic addressing risks appear at the network edge. First, an internal server might accidentally leak private RFC 1918 addresses in error messages or HTTP headers, helping outsiders map internal ranges. Second, an attacker might spoof a private source IP from the outside. Switch to Defender View to see the perimeter catch it."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Bogon Traffic and Misrouted Packets",
+      "metrics": [
+        {
+          "label": "BOGON DROPS",
+          "value": "12"
+        },
+        {
+          "label": "LEAK HEADERS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank Perimeter & SIEM Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "wan",
+          "kind": "cloud",
+          "label": "WAN Link",
+          "sub": "203.0.113.0/24",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "Logs RFC 1918 on WAN",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "Flags Spoofing & Leaks",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "wan",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "wan",
+          "to": "fw",
+          "pill": "SRC=10.10.30.5",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: bogon ingress",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "4"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SIEM RULE",
+          "tone": "alert",
+          "text": "IF iface == WAN AND src IN [10/8, 172.16/12, 192.168/16, 127/8]\nTHEN DROP + ALERT (Anti-Spoofing)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:14:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "WAN ingress drop: SRC=10.10.30.5 DST=203.0.113.1 (RFC 1918 bogon)"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "09:14:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "Outbound response audit: stripped internal X-Backend-IP header"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:14:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Incident #OB-204: Verify edge proxy header sanitation & anti-spoof ACLs"
+        }
+      ],
+      "narration": {
+        "en": "Because private RFC 1918 and loopback addresses should never arrive from the public internet, any packet claiming those source ranges on an external WAN interface is immediately suspicious. Firewalls log and drop these bogon packets, while response audits catch leaked internal IP headers."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Bogon Filtering, NAT, and Proxy Header Hygiene",
+      "metrics": [
+        {
+          "label": "SPOOF FILTER",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "HEADER LEAKS",
+          "value": "0"
+        },
+        {
+          "label": "RISK",
+          "value": "LOW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-edge",
+          "label": "Hardened Orbit Bank Edge",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "wan",
+          "kind": "attacker",
+          "label": "Spoofed Packet",
+          "sub": "src 10.10.30.5",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Bogon + uRPF Filter",
+          "sub": "Drops RFC 1918 on WAN",
+          "x": 400,
+          "y": 255,
+          "progress": {
+            "label": "perimeter filters",
+            "value": 45
+          }
+        },
+        {
+          "id": "proxy",
+          "kind": "server",
+          "label": "Sanitised Proxy",
+          "sub": "Hides internal IPs",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "wan",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "proxy",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "wan",
+          "to": "fw",
+          "pill": "src 10.10.30.5",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "perimeter filters"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "HARDENING CONTROLS",
+          "tone": "defence",
+          "text": "1. Drop RFC 1918 / 127.0.0.0/8 / ::1 at WAN edge\n2. Enable uRPF & egress filtering\n3. Strip internal IPs from headers & bind admin services to 127.0.0.1",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.6,
+          "timestamp": "09:15:00",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Bogon ACL dropped spoofed RFC 1918 ingress packet at perimeter"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:15:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Local admin debug API bound strictly to loopback 127.0.0.1"
+        }
+      ],
+      "narration": {
+        "en": "Defenders harden addressing in three practical ways. Block private, loopback, and reserved bogon ranges at the WAN perimeter; bind local-only management dashboards to loopback 127.0.0.1 or ::1 so they are unreachable from the network; and strip internal private IPs from public-facing HTTP headers."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Addressing Recon to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0043/07"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Reconnaissance",
+          "techniqueId": "T1590",
+          "techniqueName": "Gather Victim Network Information",
+          "url": "https://attack.mitre.org/techniques/T1590/"
+        },
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1018",
+          "techniqueName": "Remote System Discovery",
+          "url": "https://attack.mitre.org/techniques/T1018/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "recon",
+          "kind": "attacker",
+          "label": "Address Mapping",
+          "sub": "T1590 & T1018",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "Tracks IP Leaks & Sweeps",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Engineer",
+          "sub": "Enforces M1030 + Bogon ACLs",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "recon",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "recon",
+          "to": "siem",
+          "pill": "T1590 / T1018",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK COVERAGE",
+          "tone": "defence",
+          "text": "T1590: Prevent internal IP leaks in DNS/HTTP\nT1018: Monitor internal sweeps & enforce M1030",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Perimeter bogon filters and header audits mapped to MITRE ATT&CK T1590 & T1018"
+        }
+      ],
+      "narration": {
+        "en": "Collecting internal IP plans maps to MITRE ATT&CK T1590 Gather Victim Network Information, while enumerating live hosts inside a segment maps to T1018 Remote System Discovery. Clean header hygiene, loopback binding, and perimeter filtering reduce what an outsider can learn."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Private, Public, Loopback & Gateways",
+      "metrics": [
+        {
+          "label": "IPV4 / IPV6",
+          "value": "32 / 128"
+        },
+        {
+          "label": "LOOPBACK",
+          "value": "127.0.0.1 / ::1"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "priv",
+          "kind": "laptop",
+          "label": "Private Ranges",
+          "sub": "RFC 1918 & fd00::/8",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Default Gateway",
+          "sub": "Routes off-subnet + NAT",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "def",
+          "kind": "firewall",
+          "label": "Edge Hygiene",
+          "sub": "Bogon drops + Loopback",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "priv",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "def"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "priv",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "gw",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "def",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. IPv4=32-bit, IPv6=128-bit\n2. RFC 1918 (10/8, 172.16/12, 192.168/16) stays internal\n3. Loopback stays local; Gateways route off-subnet",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: IPv4 uses 32-bit addresses and IPv6 uses 128-bit hexadecimal addresses. Private RFC 1918 blocks stay inside local networks behind NAT and default gateways, while loopback addresses 127.0.0.1 and ::1 never leave the device. Filtering bogons at the edge keeps those boundaries intact."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which of the following IPv4 ranges belongs to RFC 1918 private address space?",
+      "options": [
+        "172.16.0.0 to 172.31.255.255 (172.16.0.0/12)",
+        "172.32.x.x to 172.63.x.x",
+        "192.0.2.0 to 192.0.2.255 (TEST-NET-1)",
+        "127.0.0.0 to 127.255.255.255"
+      ],
+      "answer": 0,
+      "why": "RFC 1918 defines three private IPv4 blocks: 10.0.0.0/8, 172.16.0.0/12 (172.16.0.0–172.31.255.255), and 192.168.0.0/16."
+    },
+    {
+      "q": "How many bits are in an IPv6 address, and what is the IPv6 loopback address?",
+      "options": ["32 bits; 127.0.0.1", "64 bits; fe80::1", "128 bits; ::1", "128 bits; ff02::1"],
+      "answer": 2,
+      "why": "According to RFC 4291, IPv6 addresses are 128 bits long and the loopback address is ::1."
+    },
+    {
+      "q": "What is the role of the default gateway (such as 192.168.10.1) on Orbit Bank's branch workstation?",
+      "options": [
+        "It encrypts local HTTP traffic with TLS 1.3 automatically",
+        "It receives packets destined for IP addresses outside the local subnet and routes them onward",
+        "It replaces the loopback interface 127.0.0.1",
+        "It assigns 48-bit MAC addresses to switch ports"
+      ],
+      "answer": 1,
+      "why": "When a host sends traffic to a destination outside its own subnet, it forwards the packet to its default gateway router."
+    },
+    {
+      "q": "Why should Orbit Bank bind internal admin tools to 127.0.0.1 and drop RFC 1918 source IPs arriving on its external WAN link?",
+      "options": [
+        "To prevent local-only services from network exposure and block spoofed private bogon packets at the perimeter",
+        "To allow public internet users to reach 10.0.0.0/8 directly without NAT",
+        "To disable IPv6 link-local neighbor discovery",
+        "To force all LAN frames through the public internet"
+      ],
+      "answer": 0,
+      "why": "Loopback binding keeps debug/admin tools strictly local to the host, and perimeter bogon filtering stops spoofed RFC 1918 traffic from entering from the WAN."
+    }
+  ],
+  "glossary": [
+    "IPv4",
+    "IPv6",
+    "RFC 1918",
+    "Loopback",
+    "Default Gateway",
+    "NAT",
+    "Bogon",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc1918",
+    "https://datatracker.ietf.org/doc/html/rfc4291",
+    "https://datatracker.ietf.org/doc/html/rfc4193",
+    "https://attack.mitre.org/techniques/T1590/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc1918",
+    "https://datatracker.ietf.org/doc/html/rfc4291",
+    "https://datatracker.ietf.org/doc/html/rfc4193",
+    "https://attack.mitre.org/techniques/T1590/"
+  ]
+}

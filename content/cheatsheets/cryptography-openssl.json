@@ -1,0 +1,99 @@
+{
+  "id": "cryptography-openssl",
+  "title": "Cryptography & OpenSSL Cheat Sheet",
+  "module": "cryptography",
+  "tags": ["crypto", "openssl"],
+  "summary": "Modern applied cryptography pairs authenticated symmetric encryption (AES-256-GCM), SHA-256 integrity digests, Ed25519/RSA digital signatures, and memory-hard Argon2id password hashing.",
+  "whenToUse": "Use when generating keys or random secrets with OpenSSL, verifying file hashes and signatures, encrypting lab payloads, or selecting password storage parameters.",
+  "labWarning": "Practice key generation, signing, and encryption only with lab test files and disposable keys—never commit private keys to Git or reuse nonces with the same AES-GCM key.",
+  "groups": [
+    {
+      "name": "Random keys & symmetric AES-GCM encryption",
+      "commands": [
+        {
+          "cmd": "openssl rand -hex 32",
+          "explain": "Generate a cryptographically secure 256-bit (32-byte) random symmetric key or token using OpenSSL's CSPRNG.",
+          "output": "4f9c2e1b8a7d6034c5e1920f8b7a6d5c4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b",
+          "defenderSees": "Automated key scripts execute in memory without leaking raw secrets into shell history or CI logs."
+        },
+        {
+          "cmd": "python3 -c \"import os; from cryptography.hazmat.primitives.ciphers.aead import AESGCM; key=AESGCM.generate_key(256); nonce=os.urandom(12); ct=AESGCM(key).encrypt(nonce, b'lab-secret', b'hdr')\"",
+          "explain": "Use AES-256-GCM (AEAD) via OpenSSL-backed libraries for application encryption so both confidentiality and tamper-detection are guaranteed with a unique 96-bit nonce (note: the 'openssl enc' CLI does not support AEAD).",
+          "defenderSees": "Code-review and SAST rules flag legacy ECB/unauthenticated CBC modes or static/reused nonces."
+        },
+        {
+          "cmd": "openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in lab.txt -out lab.txt.enc",
+          "explain": "When encrypting a standalone file with the OpenSSL CLI, require PBKDF2 key derivation (-pbkdf2 -iter 600000) and a random salt, and verify integrity separately with an HMAC or signature.",
+          "defenderSees": "Cryptographic audits check for Salted__ headers and reject deprecated MD5 key derivation or weak iteration counts."
+        }
+      ]
+    },
+    {
+      "name": "SHA-256 digests, key generation & digital signatures",
+      "commands": [
+        {
+          "cmd": "openssl dgst -sha256 release.tar.gz",
+          "explain": "Compute a SHA-256 digest to verify file integrity against a trusted publisher checksum.",
+          "output": "SHA2-256(release.tar.gz)= e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "defenderSees": "Deployment pipelines block and alert when downloaded binary digests fail to match expected checksums."
+        },
+        {
+          "cmd": "openssl genpkey -algorithm Ed25519 -out signing.key && openssl pkey -in signing.key -pubout -out signing.pub",
+          "explain": "Generate a modern Ed25519 private signing key and export its corresponding public verification key.",
+          "defenderSees": "Key-policy checks enforce modern algorithms (Ed25519, ECDSA P-256, RSA-3072+) and flag weak 1024-bit keys."
+        },
+        {
+          "cmd": "openssl pkeyutl -sign -inkey signing.key -rawin -in manifest.json -out manifest.sig && openssl pkeyutl -verify -pubin -inkey signing.pub -rawin -in manifest.json -sigfile manifest.sig",
+          "explain": "Create an Ed25519 digital signature over a manifest and verify authenticity and integrity using the public key.",
+          "output": "Signature Verified Successfully",
+          "defenderSees": "Verification gates reject tampered or unsigned artifacts and log trusted signer key fingerprints."
+        }
+      ]
+    },
+    {
+      "name": "Password storage (Argon2id / bcrypt) & post-quantum readiness",
+      "commands": [
+        {
+          "cmd": "openssl kdf -keylen 32 -kdfopt pass:LabPassphrase! -kdfopt salt:random16bytesalt -kdfopt memcost:19456 -kdfopt iter:2 -kdfopt lanes:1 ARGON2ID",
+          "explain": "Derive a memory-hard Argon2id password hash (OpenSSL 3.2+) following OWASP baseline parameters (19 MiB memory, 2 iterations, 1 lane) with a unique per-user salt.",
+          "defenderSees": "Database audits verify stored password hashes use $argon2id$ or $2b$ (bcrypt) prefixes rather than fast SHA-256 or MD5."
+        },
+        {
+          "cmd": "OWASP Password Fallbacks: bcrypt (cost >= 10, max 72 bytes) | PBKDF2-HMAC-SHA256 (>= 600,000 iterations)",
+          "explain": "Use bcrypt (cost factor 10 or higher) or PBKDF2-HMAC-SHA256 (600,000+ iterations) when legacy or FIPS-constrained platforms lack Argon2id."
+        },
+        {
+          "cmd": "openssl list -kem-algorithms | grep -iE 'ml-kem|kyber'",
+          "explain": "Inspect whether OpenSSL 3.5+ exposes NIST post-quantum Key Encapsulation Mechanisms (ML-KEM / FIPS 203) for hybrid key-exchange testing."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Hashing user passwords with fast digests like plain SHA-256 or MD5 instead of slow, salted, memory-hard Argon2id or bcrypt",
+    "Reusing a nonce/IV with the same AES-GCM key, which breaks both confidentiality and integrity guarantees",
+    "Using unauthenticated AES-CBC or AES-ECB without an HMAC or AEAD mode",
+    "Inventing custom cryptographic schemes or hardcoding encryption keys in source code"
+  ],
+  "defence": [
+    "Use authenticated encryption (AES-256-GCM or ChaCha20-Poly1305) with CSPRNG unique nonces and centralized KMS key management",
+    "Store passwords exclusively with Argon2id (preferred) or tuned bcrypt/PBKDF2-HMAC-SHA256 and unique per-user salts",
+    "Verify downloaded packages and release manifests using SHA-256 digests and asymmetric signatures (Ed25519/ECDSA)",
+    "Maintain cryptographic agility to retire legacy SHA-1/3DES/RSA-1024 and test NIST post-quantum algorithms (ML-KEM/ML-DSA)"
+  ],
+  "relatedLessons": [
+    "crypto-symmetric-encryption",
+    "crypto-asymmetric-encryption",
+    "crypto-hashing-and-salting",
+    "crypto-digital-signatures",
+    "crypto-password-storage",
+    "crypto-classical-and-post-quantum"
+  ],
+  "sources": [
+    "https://docs.openssl.org/master/man1/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+  ],
+  "lastReviewed": "2026-11-30"
+}

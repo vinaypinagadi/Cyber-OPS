@@ -1,0 +1,1111 @@
+{
+  "id": "grc-audits-and-policies",
+  "route": "grc/audits-and-policies",
+  "module": "grc",
+  "submodule": "",
+  "title": "GRC: Security Audits, Policies & Continuity",
+  "description": "Understand how Orbit Bank structures Policies, Standards, and Procedures, automates continuous audit evidence collection, and validates Business Continuity with RTO/RPO targets and tabletop drills.",
+  "level": "beginner",
+  "scenario": "Orbit Bank annual audit and Business Continuity drill across Primary Core (10.10.30.0/24) and DR Vault (10.10.95.0/24)",
+  "estimatedMinutes": 6,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1562",
+      "techniqueName": "Impair Defenses",
+      "url": "https://attack.mitre.org/techniques/T1562/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1490",
+      "techniqueName": "Inhibit System Recovery",
+      "url": "https://attack.mitre.org/techniques/T1490/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Audit Season & Resilience Testing at Orbit Bank",
+      "metrics": [
+        {
+          "label": "AUDIT PROOF",
+          "value": "MANUAL -> AUTO"
+        },
+        {
+          "label": "RPO TARGET",
+          "value": "15 MIN"
+        },
+        {
+          "label": "RTO TARGET",
+          "value": "2 HOURS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "audit-scope",
+          "label": "Orbit Bank Audit & Resilience Scope · 10.10.30.0/24 & 10.10.95.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "user",
+          "label": "External Auditor",
+          "sub": "verifies rules & DR",
+          "x": 145,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "hub",
+          "kind": "server",
+          "label": "GRC Evidence Hub",
+          "sub": "grc.orbitbank.internal",
+          "x": 400,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "prod",
+          "kind": "database",
+          "label": "Primary Core",
+          "sub": "10.10.30.20",
+          "x": 645,
+          "y": 195,
+          "tone": "green"
+        },
+        {
+          "id": "dr",
+          "kind": "cloud",
+          "label": "DR Backup Vault",
+          "sub": "10.10.95.20",
+          "x": 645,
+          "y": 315,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "hub"
+        },
+        {
+          "from": "hub",
+          "to": "prod"
+        },
+        {
+          "from": "hub",
+          "to": "dr",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "hub",
+          "duration": 2.0
+        },
+        {
+          "at": 1.1,
+          "action": "flow",
+          "from": "auditor",
+          "to": "hub",
+          "pill": "show continuous proof",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "AUDIT QUESTIONS",
+          "text": "1. Are policies, standards, and procedures clear?\n2. Do live configs match rules every day?\n3. Can Orbit Bank recover within RTO & RPO?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Annual audit & continuity readiness check initiated on grc.orbitbank.internal"
+        }
+      ],
+      "narration": {
+        "en": "Audits used to mean engineers spending weeks pasting manual screenshots into slide decks. Today, Orbit Bank proves two things continuously: staff follow clear written rules, and banking services can recover rapidly from major outages within strict continuity targets."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Policies vs Standards vs Procedures",
+      "metrics": [
+        {
+          "label": "POLICY",
+          "value": "WHAT & WHY"
+        },
+        {
+          "label": "STANDARD",
+          "value": "MEASURABLE"
+        },
+        {
+          "label": "PROCEDURE",
+          "value": "STEP-BY-STEP"
+        }
+      ],
+      "zones": [
+        {
+          "id": "doc-stack",
+          "label": "Orbit Bank Governance Documentation Hierarchy",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "policy",
+          "kind": "user",
+          "label": "Security Policy",
+          "sub": "executive rule (What/Why)",
+          "x": 150,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "standard",
+          "kind": "firewall",
+          "label": "Security Standard",
+          "sub": "TLS 1.3 · FIDO2 · 90d logs",
+          "x": 400,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "procedure",
+          "kind": "laptop",
+          "label": "Security Procedure",
+          "sub": "step-by-step runbook",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "policy",
+          "to": "standard"
+        },
+        {
+          "from": "standard",
+          "to": "procedure"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "policy",
+          "to": "standard",
+          "pill": "sets measurable bar",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "standard",
+          "to": "procedure",
+          "pill": "guides operators",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "THREE TIERS",
+          "text": "Policy: 'Encrypt & log all critical banking data'\nStandard: 'Use TLS 1.3, AES-256, ship auditd logs'\nProcedure: '1. Enable rsyslog TLS 2. Test SIEM ack'",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "13:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Published Logging Standard v3 and Incident Failover Procedure v4 under Policy-02"
+        }
+      ],
+      "narration": {
+        "en": "Good governance separates three document layers cleanly. A Policy states what leadership requires and why, staying stable over years. A Standard translates that into concrete numbers like TLS 1.3 or 90-day log retention. A Procedure gives operators exact step-by-step instructions."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Continuous Evidence Collection & RTO / RPO Drills",
+      "metrics": [
+        {
+          "label": "EVIDENCE",
+          "value": "DAILY AUTO"
+        },
+        {
+          "label": "RPO",
+          "value": "MAX DATA LOSS"
+        },
+        {
+          "label": "RTO",
+          "value": "MAX DOWNTIME"
+        }
+      ],
+      "zones": [
+        {
+          "id": "evid-zone",
+          "label": "Automated Continuous Evidence Pipeline",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 180,
+          "tone": "teal"
+        },
+        {
+          "id": "bcp-zone",
+          "label": "Business Continuity & Tabletop Testing",
+          "x": 45,
+          "y": 270,
+          "width": 705,
+          "height": 145,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "apis",
+          "kind": "server",
+          "label": "Config & IAM APIs",
+          "sub": "10.10.30.0/24 telemetry",
+          "x": 165,
+          "y": 190,
+          "tone": "blue"
+        },
+        {
+          "id": "store",
+          "kind": "siem",
+          "label": "Evidence Vault",
+          "sub": "hashed daily snapshots",
+          "x": 625,
+          "y": 190,
+          "tone": "teal"
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "DR Vault (RPO 15m)",
+          "sub": "10.10.95.20 replica",
+          "x": 165,
+          "y": 335,
+          "tone": "green"
+        },
+        {
+          "id": "drill",
+          "kind": "user",
+          "label": "Tabletop & DR Team",
+          "sub": "proves RTO <= 2h",
+          "x": 625,
+          "y": 335,
+          "tone": "beige"
+        }
+      ],
+      "edges": [
+        {
+          "from": "apis",
+          "to": "store"
+        },
+        {
+          "from": "vault",
+          "to": "drill"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "apis",
+          "to": "store",
+          "pill": "SHA-256 daily evidence",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "vault",
+          "to": "drill",
+          "pill": "test restore RPO 15m / RTO 2h",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "EVIDENCE + CONTINUITY",
+          "text": "Auto Evidence: Daily API pulls replace screenshots\nRPO (15m): Max acceptable data loss age\nRTO (2h): Max acceptable outage duration",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:02:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Continuous collector archived daily IAM, MFA, and logging proof with SHA-256 hash"
+        }
+      ],
+      "narration": {
+        "en": "Instead of manual snapshots, Orbit Bank collects audit evidence automatically every day via read-only APIs and hashes each batch. For continuity, leadership sets two targets: RPO caps how much recent data you can lose, and RTO caps how fast services must return during tabletop and live drills."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Silent Logging Gaps & Untested Recovery Paths",
+      "metrics": [
+        {
+          "label": "AUDIT LOGS",
+          "value": "DISABLED"
+        },
+        {
+          "label": "DR RESTORE",
+          "value": "TARGETED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sim-zone",
+          "label": "Disruption Simulation · 10.10.30.60 & 10.10.95.20",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Disruption Sim",
+          "sub": "198.51.100.88",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "node",
+          "kind": "server",
+          "label": "App Server",
+          "sub": "10.10.30.60 · agent off",
+          "x": 385,
+          "y": 210,
+          "tone": "pink"
+        },
+        {
+          "id": "dr",
+          "kind": "database",
+          "label": "Backup Target",
+          "sub": "10.10.95.20",
+          "x": 645,
+          "y": 210,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Continuous Audit",
+          "sub": "10.10.90.10",
+          "x": 520,
+          "y": 335,
+          "hiddenInitially": true,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "node"
+        },
+        {
+          "from": "node",
+          "to": "dr"
+        },
+        {
+          "from": "node",
+          "to": "siem",
+          "dashed": true,
+          "label": "heartbeat + DR guard"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "node",
+          "pill": "stop audit daemon (T1562)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "node",
+          "to": "dr",
+          "pill": "delete snapshot attempt (T1490)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "STALLED",
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "text": "Without continuous checks: T1562 hides blind spot\nWithout immutable DR: T1490 threatens RTO & RPO",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "node",
+          "to": "siem",
+          "pill": "heartbeat lost + WORM deny",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "CONTINUOUS AUDIT TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: 10.10.30.60 missed 5-min log heartbeat\nDR Guard: Snapshot delete blocked by WORM lock",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:03:11",
+          "source": "system",
+          "severity": "warn",
+          "message": "Audit service stopped on 10.10.30.60 violating Logging Standard v3"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "13:03:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Continuous Evidence Alert: Missing telemetry heartbeat & blocked DR delete",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "During a purple-team drill, two dangerous flaws are simulated: disabling the audit logger (T1562) and attempting to wipe recovery snapshots (T1490). In an annual-only audit, nobody would notice for months. Flip to Defender View to watch continuous monitoring and write-once backup locks intervene immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Standard Violations & Recovery Tampering",
+      "metrics": [
+        {
+          "label": "DETECTION LAG",
+          "value": "5 MIN"
+        },
+        {
+          "label": "DR SNAPSHOT",
+          "value": "INTACT"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "det-zone",
+          "label": "Continuous Evidence & Continuity Alerting · Orbit Bank",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "srv",
+          "kind": "server",
+          "label": "App Server",
+          "sub": "10.10.30.60",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Evidence & SIEM Hub",
+          "sub": "10.10.90.10",
+          "x": 400,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "lead",
+          "kind": "user",
+          "label": "BCP & Audit Lead",
+          "sub": "runs tabletop playbook",
+          "x": 650,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "srv",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "lead"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "srv",
+          "to": "siem",
+          "pill": "heartbeat gap + T1490",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "lead",
+          "pill": "preserve evidence + test DR",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "CONTINUOUS CHECK",
+          "tone": "alert",
+          "text": "Rule 1: Alert if any prod node misses 5m syslog\nRule 2: Alert on any DR vault delete/policy edit",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:04:01",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Heartbeat missing from 10.10.30.60; Policy-02 Standard exception not found"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "13:04:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Immutable DR Vault 10.10.95.20 rejected deletion request and kept clean RPO 15m point"
+        }
+      ],
+      "narration": {
+        "en": "Continuous monitoring turns written policy into live defence. When 10.10.30.60 stops shipping logs, the SIEM flags the standard violation within five minutes. Meanwhile, immutable locks protect the DR Vault so Orbit Bank's clean recovery point stays intact."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Policy-as-Code, Tamper-Proof Evidence & Tabletop Drills",
+      "metrics": [
+        {
+          "label": "POLICY-AS-CODE",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "EVIDENCE HASH",
+          "value": "SHA-256"
+        },
+        {
+          "label": "DRILL RESULT",
+          "value": "RTO 68 MIN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-bcp",
+          "label": "Automated Governance & Verified Continuity · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pac",
+          "kind": "server",
+          "label": "Policy-as-Code",
+          "sub": "locks logging standard",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "evid",
+          "kind": "siem",
+          "label": "Evidence & WORM DR",
+          "sub": "SHA-256 + immutable vault",
+          "x": 400,
+          "y": 255,
+          "tone": "teal",
+          "progress": {
+            "label": "audit & DR readiness",
+            "value": 45
+          }
+        },
+        {
+          "id": "team",
+          "kind": "user",
+          "label": "Tabletop & Failover",
+          "sub": "verified RTO 68m <= 2h",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pac",
+          "to": "evid"
+        },
+        {
+          "from": "evid",
+          "to": "team"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pac",
+          "to": "evid",
+          "pill": "enforce audit config",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "evid"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "evid",
+          "value": 100,
+          "label": "audit & DR readiness"
+        },
+        {
+          "at": 2.5,
+          "action": "flow",
+          "from": "evid",
+          "to": "team",
+          "pill": "DR drill passed (68m)",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "RESILIENCE STACK",
+          "tone": "defence",
+          "text": "1. Policy-as-Code prevents unlogged deploys\n2. Immutable SHA-256 logs feed continuous audits\n3. Quarterly tabletop & failover prove RTO <= 2h",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:05:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Policy-as-Code restored audit daemon and blocked non-compliant host changes"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "13:05:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Quarterly tabletop & restore drill completed: RPO 12m, RTO 68m (within SLA)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank hardens all three pillars together. Policy-as-Code stops engineers or attackers from disabling logging, daily hashed snapshots keep auditors supplied with trustworthy evidence, and regular tabletop and restore drills prove teams can meet RPO and RTO targets calmly."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Connecting Audit & Continuity Defences to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0005/40"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "RESILIENCE",
+          "value": "PROVEN"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1562",
+          "techniqueName": "Impair Defenses",
+          "url": "https://attack.mitre.org/techniques/T1562/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1490",
+          "techniqueName": "Inhibit System Recovery",
+          "url": "https://attack.mitre.org/techniques/T1490/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Evasion & Impact",
+          "sub": "T1562 · T1490",
+          "x": 165,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Audit + DR Guard",
+          "sub": "heartbeats + WORM",
+          "x": 415,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "team",
+          "kind": "user",
+          "label": "Audit & BCP Lead",
+          "sub": "reviews drill metrics",
+          "x": 655,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "team",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1562 / T1490",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "team",
+          "pill": "continuous proof",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1562 Impair Defenses -> Heartbeat alerts + Policy-as-Code\nT1490 Inhibit Recovery -> Immutable backups + DR drills",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped MITRE ATT&CK T1562 and T1490 to continuous audit and BCP recovery controls"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, turning off logging maps to Impair Defenses (T1562), and destroying backups maps to Inhibit System Recovery (T1490). Continuous evidence heartbeats, Policy-as-Code, immutable storage, and practised failover drills defend against both."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Clear Rules, Live Proof & Tested Continuity",
+      "metrics": [
+        {
+          "label": "DOCS",
+          "value": "POL / STD / PROC"
+        },
+        {
+          "label": "EVIDENCE",
+          "value": "CONTINUOUS"
+        },
+        {
+          "label": "CONTINUITY",
+          "value": "RTO / RPO TESTED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "docs",
+          "kind": "user",
+          "label": "Policy -> Standard -> Proc",
+          "sub": "clear rule hierarchy",
+          "x": 155,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "evid",
+          "kind": "siem",
+          "label": "Automated Evidence",
+          "sub": "daily API + SHA-256",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "bcp",
+          "kind": "database",
+          "label": "Continuity & Drills",
+          "sub": "RPO 15m · RTO 2h",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "docs",
+          "to": "evid"
+        },
+        {
+          "from": "evid",
+          "to": "bcp"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "docs",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "evid",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "bcp",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Policies set intent; Standards set numbers; Procedures guide steps\n2. Automated evidence catches drift fast & eases audits\n3. Practice tabletop & restore drills to prove RTO/RPO",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Audits, Policies & Continuity knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: strong GRC runs continuously, not once a year. Pair clear Policies, measurable Standards, and actionable Procedures with automated evidence collection, then rehearse tabletop and backup restore drills so Orbit Bank meets its RPO and RTO commitments every time."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How do Policies, Standards, and Procedures differ in Orbit Bank's governance documentation?",
+      "options": [
+        "Policies state executive intent (what and why), Standards set mandatory measurable rules, and Procedures give step-by-step instructions",
+        "Procedures are approved only by external auditors, while Policies list CLI commands",
+        "Standards are optional suggestions that cannot be tested",
+        "All three terms mean the exact same firewall rule"
+      ],
+      "answer": 0,
+      "why": "Separating broad Policy intent from specific measurable Standards and repeatable Procedures keeps rules stable while letting technical steps evolve."
+    },
+    {
+      "q": "Why does Orbit Bank replace manual pre-audit screenshots with automated continuous evidence collection?",
+      "options": [
+        "To eliminate the need for encryption keys",
+        "To detect control drift within minutes and maintain tamper-evident, timestamped audit proof all year",
+        "To avoid writing any security policies",
+        "To hide failed backups from the Risk Committee"
+      ],
+      "answer": 1,
+      "why": "Continuous API-driven checks catch broken controls immediately and give auditors reliable historical proof without last-minute scrambles."
+    },
+    {
+      "q": "In Business Continuity Planning, what does Recovery Point Objective (RPO) define?",
+      "options": [
+        "The total number of employees in the SOC",
+        "The maximum acceptable amount of data loss measured in time before an outage",
+        "The maximum length of a TLS certificate",
+        "The annual cyber insurance deductible"
+      ],
+      "answer": 1,
+      "why": "RPO defines how old the latest clean backup or replica can be (for example, 15 minutes), while RTO defines maximum acceptable downtime to restore service."
+    },
+    {
+      "q": "Why should Orbit Bank run tabletop exercises and live backup restore drills before a real crisis?",
+      "options": [
+        "To uncover unclear escalation paths, missing permissions, and restore bottlenecks safely while validating RTO and RPO",
+        "To delete production databases on purpose without backups",
+        "To satisfy marketing slogans without involving engineers",
+        "To disable SIEM log collection permanently"
+      ],
+      "answer": 0,
+      "why": "Tabletop and failover drills test both human decision paths and technical restoration speed under safe, controlled conditions."
+    }
+  ],
+  "glossary": [
+    "Security Policy",
+    "Security Standard",
+    "Security Procedure",
+    "Continuous Evidence Collection",
+    "Business Continuity",
+    "RTO",
+    "RPO",
+    "Policy-as-Code",
+    "Immutable Backup",
+    "Tabletop Exercise",
+    "Log Integrity Validation",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.nist.gov/cyberframework",
+    "https://www.iso.org/standard/27001",
+    "https://attack.mitre.org/techniques/T1562/",
+    "https://attack.mitre.org/techniques/T1490/"
+  ],
+  "sources": [
+    "https://www.nist.gov/cyberframework",
+    "https://www.iso.org/standard/27001",
+    "https://attack.mitre.org/techniques/T1562/",
+    "https://attack.mitre.org/techniques/T1490/"
+  ]
+}

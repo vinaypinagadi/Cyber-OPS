@@ -1,0 +1,1115 @@
+{
+  "id": "stego-concepts-and-goals",
+  "route": "steganography/concepts-and-goals",
+  "module": "steganography",
+  "submodule": "",
+  "title": "Steganography: Concepts & Hiding vs Encrypting",
+  "description": "Learn how steganography conceals a secret payload inside an ordinary cover medium, how it differs from encryption under Kerckhoffs's Principle, and why Orbit Bank monitors benign watermarking versus covert exfiltration.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's media review lab, 192.168.56.0/24",
+  "estimatedMinutes": 6,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1027",
+      "techniqueName": "Obfuscated Files or Information",
+      "url": "https://attack.mitre.org/techniques/T1027/"
+    },
+    {
+      "tactic": "Exfiltration",
+      "techniqueId": "T1048",
+      "techniqueName": "Exfiltration Over Alternative Protocol",
+      "url": "https://attack.mitre.org/techniques/T1048/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Media Upload Review",
+      "metrics": [
+        {
+          "label": "CARRIER FILE",
+          "value": "banner.png"
+        },
+        {
+          "label": "VISUAL CHECK",
+          "value": "Normal"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank Media Lab · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "user",
+          "label": "Design Team",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Media Gateway",
+          "sub": "checks uploads",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Brand Portal",
+          "sub": "192.168.56.10",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "staff",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "staff",
+          "to": "portal",
+          "pill": "banner.png",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Scope: 192.168.56.0/24\nQuestion: Can an ordinary PNG hide secret data unseen?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:00:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Design workstation 192.168.56.15 uploaded banner.png to portal.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's media review lab. Staff upload promotional images and scanned receipts through our internal portal every day. An image may look totally normal to human eyes, yet still conceal hidden bytes inside it. Today we explore how steganography hides the very existence of secret data."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Secret Hiding vs Encryption",
+      "metrics": [
+        {
+          "label": "CRYPTO GOAL",
+          "value": "Unreadable"
+        },
+        {
+          "label": "STEGO GOAL",
+          "value": "Invisible"
+        },
+        {
+          "label": "KERCKHOFFS",
+          "value": "Key Secret"
+        }
+      ],
+      "zones": [
+        {
+          "id": "compare-zone",
+          "label": "Confidentiality vs Concealment",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sender",
+          "kind": "laptop",
+          "label": "Sender Host",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "crypto",
+          "kind": "server",
+          "label": "Encryption",
+          "sub": "looks scrambled",
+          "x": 400,
+          "y": 190,
+          "tone": "green"
+        },
+        {
+          "id": "stego",
+          "kind": "server",
+          "label": "Steganography",
+          "sub": "looks innocent",
+          "x": 400,
+          "y": 325,
+          "tone": "blue"
+        },
+        {
+          "id": "observer",
+          "kind": "user",
+          "label": "Observer",
+          "sub": "watches channel",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sender",
+          "to": "crypto"
+        },
+        {
+          "from": "sender",
+          "to": "stego"
+        },
+        {
+          "from": "crypto",
+          "to": "observer",
+          "dashed": true
+        },
+        {
+          "from": "stego",
+          "to": "observer"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sender",
+          "to": "crypto",
+          "pill": "ciphertext (obvious)",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "sender",
+          "to": "stego",
+          "pill": "innocent cover",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CRYPTO VS STEGO",
+          "text": "Encryption: hides meaning (ciphertext is obvious)\nSteganography: hides existence inside a cover medium\nKerckhoffs: security rests in the key, not hiding the method",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:01:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Comparison check: encrypted payload triggers curiosity; stego-object blends into normal traffic"
+        }
+      ],
+      "narration": {
+        "en": "Encryption scrambles data so nobody without the key can read it, yet everyone can see a secret is being sent. Under Kerckhoffs's Principle, strong cryptography stays safe even if the algorithm is public, because only the key is secret. Steganography works differently by hiding the fact that any secret message exists at all."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Cover Medium, Payload & Watermarking",
+      "metrics": [
+        {
+          "label": "COVER",
+          "value": "Image/Audio"
+        },
+        {
+          "label": "PAYLOAD",
+          "value": "Hidden Bits"
+        },
+        {
+          "label": "BENIGN USE",
+          "value": "Watermarks"
+        }
+      ],
+      "zones": [
+        {
+          "id": "anatomy-zone",
+          "label": "Embedding Pipeline · Cover + Payload -> Stego-Object",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cover",
+          "kind": "laptop",
+          "label": "Cover Medium",
+          "sub": "clean photo.png",
+          "x": 145,
+          "y": 195
+        },
+        {
+          "id": "payload",
+          "kind": "database",
+          "label": "Payload + Key",
+          "sub": "encrypted secret",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "embedder",
+          "kind": "server",
+          "label": "Embed / Watermark",
+          "sub": "blends bits gently",
+          "x": 400,
+          "y": 260,
+          "tone": "green"
+        },
+        {
+          "id": "stegoobj",
+          "kind": "cloud",
+          "label": "Stego-Object",
+          "sub": "ordinary appearance",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "cover",
+          "to": "embedder"
+        },
+        {
+          "from": "payload",
+          "to": "embedder"
+        },
+        {
+          "from": "embedder",
+          "to": "stegoobj"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "cover",
+          "to": "embedder",
+          "pill": "carrier bytes",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 0.4,
+          "action": "flow",
+          "from": "payload",
+          "to": "embedder",
+          "pill": "secret / mark",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "embedder",
+          "to": "stegoobj",
+          "pill": "stego-object",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CORE TERMINOLOGY",
+          "text": "Cover Medium (Carrier) + Payload -> Stego-Object\nBenign Watermark: proves ownership / traces doc leaks\nSecurity Rule: encrypt sensitive payloads before hiding",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:02:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Document watermarking active on Orbit Bank draft PDFs for leak attribution"
+        }
+      ],
+      "narration": {
+        "en": "Every steganography workflow combines an innocent cover medium, also called a carrier, with a hidden payload to create a stego-object. Defenders also use benign digital watermarking to stamp draft files with ownership tags so leaks can be traced. Because hiding alone fails once someone inspects the file, sensitive payloads should still be encrypted first."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Covert Exfiltration Inside Ordinary Media",
+      "metrics": [
+        {
+          "label": "VISIBLE TYPE",
+          "value": "PNG Image"
+        },
+        {
+          "label": "DLP TEXT HIT",
+          "value": "None"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "egress-zone",
+          "label": "Orbit Bank Egress Boundary · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "insider",
+          "kind": "attacker",
+          "label": "Compromised Host",
+          "sub": "192.168.56.25",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Egress Proxy",
+          "sub": "keyword DLP + size",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "ext",
+          "kind": "cloud",
+          "label": "External Sink",
+          "sub": "198.51.100.40",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "anomaly telemetry",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "insider",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "ext"
+        },
+        {
+          "from": "proxy",
+          "to": "siem",
+          "dashed": true,
+          "label": "proxy audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "insider",
+          "to": "ext",
+          "pill": "POST promo-shot.png",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "insider",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 1,
+          "value": "Bypassed",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "COVERT EXFILTRATION",
+          "tone": "alert",
+          "text": "Plain CSV blocked by keyword DLP\nHidden inside PNG carrier -> keyword scan sees pixels\nBlends into normal web media uploads",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "proxy",
+          "to": "siem",
+          "pill": "alert: anomalous PNG",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=192.168.56.25 DST=198.51.100.40\nEVENT=Unusual media upload from ledger host\nFLAG=High carrier entropy + unapproved host",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:03:04",
+          "source": "web",
+          "severity": "warn",
+          "message": "Host 192.168.56.25 uploaded 4.2 MB PNG to uncategorised host 198.51.100.40"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:03:06",
+          "source": "siem",
+          "severity": "alert",
+          "message": "DLP anomaly: finance workstation uploading large unapproved PNG media",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is why covert hiding threatens Orbit Bank. Plain text exports trigger Data Loss Prevention keyword rules right away, so a threat actor hides stolen data inside an ordinary PNG image instead. Flip to Defender View to see how proxy telemetry and destination anomalies still catch the suspicious upload."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Covert Media Flows in Telemetry",
+      "metrics": [
+        {
+          "label": "DLP CONTEXT",
+          "value": "Flagged"
+        },
+        {
+          "label": "ENTROPY",
+          "value": "Elevated"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Ledger Endpoint",
+          "sub": "192.168.56.25",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "ids",
+          "kind": "firewall",
+          "label": "Web Proxy & DLP",
+          "sub": "metadata + entropy",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "edr",
+          "kind": "server",
+          "label": "Endpoint Sensor",
+          "sub": "process history",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates context",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "ids"
+        },
+        {
+          "from": "ids",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "edr",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "ids",
+          "pill": "4.2 MB PNG POST",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ids",
+          "to": "siem",
+          "pill": "entropy + dest alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "edr",
+          "to": "siem",
+          "pill": "archive read -> PNG write",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SOC CORRELATION",
+          "tone": "alert",
+          "text": "1. Non-design host sending large PNGs externally\n2. File entropy & chunk metadata deviate from baseline\n3. Endpoint read sensitive DB export seconds prior",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:04:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Proxy inspection: PNG upload entropy spike and unrecognised encoder tag"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-301: Correlated DB export read followed by external image upload"
+        }
+      ],
+      "narration": {
+        "en": "Defenders do not rely on spotting pixel changes by eye. Instead, the proxy checks why a finance workstation is uploading large images to an unfamiliar external address. When the SIEM pairs that metadata anomaly with endpoint file-access logs, the hidden channel stands out clearly."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Stopping Covert Carriers at the Boundary",
+      "metrics": [
+        {
+          "label": "EGRESS POLICY",
+          "value": "Allowlist"
+        },
+        {
+          "label": "CDR SANITISE",
+          "value": "Enabled"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "Low"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Hardened Media Pipeline · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Staff Endpoint",
+          "sub": "192.168.56.25",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "cdr",
+          "kind": "firewall",
+          "label": "CDR & Egress GW",
+          "sub": "re-encodes + allowlist",
+          "x": 395,
+          "y": 255,
+          "progress": {
+            "label": "sanitised flows",
+            "value": 45
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Approved Partner",
+          "sub": "clean rebuilt PNG",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "cdr"
+        },
+        {
+          "from": "cdr",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "cdr",
+          "pill": "untrusted PNG",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "cdr"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "cdr",
+          "value": 100,
+          "label": "sanitised flows"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "cdr",
+          "to": "portal",
+          "pill": "rebuilt clean PNG",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Restrict media egress via domain allowlists\n2. Re-encode images with CDR to strip hidden bits\n3. Use robust corporate watermarking for leak tracking",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:05:02",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Egress policy blocked upload to uncategorised destination 198.51.100.40"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:05:04",
+          "source": "system",
+          "severity": "info",
+          "message": "CDR gateway rebuilt approved image and stripped non-visual metadata"
+        }
+      ],
+      "narration": {
+        "en": "Strong defences break covert steganography without hurting legitimate business media. Restricting uploads to approved domains stops unvetted external drops. Content Disarm and Reconstruction then re-encodes allowed images, stripping hidden bits while preserving benign corporate watermarks inside approved workflows."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Steganography Concepts to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0005/10"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1027",
+          "techniqueName": "Obfuscated Files or Information",
+          "url": "https://attack.mitre.org/techniques/T1027/"
+        },
+        {
+          "tactic": "Exfiltration",
+          "techniqueId": "T1048",
+          "techniqueName": "Exfiltration Over Alternative Protocol",
+          "url": "https://attack.mitre.org/techniques/T1048/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "stego",
+          "kind": "attacker",
+          "label": "Hidden Carrier",
+          "sub": "T1027 · T1048",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1027 & T1048",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "NIST SI-3 / SC-7",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "stego",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "stego",
+          "to": "siem",
+          "pill": "T1027 / T1048",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "triage + CDR",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "ATT&CK T1027: Obfuscated Files or Information (Stego)\nATT&CK T1048: Exfiltration Over Alternative Protocol\nNIST SP 800-53: SI-3, SI-4, SC-7 boundary & media checks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped covert media alerts to MITRE ATT&CK T1027 & T1048 and NIST SP 800-53 SI-3/SC-7"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, hiding payloads or data inside media falls under T1027 Obfuscated Files or Information. Moving hidden data out via benign uploads maps to T1048 Exfiltration Over Alternative Protocol. Pairing these detections with NIST SP 800-53 SI-3 and SC-7 boundary controls keeps media pipelines safe."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Concealment vs Confidentiality",
+      "metrics": [
+        {
+          "label": "KEY RULE",
+          "value": "Kerckhoffs"
+        },
+        {
+          "label": "ATT&CK",
+          "value": "T1027"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cover",
+          "kind": "laptop",
+          "label": "Cover + Payload",
+          "sub": "stego-object",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "crypto",
+          "kind": "server",
+          "label": "Encrypt First",
+          "sub": "Kerckhoffs's Principle",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "defence",
+          "kind": "siem",
+          "label": "CDR & Egress DLP",
+          "sub": "inspect & normalise",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "cover",
+          "to": "crypto"
+        },
+        {
+          "from": "crypto",
+          "to": "defence"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "cover",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "crypto",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "defence",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Stego hides presence; encryption hides meaning\n2. Never rely on secret algorithms (Kerckhoffs's Principle)\n3. Combine egress allowlists, CDR, and SIEM monitoring",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: steganography embeds a payload inside an ordinary cover medium to hide that communication is occurring, whereas encryption protects confidentiality via a secret key. Benign watermarking tracks document provenance, while covert uploads raise exfiltration risk. Strong egress allowlists, CDR sanitisation, and SIEM correlation keep Orbit Bank protected."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the main difference between cryptography and steganography?",
+      "options": [
+        "Cryptography hides the meaning of data using a key, while steganography hides the very existence of the message inside a cover medium",
+        "Steganography always provides stronger mathematical confidentiality than AES-256",
+        "Cryptography only works on image files, while steganography only works on TCP packets",
+        "Steganography requires no carrier file to transmit data"
+      ],
+      "answer": 0,
+      "why": "Encryption scrambles plaintext into visible ciphertext, whereas steganography conceals a payload inside an innocent-looking cover medium so observers do not notice a secret exists."
+    },
+    {
+      "q": "According to Kerckhoffs's Principle, what should keep a protected message secure?",
+      "options": [
+        "Keeping the embedding software's algorithm permanently secret",
+        "Keeping the secret key private even if the algorithm is publicly known",
+        "Renaming a ZIP archive to .png without changing any bytes",
+        "Using larger image dimensions on public web pages"
+      ],
+      "answer": 1,
+      "why": "Kerckhoffs's Principle states that security must depend on the secrecy of the key rather than hiding how the system works."
+    },
+    {
+      "q": "How does benign digital watermarking differ from covert data exfiltration?",
+      "options": [
+        "Watermarking embeds ownership or leak-tracking tags for authorised governance, whereas covert exfiltration smuggles sensitive data past security controls",
+        "Watermarking deletes the original cover image automatically",
+        "Covert exfiltration is required by NIST SP 800-53 SI-3",
+        "Watermarking disables all firewall logging"
+      ],
+      "answer": 0,
+      "why": "Organisations embed benign watermarks to trace document provenance or prove ownership, while attackers abuse steganography to sneak stolen data or payloads past DLP."
+    },
+    {
+      "q": "Which combination best protects Orbit Bank against covert data exfiltration in uploaded images?",
+      "options": [
+        "Disabling proxy logs so image transfers run faster",
+        "Allowing any workstation to POST uncompressed images to uncategorised external hosts",
+        "Egress domain allowlists, Content Disarm & Reconstruction (CDR), and SIEM correlation",
+        "Replacing TLS with unencrypted HTTP for internal images"
+      ],
+      "answer": 2,
+      "why": "Egress allowlists restrict destinations, CDR re-encodes media to strip hidden bits, and SIEM correlation connects unusual uploads to endpoint activity."
+    }
+  ],
+  "glossary": [
+    "Steganography",
+    "Cover Medium",
+    "Stego-Object",
+    "Kerckhoffs's Principle",
+    "Digital Watermarking",
+    "Content Disarm & Reconstruction (CDR)",
+    "Payload",
+    "Exfiltration",
+    "Entropy",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1048/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1048/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ]
+}

@@ -1,0 +1,1010 @@
+{
+  "id": "linux-logs-and-journalctl",
+  "route": "linux/logs-and-journalctl",
+  "module": "linux",
+  "title": "Linux: Logs & journalctl Investigation",
+  "description": "Investigate /var/log/auth.log, syslog, and systemd journalctl filters on Orbit Bank's bastion host to spot SSH brute-force attempts and preserve evidence.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's SSH bastion and app servers in 10.10.20.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1110",
+      "techniqueName": "Brute Force"
+    },
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1070",
+      "techniqueName": "Indicator Removal"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Investigating Bastion Login Spikes",
+      "metrics": [
+        {
+          "label": "JOURNAL ENTRIES",
+          "value": "19,400"
+        },
+        {
+          "label": "SSH FAILURES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "bastion-zone",
+          "label": "Orbit Bank Bastion Segment · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "SOC Responder",
+          "sub": "10.10.10.25",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "bastion.orbitbank.lab",
+          "sub": "10.10.20.12",
+          "x": 410,
+          "y": 225
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Collector",
+          "sub": "10.10.40.10",
+          "x": 640,
+          "y": 295
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "bastion"
+        },
+        {
+          "from": "bastion",
+          "to": "siem",
+          "dashed": true,
+          "label": "rsyslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "bastion",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Host: bastion.orbitbank.lab (10.10.20.12)\nSources: /var/log/auth.log, syslog, systemd journal",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Log review started on bastion.orbitbank.lab (10.10.20.12)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome back to Orbit Bank's lab. The SSH bastion at 10.10.20.12 reported sluggish authentication prompts this morning. You will inspect both classic text logs under /var/log and the systemd journal to find out what hit the server."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Text Logs vs systemd Journal",
+      "metrics": [
+        {
+          "label": "JOURNAL ENTRIES",
+          "value": "19,400"
+        },
+        {
+          "label": "SSH FAILURES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "log-arch",
+          "label": "Linux Logging Architecture",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sshd",
+          "kind": "server",
+          "label": "sshd & Kernel",
+          "sub": "event producers",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "journald",
+          "kind": "database",
+          "label": "systemd-journald",
+          "sub": "indexed binary journal",
+          "x": 405,
+          "y": 205
+        },
+        {
+          "id": "rsyslog",
+          "kind": "siem",
+          "label": "/var/log/auth.log",
+          "sub": "& /var/log/syslog",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sshd",
+          "to": "journald"
+        },
+        {
+          "from": "journald",
+          "to": "rsyslog",
+          "label": "forwards"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sshd",
+          "to": "journald",
+          "pill": "structured event",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "journald",
+          "to": "rsyslog",
+          "pill": "auth.log / syslog",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TWO LOG LAYERS",
+          "text": "/var/log/auth.log -> logins, sudo, PAM\n/var/log/syslog   -> general daemon messages\njournalctl        -> queries systemd-journald",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "systemd-journald capturing unit metadata and forwarding auth facility to rsyslog"
+        }
+      ],
+      "narration": {
+        "en": "Modern Linux hosts record events in two complementary places. Systemd-journald stores structured binary records with rich unit and priority metadata, which you query with journalctl. Meanwhile, rsyslog writes plain-text files like /var/log/auth.log for logins and /var/log/syslog for general system activity."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Filtering with journalctl Flags",
+      "metrics": [
+        {
+          "label": "JOURNAL ENTRIES",
+          "value": "19,400"
+        },
+        {
+          "label": "FILTERED",
+          "value": "85"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "query-zone",
+          "label": "Indexed Journal Query Engine",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "journal",
+          "kind": "database",
+          "label": "Binary Journal",
+          "sub": "19,400 records",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "filter",
+          "kind": "laptop",
+          "label": "journalctl",
+          "sub": "-u ssh -p warning",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "output",
+          "kind": "siem",
+          "label": "Time-Sliced View",
+          "sub": "--since / --until",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "journal",
+          "to": "filter"
+        },
+        {
+          "from": "filter",
+          "to": "output"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "journal",
+          "to": "filter",
+          "pill": "-u ssh",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "filter",
+          "to": "output",
+          "pill": "--since '1 hour ago'",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "85"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "JOURNALCTL FILTERS",
+          "text": "journalctl -u ssh --since \"1 hour ago\"\njournalctl -p err..emerg   # priority 0..3\njournalctl -u ssh -f       # follow live",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:11",
+          "source": "system",
+          "severity": "info",
+          "message": "Filtered journal by unit=ssh and priority<=warning: 85 matching records"
+        }
+      ],
+      "narration": {
+        "en": "Because the journal is indexed, journalctl filters fast. Minus u narrows output to a single service unit such as ssh, minus p selects syslog priorities from 0 emergency down to 7 debug, and minus minus since with minus minus until locks your query to an exact incident window."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "SSH Brute-Force Burst vs Auth Telemetry",
+      "metrics": [
+        {
+          "label": "JOURNAL ENTRIES",
+          "value": "19,580"
+        },
+        {
+          "label": "SSH FAILURES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "bastion-dmz",
+          "label": "Bastion Host · 10.10.20.12",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "attacker",
+          "kind": "attacker",
+          "label": "Rogue Lab Host",
+          "sub": "192.168.56.99",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "bastion sshd",
+          "sub": "TCP port 22",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit Bank SIEM",
+          "sub": "auth.log alert",
+          "x": 635,
+          "y": 325,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "attacker",
+          "to": "bastion"
+        },
+        {
+          "from": "bastion",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "attacker",
+          "to": "bastion",
+          "pill": "SSH login burst",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "metric",
+          "index": 1,
+          "value": "180",
+          "view": "attacker"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "THREAT BEHAVIOUR",
+          "text": "High-rate SSH authentication guesses from 192.168.56.99\nTesting common usernames against bastion:22",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "bastion",
+          "to": "siem",
+          "pill": "180 Failed password",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 1,
+          "value": "180",
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "auth.log: Failed password for invalid user admin from 192.168.56.99\njournald: pam_unix(sshd:auth): authentication failure",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "11:03:12",
+          "source": "auth",
+          "severity": "warn",
+          "message": "sshd: Invalid user admin from 192.168.56.99 port 51422"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:03:15",
+          "source": "siem",
+          "severity": "alert",
+          "message": "SSH brute-force threshold exceeded: 180 failures from 192.168.56.99 in 45s",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When an unapproved host runs rapid SSH login guesses against port 22, every failed attempt writes a noisy trail into both /var/log/auth.log and systemd-journald. Switch to Defender View to watch those failures trigger a SIEM brute-force alert."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Confirming Scope in auth.log and journalctl",
+      "metrics": [
+        {
+          "label": "SSH FAILURES",
+          "value": "180"
+        },
+        {
+          "label": "ACCEPTED",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-check",
+          "label": "Defender Investigation · Orbit Bank SOC",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "bastion journal",
+          "sub": "10.10.20.12",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "analyst",
+          "kind": "laptop",
+          "label": "SOC Check",
+          "sub": "failures vs Accepted",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Case #OB-215",
+          "sub": "0 logins succeeded",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "bastion",
+          "to": "analyst"
+        },
+        {
+          "from": "analyst",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "bastion",
+          "to": "analyst",
+          "pill": "journalctl -u ssh",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "analyst",
+          "to": "siem",
+          "pill": "0 Accepted",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TRIAGE CHECKS",
+          "tone": "alert",
+          "text": "journalctl -u ssh --since \"11:00\" | grep -E \"Failed|Accepted\"\n# Confirm 0 'Accepted' lines from 192.168.56.99",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:04:00",
+          "source": "auth",
+          "severity": "warn",
+          "message": "180 Failed password events from 192.168.56.99 between 11:03:00 and 11:03:45"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:04:04",
+          "source": "siem",
+          "severity": "info",
+          "message": "Verified zero Accepted logins from 192.168.56.99; no account compromise"
+        }
+      ],
+      "narration": {
+        "en": "The most important triage question during a brute-force spike is whether any attempt succeeded. By filtering journalctl for both Failed and Accepted lines in that time window, the analyst confirms 180 failures and zero accepted logins."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Preserving Logs Across Reboots and Host Compromise",
+      "metrics": [
+        {
+          "label": "PERSISTENCE",
+          "value": "ON"
+        },
+        {
+          "label": "FORWARDING",
+          "value": "TLS"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "log-preserve",
+          "label": "Log Preservation Controls",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "Persistent Journal",
+          "sub": "/var/log/journal",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "rsyslog",
+          "kind": "firewall",
+          "label": "TLS Forwarding",
+          "sub": "rsyslog + logrotate",
+          "x": 405,
+          "y": 255,
+          "progress": {
+            "label": "preservation controls",
+            "value": 40
+          }
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Off-Host Archive",
+          "sub": "10.10.40.10",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "bastion",
+          "to": "rsyslog"
+        },
+        {
+          "from": "rsyslog",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "bastion",
+          "to": "rsyslog",
+          "pill": "Storage=persistent",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "rsyslog",
+          "to": "siem",
+          "pill": "encrypted stream",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "rsyslog",
+          "value": 100,
+          "label": "preservation controls"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LOG PRESERVATION",
+          "tone": "defence",
+          "text": "# /etc/systemd/journald.conf\nStorage=persistent\n# Forward syslog over TLS to 10.10.40.10",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:05:10",
+          "source": "system",
+          "severity": "info",
+          "message": "journald Storage=persistent enabled; logs survive reboots under /var/log/journal"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:05:12",
+          "source": "siem",
+          "severity": "info",
+          "message": "Remote TLS log shipping verified for bastion.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "By default, some Linux builds keep systemd journals in memory only, so a reboot wipes the trail. Setting Storage=persistent writes logs to /var/log/journal, and shipping rsyslog over TLS to Orbit Bank's SIEM preserves evidence even if the local host is tampered with."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Brute Force and Log Clearing",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1110 / T1070"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1110",
+          "techniqueName": "Brute Force"
+        },
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1070",
+          "techniqueName": "Indicator Removal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "brute",
+          "kind": "laptop",
+          "label": "Auth Bursts",
+          "sub": "T1110 · Credential Access",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Rules",
+          "sub": "T1110 & T1070",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "contains & preserves",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "brute",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "brute",
+          "to": "siem",
+          "pill": "T1110 / T1070",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "alert playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1110: Brute Force (watch auth.log spikes)\nT1070: Indicator Removal (watch log gaps)\nControl: Persistent journal + off-host SIEM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped auth spike and log-gap detection rules to MITRE ATT&CK T1110 and T1070"
+        }
+      ],
+      "narration": {
+        "en": "Teams map rapid login guessing to T1110 Brute Force and local log deletion to T1070 Indicator Removal. Alerting on both failed-login bursts and unexpected logging gaps closes the blind spot."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Reliable Logs Win Investigations",
+      "metrics": [
+        {
+          "label": "AUTH LOGS",
+          "value": "VERIFIED"
+        },
+        {
+          "label": "JOURNALD",
+          "value": "PERSISTENT"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "COMPLETE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "auth.log & syslog",
+          "sub": "text audit trails",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "journal",
+          "kind": "laptop",
+          "label": "journalctl",
+          "sub": "-u, -p, --since",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Off-Host SIEM",
+          "sub": "tamper-resistant copy",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "journal"
+        },
+        {
+          "from": "journal",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "auth",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "journal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Check /var/log/auth.log for SSH & sudo\n2. Slice systemd logs via -u, -p, --since\n3. Enable Storage=persistent + SIEM shipping",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for logs & journalctl quiz"
+        }
+      ],
+      "narration": {
+        "en": "To summarise: /var/log/auth.log and syslog provide human-readable records, while journalctl filters systemd logs by unit, priority, and time range. Make journals persistent and forward logs off-host so evidence always survives."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which file on Debian/Ubuntu systems primarily records SSH authentication attempts and sudo usage?",
+      "options": ["/var/log/auth.log", "/var/log/apt/history.log", "/etc/hostname", "/tmp/ssh.log"],
+      "answer": 0,
+      "why": "Authentication and privilege-escalation events from PAM, sshd, and sudo are routed to /var/log/auth.log."
+    },
+    {
+      "q": "What does the command journalctl -u ssh -p err --since \"2 hours ago\" return?",
+      "options": [
+        "All kernel debug messages since boot",
+        "Error-priority and higher messages for the ssh unit in the past two hours",
+        "Only successful logins from yesterday",
+        "A list of all installed systemd timers"
+      ],
+      "answer": 1,
+      "why": "-u filters by the ssh systemd unit, -p err limits output to priority 3 (err) and more severe, and --since sets the start time."
+    },
+    {
+      "q": "Why should Storage=persistent be configured in /etc/systemd/journald.conf on production servers?",
+      "options": [
+        "So logs are written to disk under /var/log/journal and survive system reboots",
+        "So journald automatically deletes old logs every 5 minutes",
+        "So SSH disables password prompts automatically",
+        "So syslog stops listening on local sockets"
+      ],
+      "answer": 0,
+      "why": "Volatile in-memory journals are lost on reboot; Storage=persistent stores journal data safely on disk."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes repeated automated password guessing against an SSH service?",
+      "options": [
+        "T1110 — Brute Force",
+        "T1083 — File and Directory Discovery",
+        "T1053 — Scheduled Task/Job",
+        "T1562 — Impair Defenses"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1110 (Brute Force) covers systematically guessing account credentials against authentication services."
+    }
+  ],
+  "glossary": ["journalctl", "rsyslog", "auth.log", "Brute Force", "SIEM", "MITRE ATT&CK"],
+  "references": [
+    "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1070/",
+    "https://www.cisecurity.org/cis-benchmarks"
+  ],
+  "sources": [
+    "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1070/",
+    "https://www.cisecurity.org/cis-benchmarks"
+  ]
+}

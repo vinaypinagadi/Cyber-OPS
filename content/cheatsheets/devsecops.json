@@ -1,0 +1,99 @@
+{
+  "id": "devsecops",
+  "title": "DevSecOps & CI Security Gates Cheat Sheet",
+  "module": "devsecops",
+  "tags": ["devsecops", "ci-cd"],
+  "summary": "DevSecOps embeds automated security gates—SAST, SCA, container scanning, secret detection, and signed provenance—directly into CI/CD pipelines before code reaches production.",
+  "whenToUse": "Use when setting up pull-request security checks, configuring pre-commit secret hooks, scanning container images, or verifying build provenance and artifact signatures.",
+  "labWarning": "Test CI gates, pre-commit hooks, and signature verification only on your own lab repositories and local container registries (such as registry.lab:5000 or 192.168.56.x).",
+  "groups": [
+    {
+      "name": "SAST, SCA & container CI gates",
+      "commands": [
+        {
+          "cmd": "semgrep scan --config p/owasp-top-ten --error ./src",
+          "explain": "Run Static Application Security Testing (SAST) with Semgrep on source code and fail the CI step (--error) when blocking patterns appear.",
+          "output": "Findings: 1 blocking rule hit in src/routes/auth.ts",
+          "defenderSees": "CI runner logs record rule IDs, commit SHA, and blocked pull-request status checks in repository audit events."
+        },
+        {
+          "cmd": "trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 .",
+          "explain": "Run Software Composition Analysis (SCA) and IaC misconfiguration checks on manifests and lockfiles, failing builds on High or Critical issues.",
+          "defenderSees": "Pipeline telemetry tracks open vulnerability counts per service and alerts AppSec dashboards when critical flaws block merges."
+        },
+        {
+          "cmd": "trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 registry.lab:5000/api:1.4",
+          "explain": "Scan a built container image for OS and library vulnerabilities that already have upstream fixes before promoting the image.",
+          "output": "registry.lab:5000/api:1.4 (alpine 3.20) - Total: 0 (HIGH: 0, CRITICAL: 0)",
+          "defenderSees": "Container registry webhooks and CI logs store image digests alongside scan pass/fail attestations."
+        }
+      ]
+    },
+    {
+      "name": "Secret scanning & pre-commit hooks",
+      "commands": [
+        {
+          "cmd": "gitleaks protect --staged --verbose",
+          "explain": "Run Gitleaks as a local pre-commit hook to block API keys, tokens, or private keys before they enter Git commit history.",
+          "output": "WRN leaks found: 1 (generic-api-key in .env.local)",
+          "defenderSees": "Local hooks prevent accidental commits; server-side push protection logs blocked secret pushes and alerts security teams."
+        },
+        {
+          "cmd": "gitleaks detect --source . --log-opts=\"origin/main..HEAD\" --exit-code 1",
+          "explain": "Scan only new pull-request commits in CI to stop leaked credentials from merging into protected branches.",
+          "defenderSees": "Git platform audit logs record failed secret checks and trigger automated credential revocation workflows."
+        },
+        {
+          "cmd": "git config --local core.hooksPath .githooks",
+          "explain": "Configure a lab repository to use tracked hook scripts so every contributor runs consistent pre-commit secret checks."
+        }
+      ]
+    },
+    {
+      "name": "SLSA provenance & cosign signature checks",
+      "commands": [
+        {
+          "cmd": "cosign sign --yes registry.lab:5000/api@sha256:9f86d081884c7d659a2feaa0c55ad015",
+          "explain": "Sign a container image by its immutable SHA-256 digest using Sigstore Cosign OIDC identity rather than a mutable tag like :latest.",
+          "defenderSees": "Transparency logs and CI OIDC issuer logs record which workflow signed the exact image digest."
+        },
+        {
+          "cmd": "cosign verify --certificate-identity https://git.internal/org/api/.github/workflows/release.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.internal registry.lab:5000/api@sha256:9f86d081884c7d659a2feaa0c55ad015",
+          "explain": "Verify at deploy time that the image signature matches the expected trusted CI workflow identity and OIDC issuer.",
+          "output": "Verification for registry.lab:5000/api@sha256:9f86d081... OK",
+          "defenderSees": "Cluster admission controllers log and reject unsigned or untrusted-origin container deployments."
+        },
+        {
+          "cmd": "slsa-verifier verify-image registry.lab:5000/api@sha256:9f86d081884c7d659a2feaa0c55ad015 --provenance-path provenance.intoto.jsonl --source-uri git+https://git.internal/org/api",
+          "explain": "Verify SLSA build provenance to confirm the artifact was compiled by an isolated CI builder from the declared source repository.",
+          "output": "PASSED: Verified SLSA provenance",
+          "defenderSees": "Supply-chain policy gates record SLSA provenance verification before promoting artifacts to deployment."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Running security scanners in warning-only mode indefinitely, causing teams to ignore Critical findings",
+    "Removing a leaked secret in a follow-up commit without revoking and rotating it (the key remains in Git history)",
+    "Signing or deploying mutable image tags like :latest instead of immutable sha256 digests",
+    "Granting CI build jobs broad long-lived cloud keys instead of scoped short-lived OIDC workload identities"
+  ],
+  "defence": [
+    "Enforce branch protection requiring passing SAST, SCA, and secret-scanning checks before merging to main",
+    "Combine local pre-commit secret hooks with server-side Git push protection and automated token revocation",
+    "Require SLSA provenance and digest-pinned Cosign verification at Kubernetes or runtime admission gates",
+    "Pin third-party CI actions by full commit SHA and isolate build runners from production credentials"
+  ],
+  "relatedLessons": [
+    "devsecops-ci-security-gates",
+    "devsecops-secrets-in-code",
+    "devsecops-supply-chain-attacks"
+  ],
+  "sources": [
+    "https://slsa.dev/spec/v1.0/levels",
+    "https://docs.sigstore.dev/cosign/verifying/verify/",
+    "https://owasp.org/www-project-devsecops-guideline/",
+    "https://csrc.nist.gov/pubs/sp/800/218/final"
+  ],
+  "lastReviewed": "2026-11-30"
+}

@@ -1,0 +1,1057 @@
+{
+  "id": "foundations-attack-kill-chain",
+  "route": "security-foundations/attack-kill-chain",
+  "module": "security-foundations",
+  "title": "Foundations: The Cyber Attack Kill Chain",
+  "description": "Understand the seven stages of the Cyber Kill Chain from Reconnaissance to Actions on Objectives, and see how Orbit Bank defenders break the chain early using layered controls.",
+  "level": "beginner",
+  "scenario": "Orbit Bank corporate email and workstation perimeter (192.168.10.0/24 -> 10.10.30.0/24)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Reconnaissance",
+      "techniqueId": "T1595",
+      "techniqueName": "Active Scanning",
+      "url": "https://attack.mitre.org/techniques/T1595/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1566",
+      "techniqueName": "Phishing",
+      "url": "https://attack.mitre.org/techniques/T1566/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Why Intrusions Unfold in Stages",
+      "metrics": [
+        {
+          "label": "PHASES",
+          "value": "7"
+        },
+        {
+          "label": "GOAL",
+          "value": "BREAK EARLY"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "perimeter",
+          "label": "Orbit Bank Perimeter & Branch · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "cloud",
+          "label": "External Network",
+          "sub": "203.0.113.0/24",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "Email & Web Gate",
+          "sub": "first checkpoint",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Teller Workstation",
+          "sub": "192.168.10.25",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "ext",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "staff"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ext",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "ext",
+          "to": "gate",
+          "pill": "Recon -> Delivery",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 3.5,
+          "action": "flow",
+          "from": "gate",
+          "to": "staff",
+          "pill": "Checked & Logged",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THE DEFENDER ADVANTAGE",
+          "text": "An intrusion is a chain of linked steps.\nBreak any single link early and the objective fails.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:00:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Kill chain tabletop briefing started for Orbit Bank branch perimeter"
+        }
+      ],
+      "narration": {
+        "en": "Real-world cyber intrusions rarely succeed in a single step. Instead, they unfold as a sequence of stages—from initial research all the way to a final goal. Thinking in terms of a kill chain helps Orbit Bank defenders spot and break that sequence as early as possible."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Seven Phases of the Cyber Kill Chain",
+      "metrics": [
+        {
+          "label": "EARLY STAGES",
+          "value": "1 - 3"
+        },
+        {
+          "label": "HOST STAGES",
+          "value": "4 - 5"
+        },
+        {
+          "label": "IMPACT STAGES",
+          "value": "6 - 7"
+        }
+      ],
+      "zones": [
+        {
+          "id": "chain-zone",
+          "label": "7-Phase Intrusion Lifecycle",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "early",
+          "kind": "cloud",
+          "label": "1-3: Recon, Weaponize, Deliver",
+          "sub": "before code runs",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "mid",
+          "kind": "laptop",
+          "label": "4-5: Exploit & Install",
+          "sub": "foothold on host",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "late",
+          "kind": "server",
+          "label": "6-7: C2 & Objectives",
+          "sub": "beacon + goal",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "early",
+          "to": "mid"
+        },
+        {
+          "from": "mid",
+          "to": "late"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "early",
+          "to": "mid",
+          "pill": "Phases 1 -> 4",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "mid",
+          "to": "late",
+          "pill": "Phases 5 -> 7",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THE 7 PHASES",
+          "text": "1. Reconnaissance  2. Weaponization  3. Delivery\n4. Exploitation    5. Installation   6. C2\n7. Actions on Objectives",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:01:06",
+          "source": "system",
+          "severity": "info",
+          "message": "Reviewed 7-phase Kill Chain grouping: pre-foothold vs post-foothold"
+        }
+      ],
+      "narration": {
+        "en": "The classic Cyber Kill Chain has seven phases. First comes Reconnaissance to gather targets, Weaponization to prepare a lure or package, and Delivery over email or web. Next are Exploitation and Installation on a host, followed by Command and Control signaling and finally Actions on Objectives."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Why Breaking Early Links Costs Less",
+      "metrics": [
+        {
+          "label": "PHASE 3 STOP",
+          "value": "CHEAP"
+        },
+        {
+          "label": "PHASE 7 STOP",
+          "value": "COSTLY"
+        },
+        {
+          "label": "STRATEGY",
+          "value": "LAYERED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "layered-zone",
+          "label": "Defense-in-Depth Across the Chain",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mail",
+          "kind": "firewall",
+          "label": "Delivery Filter",
+          "sub": "breaks Phase 3",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "edr",
+          "kind": "laptop",
+          "label": "Patched EDR Host",
+          "sub": "breaks Phases 4-5",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "egress",
+          "kind": "router",
+          "label": "Egress DNS / Proxy",
+          "sub": "breaks Phase 6",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "mail",
+          "to": "edr"
+        },
+        {
+          "from": "edr",
+          "to": "egress"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "mail",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "edr",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "highlight",
+          "target": "egress",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "DEFENSE IN DEPTH",
+          "tone": "defence",
+          "text": "If Delivery slips past email filters, patching blocks Exploitation.\nIf a process runs, egress filtering blocks outbound C2.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:02:10",
+          "source": "siem",
+          "severity": "info",
+          "message": "Layered checkpoints mapped across email, endpoint, and outbound network"
+        }
+      ],
+      "narration": {
+        "en": "Because each phase depends on the one before it, defenders do not rely on a single wall. Stopping a malicious email at Delivery is fast and quiet. Even if one layer slips, patching, endpoint detection, and outbound DNS filtering each get another chance to break the chain before data is touched."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Tracing an Attempted Phishing Chain",
+      "metrics": [
+        {
+          "label": "PHASE",
+          "value": "1 -> 3 -> 4"
+        },
+        {
+          "label": "TARGET",
+          "value": "TELLER PC"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-zone",
+          "label": "Branch Simulation · 192.168.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "External Sender",
+          "sub": "203.0.113.77",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "mail",
+          "kind": "server",
+          "label": "Mail Gateway",
+          "sub": "Phase 3: Delivery",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "pc",
+          "kind": "laptop",
+          "label": "Teller PC",
+          "sub": "192.168.10.25",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "watches mail + DNS",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "mail"
+        },
+        {
+          "from": "mail",
+          "to": "pc"
+        },
+        {
+          "from": "mail",
+          "to": "siem",
+          "dashed": true,
+          "label": "gateway logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "mail",
+          "pill": "Phase 3: Phish Lure",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "mail",
+          "to": "pc",
+          "pill": "Phase 4/6 Attempt",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "CHAIN PROGRESSION",
+          "tone": "alert",
+          "text": "Phase 1 (Recon): Public staff directory lookup\nPhase 3 (Delivery): Spoofed invoice link sent to teller",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "mail",
+          "to": "siem",
+          "pill": "SPF/DMARC fail",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Lookalike domain failed DMARC alignment\nMail gateway flagged suspicious link before inbox delivery",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:04:01",
+          "source": "dns",
+          "severity": "warn",
+          "message": "External scan probed MX and public portal subdomains from 203.0.113.77",
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "14:04:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "DMARC failure on spoofed sender domain at Phase 3 Delivery checkpoint",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Let us follow a simulated phishing scenario in the lab. After public reconnaissance, an external sender attempts Phase 3 Delivery with a lookalike invoice link aimed at a teller workstation. Switch to Defender View to watch email authentication telemetry catch the spoofed domain right at the gate."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Correlating Signals Across Kill Chain Stages",
+      "metrics": [
+        {
+          "label": "STAGE CAUGHT",
+          "value": "PHASE 3"
+        },
+        {
+          "label": "SIGNALS",
+          "value": "MAIL + DNS"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Early Link Detection",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mail",
+          "kind": "server",
+          "label": "Mail Gateway",
+          "sub": "SPF / DKIM / DMARC",
+          "x": 145,
+          "y": 215
+        },
+        {
+          "id": "dns",
+          "kind": "firewall",
+          "label": "Protective DNS",
+          "sub": "blocks newly seen domains",
+          "x": 145,
+          "y": 330
+        },
+        {
+          "id": "edr",
+          "kind": "laptop",
+          "label": "Endpoint EDR",
+          "sub": "watches Phase 4-5",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "chains timelines",
+          "x": 635,
+          "y": 275
+        }
+      ],
+      "edges": [
+        {
+          "from": "mail",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "dns",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "edr",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "mail",
+          "to": "siem",
+          "pill": "Delivery quarantined",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "dns",
+          "to": "siem",
+          "pill": "Sinkholed lookup",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "CHAIN TELEMETRY",
+          "tone": "alert",
+          "text": "Phase 1: Firewall scan logs | Phase 3: DMARC reject logs\nPhase 6: Protective DNS sinkholes uncategorized outbound beacons",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:05:10",
+          "source": "dns",
+          "severity": "warn",
+          "message": "Protective DNS blocked lookup to unverified domain (Phase 6 prevention)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "14:05:12",
+          "source": "siem",
+          "severity": "info",
+          "message": "Chain broken at Phase 3 Delivery; zero endpoint execution observed"
+        }
+      ],
+      "narration": {
+        "en": "Each stage of the kill chain leaves distinct telemetry. Email gateways log Delivery rejections, endpoint sensors log unexpected child processes during Exploitation or Installation, and Protective DNS catches outbound Command and Control lookups—allowing the SIEM to prove the chain stopped early."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Breaking Every Link in the Chain",
+      "metrics": [
+        {
+          "label": "PHASE 3",
+          "value": "QUARANTINED"
+        },
+        {
+          "label": "PHASE 4-5",
+          "value": "PATCHED + EDR"
+        },
+        {
+          "label": "PHASE 6",
+          "value": "BLOCKED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Multi-Layer Chain Breakers · Orbit Bank",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mail",
+          "kind": "firewall",
+          "label": "DMARC + Link Scan",
+          "sub": "stops Delivery (3)",
+          "x": 150,
+          "y": 250,
+          "progress": {
+            "label": "chain resilience",
+            "value": 40
+          }
+        },
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Least Priv + Patch",
+          "sub": "stops Exploit/Install (4-5)",
+          "x": 405,
+          "y": 250
+        },
+        {
+          "id": "egress",
+          "kind": "router",
+          "label": "Egress Allowlist",
+          "sub": "stops C2 / Exfil (6-7)",
+          "x": 650,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "from": "mail",
+          "to": "host"
+        },
+        {
+          "from": "host",
+          "to": "egress"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "progress",
+          "target": "mail",
+          "value": 100,
+          "label": "chain resilience"
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "mail",
+          "pill": "Phase 3 Blocked"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "mail",
+          "to": "egress",
+          "pill": "All 7 Phases Covered",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "PHASE-BY-PHASE CONTROLS",
+          "tone": "defence",
+          "text": "1-2: Shrink public footprint  3: DMARC + MFA\n4-5: Timely patching + EDR     6-7: Egress filtering + Segmentation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:07:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Egress filtering & VLAN segmentation active; unapproved outbound traffic blocked"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "14:07:03",
+          "source": "system",
+          "severity": "info",
+          "message": "Controls verified across all 7 Cyber Kill Chain stages"
+        }
+      ],
+      "narration": {
+        "en": "Defenders map specific controls to every phase. Reduce public exposure against Reconnaissance, enforce DMARC and phishing-resistant MFA against Delivery, keep systems patched and non-admin against Exploitation and Installation, and lock down egress traffic and network segments to stop Command and Control."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "From Linear Kill Chain to ATT&CK Tactics",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0043 / TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1595 / T1566"
+        },
+        {
+          "label": "SYNERGY",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Reconnaissance",
+          "techniqueId": "T1595",
+          "techniqueName": "Active Scanning",
+          "url": "https://attack.mitre.org/techniques/T1595/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1566",
+          "techniqueName": "Phishing",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "kc",
+          "kind": "server",
+          "label": "Cyber Kill Chain",
+          "sub": "high-level 7 phases",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "attck",
+          "kind": "siem",
+          "label": "MITRE ATT&CK",
+          "sub": "T1595 · T1566 detail",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Playbooks",
+          "sub": "early containment",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "kc",
+          "to": "attck"
+        },
+        {
+          "from": "attck",
+          "to": "soc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "kc",
+          "to": "attck",
+          "pill": "Phase 1 -> T1595 | Phase 3 -> T1566",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "attck",
+          "to": "soc",
+          "pill": "Targeted Detections",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "KILL CHAIN + ATT&CK",
+          "tone": "defence",
+          "text": "Kill Chain Phase 1 (Recon)    -> ATT&CK T1595 Active Scanning\nKill Chain Phase 3 (Delivery) -> ATT&CK T1566 Phishing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Kill Chain stages linked to ATT&CK T1595 and T1566 detection rules"
+        }
+      ],
+      "narration": {
+        "en": "The Kill Chain gives executives and analysts a clean 7-step story, while MITRE ATT&CK supplies the detailed techniques inside each step—such as T1595 Active Scanning in Reconnaissance and T1566 Phishing in Initial Access. Together, they keep strategy and detection aligned."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Break One Link, Stop the Chain",
+      "metrics": [
+        {
+          "label": "PHASES",
+          "value": "7 MAPPED"
+        },
+        {
+          "label": "GOAL",
+          "value": "EARLY STOP"
+        },
+        {
+          "label": "STATUS",
+          "value": "RESILIENT"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "early",
+          "kind": "firewall",
+          "label": "Early Gates",
+          "sub": "Recon & Delivery",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Hardened Hosts",
+          "sub": "Patch & Least Priv",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "egress",
+          "kind": "siem",
+          "label": "Egress & SIEM",
+          "sub": "C2 & Impact blocked",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "early",
+          "to": "host"
+        },
+        {
+          "from": "host",
+          "to": "egress"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "early",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "host",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "egress",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Seven phases: Recon, Weaponize, Deliver, Exploit, Install, C2, Act\n2. Breaking any early phase stops the whole chain\n3. Pair Kill Chain thinking with ATT&CK for deeper detail",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "14:09:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Cyber Kill Chain knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let us wrap up. The Cyber Kill Chain traces an intrusion across seven phases from Reconnaissance to Actions on Objectives. Because every phase depends on the previous step, layered controls that break early links protect Orbit Bank long before critical data is reached."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the correct order of the first three phases of the Cyber Kill Chain?",
+      "options": [
+        "Exploitation, Installation, Reconnaissance",
+        "Reconnaissance, Weaponization, Delivery",
+        "Command & Control, Delivery, Exploitation",
+        "Actions on Objectives, Recon, Containment"
+      ],
+      "answer": 1,
+      "why": "Before any foothold occurs, the chain begins with Reconnaissance (researching targets), Weaponization (preparing a package or lure), and Delivery (transmitting it toward the target)."
+    },
+    {
+      "q": "Why does the Cyber Kill Chain emphasize 'breaking any single link early'?",
+      "options": [
+        "Because disabling a single firewall rule fixes all software bugs",
+        "Because each phase depends on the previous one, so stopping Delivery or Exploitation prevents C2 and Actions on Objectives",
+        "Because Reconnaissance is illegal only after Phase 6",
+        "Because Phase 7 always happens before Phase 1"
+      ],
+      "answer": 1,
+      "why": "If defenders block Delivery, patch the weakness before Exploitation, or block outbound Command and Control, the final objective cannot succeed."
+    },
+    {
+      "q": "Enforcing DMARC email authentication and scanning inbound links primarily disrupts which Kill Chain phase?",
+      "options": [
+        "Phase 3 — Delivery",
+        "Phase 5 — Installation",
+        "Phase 6 — Command & Control",
+        "Phase 7 — Actions on Objectives"
+      ],
+      "answer": 0,
+      "why": "Email gateways and link filters inspect inbound messages before they reach a user's inbox, breaking Phase 3 Delivery."
+    },
+    {
+      "q": "How do Protective DNS and strict outbound egress filtering help defend against later Kill Chain phases?",
+      "options": [
+        "They increase screen brightness on branch monitors",
+        "They block and alert on unauthorized Phase 6 Command & Control communications",
+        "They replace the need for TLS certificates",
+        "They disable local ARP switching"
+      ],
+      "answer": 1,
+      "why": "Even if an earlier stage slips through, blocking unauthorized outbound DNS lookups and connections disrupts Phase 6 Command & Control."
+    }
+  ],
+  "glossary": [
+    "Cyber Kill Chain",
+    "Reconnaissance",
+    "Phishing",
+    "Protective DNS",
+    "Egress Filtering",
+    "EDR",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1595/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://d3fend.mitre.org/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1595/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://d3fend.mitre.org/"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "cvss-and-sboms",
+  "title": "CVSS, Patching & SBOM Cheat Sheet",
+  "module": "devsecops",
+  "tags": ["devsecops", "sbom", "cvss"],
+  "summary": "Effective vulnerability management combines CVSS severity scores, CISA KEV active-exploitation lists, EPSS probability, and machine-readable CycloneDX or SPDX SBOMs to patch real risk first.",
+  "whenToUse": "Use during vulnerability triage, emergency patch prioritization, release readiness checks, or when generating and inspecting SBOM inventories for apps and containers.",
+  "labWarning": "Run vulnerability scans, SBOM generation, and patch triage only against your own lab codebases, packages, and container images (such as registry.lab:5000).",
+  "groups": [
+    {
+      "name": "CVSS severity, KEV & EPSS prioritization",
+      "commands": [
+        {
+          "cmd": "CVSS Severity Bands: None (0.0) | Low (0.1-3.9) | Medium (4.0-6.9) | High (7.0-8.9) | Critical (9.0-10.0)",
+          "explain": "CVSS Base scores measure intrinsic technical severity (reachability and confidentiality/integrity/availability impact), not whether attackers are actively exploiting a flaw.",
+          "defenderSees": "Vulnerability platforms group alerts by CVSS band and enrich tickets with asset exposure (internet-facing vs internal)."
+        },
+        {
+          "cmd": "curl -s \"https://api.first.org/data/v1/epss?cve=CVE-2024-0001\" | jq '.data[0] | {cve, epss, percentile}'",
+          "explain": "Query FIRST's EPSS API in triage scripts to estimate the 30-day probability of wild exploitation rather than prioritizing by CVSS score alone.",
+          "output": "{\n  \"cve\": \"CVE-2024-0001\",\n  \"epss\": \"0.74210\",\n  \"percentile\": \"0.98540\"\n}",
+          "defenderSees": "Ticketing pipelines automatically escalate High or Medium CVEs with elevated EPSS scores into shorter remediation SLAs."
+        },
+        {
+          "cmd": "jq -r '.vulnerabilities[] | select(.cveID==\"CVE-2024-0001\") | {cveID, dueDate, knownRansomwareCampaignUse}' known_exploited_vulnerabilities.json",
+          "explain": "Check a locally cached CISA KEV catalog to flag flaws with confirmed active exploitation that demand urgent patching regardless of Base score.",
+          "defenderSees": "Patch compliance dashboards track KEV due dates and alert teams ahead of SLA expiration."
+        }
+      ]
+    },
+    {
+      "name": "Generating CycloneDX & SPDX SBOMs",
+      "commands": [
+        {
+          "cmd": "syft registry.lab:5000/web-app:2.1 -o cyclonedx-json=sbom.cdx.json",
+          "explain": "Generate a CycloneDX JSON Software Bill of Materials (SBOM) recording OS packages, language libraries, versions, and Package URLs (PURLs).",
+          "output": "Cataloged packages: 184 | Output written to sbom.cdx.json",
+          "defenderSees": "CI pipelines archive signed SBOMs with each build so teams can answer 'are we affected?' within minutes of a new disclosure."
+        },
+        {
+          "cmd": "syft dir:. -o spdx-json=sbom.spdx.json",
+          "explain": "Produce an SPDX JSON SBOM from a project workspace for supply-chain transparency and license compliance auditing."
+        },
+        {
+          "cmd": "cyclonedx validate --input-file sbom.cdx.json --input-format json",
+          "explain": "Validate that a generated SBOM strictly matches the CycloneDX schema before storing or ingesting it into dependency tools.",
+          "output": "BOM validated successfully."
+        }
+      ]
+    },
+    {
+      "name": "Inspecting SBOMs & patching triage",
+      "commands": [
+        {
+          "cmd": "grype sbom:sbom.cdx.json --only-fixed",
+          "explain": "Scan an archived SBOM against updated vulnerability feeds to discover actionable CVEs without rebuilding or re-pulling the image.",
+          "output": "NAME     INSTALLED  FIXED-IN  TYPE  VULNERABILITY  SEVERITY\nopenssl  3.0.11     3.0.14    apk   CVE-2024-5535  Medium",
+          "defenderSees": "Continuous SBOM re-scanning catches newly published CVEs against deployed services and triggers rebuild tickets."
+        },
+        {
+          "cmd": "jq -r '.components[] | \"\\(.name)@\\(.version) (\\(.purl))\"' sbom.cdx.json | head -n 5",
+          "explain": "Search an SBOM directly with jq during an advisory to see whether an affected library version is bundled in a release."
+        },
+        {
+          "cmd": "trivy sbom sbom.cdx.json --severity CRITICAL,HIGH",
+          "explain": "Evaluate an SBOM file with Trivy to surface High and Critical vulnerabilities across both application and OS components."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Using CVSS Base scores alone for patch triage while ignoring CISA KEV status, EPSS probability, and network exposure",
+    "Generating an SBOM manually once a year instead of automatically on every CI build",
+    "Tracking only direct dependencies while missing vulnerable transitive (indirect) packages",
+    "Updating application libraries while leaving unpatched base OS layers inside container images"
+  ],
+  "defence": [
+    "Prioritize patches via risk tiering: KEV-listed flaws first, then high-EPSS and internet-exposed High/Critical CVEs under clear SLAs",
+    "Auto-generate, validate, and sign CycloneDX or SPDX SBOMs in CI for every release artifact and container image",
+    "Continuously re-scan stored SBOMs against updated CVE, EPSS, and KEV feeds to catch newly disclosed risks in running software",
+    "Use minimal base images and automated dependency update tools paired with CI regression tests"
+  ],
+  "relatedLessons": [
+    "devsecops-scanning-and-cvss",
+    "devsecops-patch-management",
+    "devsecops-sboms"
+  ],
+  "sources": [
+    "https://www.first.org/cvss/v4.0/specification-document",
+    "https://www.first.org/epss/",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://cyclonedx.org/specification/overview/",
+    "https://spdx.dev/specifications/"
+  ],
+  "lastReviewed": "2026-11-30"
+}

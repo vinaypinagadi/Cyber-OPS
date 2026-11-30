@@ -1,0 +1,1094 @@
+{
+  "id": "ai-threat-modeling",
+  "route": "ai-security/threat-modeling",
+  "module": "ai-security",
+  "title": "AI Security: AI Threat Modeling & OWASP LLM Top 10",
+  "description": "Learn how to combine the OWASP Top 10 for LLM Applications and the NIST AI Risk Management Framework to map agent trust boundaries and mitigations.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's pre-launch review for a multi-step Wealth Advisor AI (advisor.orbitbank.internal, 10.10.32.20)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    },
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1530",
+      "techniqueName": "Data from Cloud Storage",
+      "url": "https://attack.mitre.org/techniques/T1530/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Reviewing Orbit Bank's Wealth Advisor AI",
+      "metrics": [
+        {
+          "label": "TRUST ZONES",
+          "value": "3"
+        },
+        {
+          "label": "ADVISOR IP",
+          "value": "10.10.32.20"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ext-zone",
+          "label": "Untrusted Inputs",
+          "x": 40,
+          "y": 128,
+          "width": 205,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "ai-zone",
+          "label": "AI Orchestrator · 10.10.32.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 207,
+          "height": 305,
+          "tone": "blue"
+        },
+        {
+          "id": "core-zone",
+          "label": "Vault & Tools · 10.10.40.0/24",
+          "x": 525,
+          "y": 115,
+          "width": 230,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "user",
+          "label": "Advisor + Feeds",
+          "sub": "untrusted inputs",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "orch",
+          "kind": "server",
+          "label": "AI Orchestrator",
+          "sub": "10.10.32.20",
+          "x": 385,
+          "y": 260
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Portfolio Vault",
+          "sub": "10.10.40.20",
+          "x": 640,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "orch",
+          "label": "boundary 1"
+        },
+        {
+          "from": "orch",
+          "to": "vault",
+          "label": "boundary 2"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "orch",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "user",
+          "to": "orch",
+          "pill": "query + news",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 2.7,
+          "action": "flow",
+          "from": "orch",
+          "to": "vault",
+          "pill": "tool lookup",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "DESIGN REVIEW",
+          "text": "System: advisor.orbitbank.internal (10.10.32.20)\nTask: Map trust boundaries before launch using OWASP & NIST",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Pre-launch architecture threat review opened for Wealth Advisor AI"
+        }
+      ],
+      "narration": {
+        "en": "Before Orbit Bank launches its Wealth Advisor AI, security engineers review its architecture on paper. The assistant pulls external market feeds, reasons through an orchestrator, and reads internal portfolio data. Threat modeling lets us place controls at every crossing early."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "OWASP LLM Top 10 Meets NIST AI RMF",
+      "metrics": [
+        {
+          "label": "OWASP",
+          "value": "RISKS"
+        },
+        {
+          "label": "NIST RMF",
+          "value": "4 FUNCTIONS"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "fw-zone",
+          "label": "Complementary AI Security Frameworks",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "owasp",
+          "kind": "server",
+          "label": "OWASP LLM Top 10",
+          "sub": "LLM01 / LLM02 / LLM06",
+          "x": 160,
+          "y": 260,
+          "tone": "blue"
+        },
+        {
+          "id": "nist",
+          "kind": "cloud",
+          "label": "NIST AI RMF",
+          "sub": "Govern Map Measure Manage",
+          "x": 410,
+          "y": 260,
+          "tone": "teal"
+        },
+        {
+          "id": "arch",
+          "kind": "firewall",
+          "label": "Hardened Design",
+          "sub": "verified controls",
+          "x": 645,
+          "y": 260,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "owasp",
+          "to": "nist"
+        },
+        {
+          "from": "nist",
+          "to": "arch"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "owasp",
+          "to": "nist",
+          "pill": "risk catalog",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "nist",
+          "to": "arch",
+          "pill": "lifecycle controls",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TWO LENSES",
+          "text": "OWASP LLM Top 10: Names concrete app flaws (LLM01, LLM02, LLM06)\nNIST AI RMF: Guides lifecycle risk via Govern, Map, Measure, Manage",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:01:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Mapped OWASP LLM Top 10 risks onto NIST AI RMF lifecycle functions"
+        }
+      ],
+      "narration": {
+        "en": "Teams pair two frameworks when designing safe AI. The OWASP LLM Top 10 names specific failure modes like Prompt Injection, Data Disclosure, and Excessive Agency. The NIST AI Risk Management Framework organizes governance and ongoing checks into Govern, Map, Measure, and Manage."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Mapping Agent Trust Boundaries Step by Step",
+      "metrics": [
+        {
+          "label": "BOUNDARIES",
+          "value": "3"
+        },
+        {
+          "label": "NIST STEP",
+          "value": "MAP"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "map-zone",
+          "label": "Data-Flow & Boundary Map",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingress",
+          "kind": "cloud",
+          "label": "1. Untrusted Feed",
+          "sub": "Boundary A: Ingress",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "rag",
+          "kind": "database",
+          "label": "2. RAG Store",
+          "sub": "Boundary B: Retrieval",
+          "x": 385,
+          "y": 195
+        },
+        {
+          "id": "tools",
+          "kind": "server",
+          "label": "3. Agent & Tools",
+          "sub": "Boundary C: Action",
+          "x": 640,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingress",
+          "to": "rag",
+          "label": "LLM01"
+        },
+        {
+          "from": "rag",
+          "to": "tools",
+          "label": "LLM02"
+        },
+        {
+          "from": "ingress",
+          "to": "tools",
+          "dashed": true,
+          "label": "LLM06"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ingress",
+          "to": "rag",
+          "pill": "Boundary A",
+          "tone": "beige",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "rag",
+          "to": "tools",
+          "pill": "Boundary B",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "tools",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "BOUNDARY CHECKLIST",
+          "text": "Boundary A (Ingress): Untrusted prompts & web text (LLM01)\nBoundary B (Retrieval): Vector DB ACLs & PII masking (LLM02)\nBoundary C (Tools): Scoped permissions & HITL (LLM06)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:02:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Three AI trust boundaries documented for Wealth Advisor architecture"
+        }
+      ],
+      "narration": {
+        "en": "During the NIST Map step, engineers draw every place data changes privilege. External inputs cross Boundary A, vector retrieval crosses Boundary B, and tool execution crosses Boundary C. Naming each boundary reveals exactly where OWASP risks could appear."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Tracing a Cross-Boundary Risk Path",
+      "metrics": [
+        {
+          "label": "RISK PATH",
+          "value": "3 HOPS"
+        },
+        {
+          "label": "EXPOSURE",
+          "value": "PENDING"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "path-zone",
+          "label": "Threat Walkthrough · 10.10.32.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Untrusted Feed",
+          "sub": "203.0.113.88",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "orch",
+          "kind": "server",
+          "label": "AI Orchestrator",
+          "sub": "10.10.32.20",
+          "x": 380,
+          "y": 215
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Portfolio Vault",
+          "sub": "10.10.40.20",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Risk & SIEM View",
+          "sub": "10.10.32.90",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "orch"
+        },
+        {
+          "from": "orch",
+          "to": "vault"
+        },
+        {
+          "from": "orch",
+          "to": "siem",
+          "dashed": true,
+          "label": "gap telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "orch",
+          "pill": "LLM01 entry",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "orch",
+          "to": "vault",
+          "pill": "LLM06 -> LLM02",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "HIGH",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "THREAT PATH",
+          "text": "Path: External feed (LLM01) -> Unscoped tool (LLM06) -> Vault (LLM02)\n# Chained boundary failures turn one flaw into data exposure",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "orch",
+          "to": "siem",
+          "pill": "boundary alert",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "BOUNDARY=B/C EVENT=untrusted_context_tool_attempt\nCONTROL_NEEDED=isolation + ACL + HITL_gate",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:04:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "Tabletop trace: untrusted market feed crossed into privileged tool path"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "13:04:02",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Gap logged: missing isolation and scope checks between orchestrator and vault",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In a tabletop review, we trace how one weak boundary can chain across the whole app. Untrusted external text enters through LLM01, nudges an over-scoped tool under LLM06, and reads sensitive vault data under LLM02. Flip to Defender View to log the exact control gaps."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Measuring AI Controls Continuously",
+      "metrics": [
+        {
+          "label": "NIST STEP",
+          "value": "MEASURE"
+        },
+        {
+          "label": "SIGNALS",
+          "value": "UNIFIED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · NIST Measure",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "orch",
+          "kind": "server",
+          "label": "AI Orchestrator",
+          "sub": "10.10.32.20",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Boundary Sensors",
+          "sub": "ACL + schema + HITL",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Portfolio Vault",
+          "sub": "10.10.40.20",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "risk dashboard",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "orch",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "vault",
+          "dashed": true
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "metrics"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "orch",
+          "to": "gw",
+          "pill": "boundary check",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "control metrics",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "NIST MEASURE TELEMETRY",
+          "tone": "alert",
+          "text": "Track: Guardrail blocks, RAG ACL denials, & HITL overrides\nGoal: Verify controls work in staging and production",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:05:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "Boundary sensor recorded ACL and tool-scope verification checks"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "13:05:02",
+          "source": "siem",
+          "severity": "warn",
+          "message": "NIST Measure dashboard updated: 3 boundary telemetry streams active"
+        }
+      ],
+      "narration": {
+        "en": "Threat modeling does not end when code ships. The NIST Measure function tracks live metrics at each boundary, including blocked overrides, denied vector lookups, and rejected schemas. Telemetry proves your threat-model mitigations hold under real traffic."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Binding Mitigations to Every Boundary",
+      "metrics": [
+        {
+          "label": "NIST STEP",
+          "value": "MANAGE"
+        },
+        {
+          "label": "RESIDUAL RISK",
+          "value": "LOW"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "3 / 3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Mitigated Architecture · 10.10.32.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "feed",
+          "kind": "cloud",
+          "label": "External Inputs",
+          "sub": "delimited data",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "controls",
+          "kind": "firewall",
+          "label": "Layered Controls",
+          "sub": "ACL + schema + HITL",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "mitigations verified",
+            "value": 45
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Portfolio Vault",
+          "sub": "least privilege",
+          "x": 650,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "feed",
+          "to": "controls"
+        },
+        {
+          "from": "controls",
+          "to": "vault",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "feed",
+          "to": "controls",
+          "pill": "chained probe",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "controls"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "controls",
+          "value": 98,
+          "label": "mitigations verified"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "MITIGATION MATRIX",
+          "tone": "defence",
+          "text": "LLM01 -> Instruction isolation + input filtering\nLLM02 -> Vector ACLs + PII redaction\nLLM06 -> Least-privilege tools + schema + HITL gate",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:06:10",
+          "source": "system",
+          "severity": "info",
+          "message": "NIST Manage sign-off: All 3 trust boundaries protected before production launch"
+        }
+      ],
+      "narration": {
+        "en": "In the NIST Manage step, each identified risk gets a concrete engineering control. Isolate untrusted feeds to blunt LLM01, enforce vector ACLs and redaction for LLM02, and constrain tools with schema checks and Human-in-the-Loop gates for LLM06."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Bridging AI Threat Models to SOC Detections",
+      "metrics": [
+        {
+          "label": "OWASP",
+          "value": "LLM01-06"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        },
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1530",
+          "techniqueName": "Data from Cloud Storage",
+          "url": "https://attack.mitre.org/techniques/T1530/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "owasp",
+          "kind": "server",
+          "label": "OWASP + NIST",
+          "sub": "design & governance",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "attck",
+          "kind": "siem",
+          "label": "ATT&CK Mapping",
+          "sub": "T1059 & T1530",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Unified Defence",
+          "sub": "AppSec + SOC",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "owasp",
+          "to": "attck"
+        },
+        {
+          "from": "attck",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "owasp",
+          "to": "attck",
+          "pill": "T1059 / T1530",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "attck",
+          "to": "soc",
+          "pill": "SIEM rules",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "UNIFIED TAXONOMY",
+          "tone": "defence",
+          "text": "Design: OWASP LLM Top 10 + NIST AI RMF\nRuntime SOC: ATT&CK T1059 (execution) & T1530 (collection)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Wealth Advisor threat model linked to ATT&CK T1059 and T1530 SOC rules"
+        }
+      ],
+      "narration": {
+        "en": "Connecting OWASP LLM risks and NIST AI RMF controls to MITRE ATT&CK gives developers and SOC teams one shared playbook. AppSec designs boundary defenses upfront while the SOC watches T1059 execution and T1530 storage access in production."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Shift-Left AI Security Architecture",
+      "metrics": [
+        {
+          "label": "FRAMEWORKS",
+          "value": "OWASP+NIST"
+        },
+        {
+          "label": "BOUNDARIES",
+          "value": "PROTECTED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "map",
+          "kind": "server",
+          "label": "Map Boundaries",
+          "sub": "NIST Map + Govern",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "owasp",
+          "kind": "firewall",
+          "label": "Mitigate OWASP",
+          "sub": "LLM01, LLM02, LLM06",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "measure",
+          "kind": "siem",
+          "label": "Measure & Manage",
+          "sub": "telemetry + ATT&CK",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "map",
+          "to": "owasp"
+        },
+        {
+          "from": "owasp",
+          "to": "measure"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "map",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "owasp",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "measure",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Diagram AI inputs, RAG stores, and tool trust boundaries\n2. Map OWASP LLM risks across every boundary crossing\n3. Run NIST Govern, Map, Measure, Manage with SOC telemetry",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for AI Threat Modeling knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: strong AI security starts before deployment by mapping every trust boundary. Pair the OWASP LLM Top 10 with the four NIST AI RMF functions so design controls and live SOC telemetry reinforce each other."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What are the four core functions of the NIST AI Risk Management Framework (AI RMF)?",
+      "options": [
+        "Scan, Exploit, Persist, Exfiltrate",
+        "Govern, Map, Measure, and Manage",
+        "Encrypt, Compress, Route, and Archive",
+        "Build, Ship, Ignore, and Patch"
+      ],
+      "answer": 1,
+      "why": "NIST AI RMF structures continuous AI risk management across four core functions: Govern, Map, Measure, and Manage."
+    },
+    {
+      "q": "Why do security teams map trust boundaries in an AI agent before writing production code?",
+      "options": [
+        "To remove all authentication checks from internal APIs",
+        "To spot where untrusted inputs, vector stores, and privileged tools cross privilege levels",
+        "To replace TLS encryption with plaintext HTTP",
+        "To allow models to choose their own admin permissions"
+      ],
+      "answer": 1,
+      "why": "Mapping trust boundaries reveals where untrusted text or data could influence sensitive models, RAG stores, or tool actions."
+    },
+    {
+      "q": "Which pairing correctly matches an OWASP LLM Top 10 risk with its primary mitigation?",
+      "options": [
+        "LLM06 Excessive Agency -> Disable audit logs",
+        "LLM02 Sensitive Information Disclosure -> Share one public vector index without ACLs",
+        "LLM01 Prompt Injection -> Instruction isolation and privilege separation",
+        "LLM01 Prompt Injection -> Increasing model temperature"
+      ],
+      "answer": 2,
+      "why": "Isolating untrusted text from system rules and separating tool privileges directly mitigates Prompt Injection (LLM01)."
+    },
+    {
+      "q": "How do MITRE ATT&CK techniques like T1059 and T1530 complement OWASP LLM Top 10 during AI threat modeling?",
+      "options": [
+        "They replace the need for application input validation",
+        "They connect AI application risks to concrete host execution and cloud storage telemetry monitored by the SOC",
+        "They encrypt vector database embeddings automatically",
+        "They prevent users from opening support tickets"
+      ],
+      "answer": 1,
+      "why": "ATT&CK links AI-layer flaws to backend host, script, and storage behaviors so SOC analysts can detect downstream impact."
+    }
+  ],
+  "glossary": [
+    "Threat Modeling",
+    "Trust Boundary",
+    "OWASP LLM Top 10",
+    "NIST AI RMF",
+    "Prompt Injection",
+    "Excessive Agency",
+    "Sensitive Information Disclosure",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1059/",
+    "https://attack.mitre.org/techniques/T1530/"
+  ],
+  "sources": [
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://airc.nist.gov/",
+    "https://attack.mitre.org/techniques/T1059/",
+    "https://attack.mitre.org/techniques/T1530/"
+  ]
+}

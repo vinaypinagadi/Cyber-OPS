@@ -1,0 +1,1076 @@
+{
+  "id": "stego-text-and-file-format",
+  "route": "steganography/text-and-file-format",
+  "module": "steganography",
+  "submodule": "",
+  "title": "Steganography: Text & File-Format Hiding",
+  "description": "Learn how zero-width Unicode codepoints and trailing spaces hide secrets in plain text, how appended EOF payloads and ZIP+PNG polyglots work structurally, and how inspecting magic bytes catches format tampering.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's document ingestion & chat gateway, 10.10.20.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1027",
+      "techniqueName": "Obfuscated Files or Information",
+      "url": "https://attack.mitre.org/techniques/T1027/"
+    },
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1036",
+      "techniqueName": "Masquerading",
+      "url": "https://attack.mitre.org/techniques/T1036/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Text Notices & File Uploads at Orbit Bank",
+      "metrics": [
+        {
+          "label": "VISIBLE TEXT",
+          "value": "18 chars"
+        },
+        {
+          "label": "UTF-8 BYTES",
+          "value": "42 bytes"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "doc-lab",
+          "label": "Orbit Bank Document Gateway · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "desk",
+          "kind": "user",
+          "label": "Support Desk",
+          "sub": "10.10.20.22",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Ingest Gateway",
+          "sub": "10.10.20.10",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "docs",
+          "kind": "server",
+          "label": "Document Portal",
+          "sub": "10.10.20.15",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "desk",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "docs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "desk",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "desk",
+          "to": "docs",
+          "pill": "ticket note + receipt.png",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "BYTE MISMATCH CLUE",
+          "text": "On screen: \"Approve ticket 402\" (18 visible chars)\nIn UTF-8:  42 bytes! Extra invisible characters inside",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:30:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Ticket attachment submitted to docs.orbitbank.internal (10.10.20.15)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's support portal accepts plain text messages and scanned receipt images every minute. Yet two messages that look identical on screen can have very different byte sizes underneath. Today we examine how text whitespace and file container layouts hide extra data in plain sight."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Zero-Width Unicode & Trailing Spaces",
+      "metrics": [
+        {
+          "label": "U+200B",
+          "value": "Zero Width"
+        },
+        {
+          "label": "TRAILING",
+          "value": "Space/Tab"
+        },
+        {
+          "label": "VISUAL DIFF",
+          "value": "None"
+        }
+      ],
+      "zones": [
+        {
+          "id": "unicode-zone",
+          "label": "Invisible Text Carrier Encoding",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "plain",
+          "kind": "laptop",
+          "label": "Plain Message",
+          "sub": "normal ASCII text",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "zwc",
+          "kind": "server",
+          "label": "Unicode / Space Layer",
+          "sub": "U+200B=0 | U+200C=1",
+          "x": 405,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "render",
+          "kind": "user",
+          "label": "Browser Render",
+          "sub": "looks unchanged",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "plain",
+          "to": "zwc"
+        },
+        {
+          "from": "zwc",
+          "to": "render"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "plain",
+          "to": "zwc",
+          "pill": "insert ZWC / spaces",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "zwc",
+          "to": "render",
+          "pill": "zero-width render",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.3,
+          "action": "code",
+          "header": "TEXT STEGANOGRAPHY",
+          "text": "1. Zero-Width Unicode: U+200B (bit 0), U+200C (bit 1)\n2. Line-end whitespace: trailing Space (0) vs Tab (1)\n3. Useful for text leak-tracking watermarks or covert tags",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:31:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Non-printing Unicode sequence U+200B/U+200C identified inside UTF-8 text buffer"
+        }
+      ],
+      "narration": {
+        "en": "Text steganography works even without images. Zero-width Unicode characters such as U+200B and U+200C take three UTF-8 bytes each, yet occupy zero pixels on screen. Other methods encode bits using invisible trailing spaces or tabs at the ends of lines, which organisations sometimes use as leak-tracing watermarks too."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Magic Bytes, Appended EOF & Polyglots",
+      "metrics": [
+        {
+          "label": "PNG HEADER",
+          "value": "89 50 4E 47"
+        },
+        {
+          "label": "PNG END",
+          "value": "IEND Chunk"
+        },
+        {
+          "label": "ZIP START",
+          "value": "50 4B 03 04"
+        }
+      ],
+      "zones": [
+        {
+          "id": "poly-zone",
+          "label": "File Structure · Header vs Footer Parsers",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hdr",
+          "kind": "laptop",
+          "label": "PNG Section",
+          "sub": "89 50 4E 47 .. IEND",
+          "x": 150,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "eof",
+          "kind": "server",
+          "label": "Appended ZIP",
+          "sub": "50 4B 03 04 after IEND",
+          "x": 405,
+          "y": 255,
+          "tone": "pink"
+        },
+        {
+          "id": "parsers",
+          "kind": "cloud",
+          "label": "Two Valid Parsers",
+          "sub": "Image Viewer + Unzip",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hdr",
+          "to": "eof"
+        },
+        {
+          "from": "eof",
+          "to": "parsers"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "hdr",
+          "to": "eof",
+          "pill": "image ends at IEND",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "eof",
+          "to": "parsers",
+          "pill": "valid PNG + valid ZIP",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "POLYGLOT & EOF LAYOUT",
+          "text": "[89 50 4E 47 ... IEND] + [50 4B 03 04 ... Central Dir]\nImage parser reads from offset 0 and stops at IEND\nZIP tool searches backwards for Central Directory footer",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:32:09",
+          "source": "system",
+          "severity": "info",
+          "message": "Polyglot layout verified: PNG viewer stops at IEND; archive reader parses trailing ZIP directory"
+        }
+      ],
+      "narration": {
+        "en": "Every binary format starts with signature magic bytes and ends at an End-of-File marker. A PNG starts with hex 89 50 4E 47 and stops at its IEND chunk, while a JPEG ends at FF D9. Because ZIP tools read backwards from the end of a file, appending a ZIP after IEND creates a valid polyglot that opens as both an image and an archive."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Slipping an Archive Past Extension Checks",
+      "metrics": [
+        {
+          "label": "EXTENSION",
+          "value": ".png"
+        },
+        {
+          "label": "TRAILING DATA",
+          "value": "ZIP Append"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "upload-zone",
+          "label": "Document Ingestion Boundary · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sender",
+          "kind": "attacker",
+          "label": "External / Insider",
+          "sub": "192.168.56.30",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Upload Inspector",
+          "sub": "10.10.20.10",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Document Portal",
+          "sub": "10.10.20.15",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "EOF & magic audit",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "sender",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "portal"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "parser alert"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sender",
+          "to": "portal",
+          "pill": "POST receipt-scan.png",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "sender",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 1,
+          "value": "Pass Header",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "FORMAT EVASION VIEW",
+          "tone": "alert",
+          "text": "Naive filter checks only filename .png & offset 0\nHeader shows 89 50 4E 47 -> allowed through\nHidden ZIP sits untouched past IEND footer",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "alert: post-EOF ZIP",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "FILE=receipt-scan.png IEND_OFFSET=48210 TOTAL=184320\nCARVED_MAGIC=50 4B 03 04 (ZIP) past EOF\nTEXT_SCAN=Zero-width codepoints in note field",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:33:03",
+          "source": "web",
+          "severity": "warn",
+          "message": "Uploaded receipt-scan.png has 136 KB of unparsed bytes after PNG IEND chunk"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:33:05",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Polyglot detection: ZIP magic bytes 50 4B 03 04 discovered after image EOF",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When an upload filter only checks the filename extension and the first four magic bytes, an appended archive slips right past. The gateway sees a valid PNG header and lets the file through. Flip to Defender View to see how structural EOF validation catches the hidden trailing archive immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Inspecting Magic Bytes, EOF & Unicode",
+      "metrics": [
+        {
+          "label": "HEADER CHECK",
+          "value": "PNG + ZIP"
+        },
+        {
+          "label": "TEXT SCAN",
+          "value": "ZWC Hit"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Upload Gateway",
+          "sub": "10.10.20.10",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "carver",
+          "kind": "server",
+          "label": "Format & Magic Audit",
+          "sub": "checks full structure",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "textscan",
+          "kind": "laptop",
+          "label": "Unicode Normaliser",
+          "sub": "flags U+200B..200D",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "logs polyglot flags",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "gw",
+          "to": "carver"
+        },
+        {
+          "from": "carver",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "textscan",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gw",
+          "to": "carver",
+          "pill": "inspect bytes & EOF",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "carver",
+          "to": "siem",
+          "pill": "trailing ZIP signature",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "textscan",
+          "to": "siem",
+          "pill": "zero-width codepoints",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "FORENSIC INSPECTION",
+          "tone": "alert",
+          "text": "1. Verify magic bytes match extension & MIME type\n2. Check file length equals parsed EOF/IEND offset\n3. Scan text for invisible format codepoints (Cf class)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:34:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Magic byte mismatch: trailing ZIP directory found inside declared image/png"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:34:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-312: Quarantined polyglot attachment and flagged zero-width Unicode text"
+        }
+      ],
+      "narration": {
+        "en": "Analysts uncover these tricks by validating the full file rather than trusting the first few bytes. Comparing the parsed EOF offset against total file size reveals trailing payloads right away, and scanning for embedded magic bytes identifies hidden archives. For text fields, checking Unicode character classes exposes zero-width markers instantly."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Strict Container Parsing & Unicode Stripping",
+      "metrics": [
+        {
+          "label": "EOF POLICY",
+          "value": "Reject Extra"
+        },
+        {
+          "label": "UNICODE",
+          "value": "Stripped"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "Low"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Hardened Ingestion Pipeline · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "input",
+          "kind": "laptop",
+          "label": "Untrusted Upload",
+          "sub": "polyglot + ZWC",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "sanitiser",
+          "kind": "firewall",
+          "label": "Parser & CDR",
+          "sub": "truncates + strips Cf",
+          "x": 395,
+          "y": 255,
+          "progress": {
+            "label": "files sanitised",
+            "value": 45
+          }
+        },
+        {
+          "id": "docs",
+          "kind": "server",
+          "label": "Document Portal",
+          "sub": "clean rebuilt files",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "sanitiser"
+        },
+        {
+          "from": "sanitiser",
+          "to": "docs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "input",
+          "to": "sanitiser",
+          "pill": "PNG+ZIP & ZWC text",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "sanitiser"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "sanitiser",
+          "value": 100,
+          "label": "files sanitised"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "sanitiser",
+          "to": "docs",
+          "pill": "clean PNG + pure text",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Reject or rebuild files with bytes past EOF/IEND\n2. Enforce magic-byte == extension == MIME allowlist\n3. Strip zero-width & trailing whitespace on ingest",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:35:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Strict structural validator blocked upload with trailing bytes past PNG IEND"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:35:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Text normaliser stripped invisible U+200B/U+200C formatting characters"
+        }
+      ],
+      "narration": {
+        "en": "Hardening document gateways takes two clear rules. First, enforce strict structural parsing: reject any upload containing extra bytes past its end marker and rebuild images through CDR. Second, normalise incoming text to strip unapproved zero-width codepoints and trailing whitespace before storing or forwarding messages."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Format Stego to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0005"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1027",
+          "techniqueName": "Obfuscated Files or Information",
+          "url": "https://attack.mitre.org/techniques/T1027/"
+        },
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1036",
+          "techniqueName": "Masquerading",
+          "url": "https://attack.mitre.org/techniques/T1036/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "poly",
+          "kind": "attacker",
+          "label": "Polyglot / ZWC",
+          "sub": "T1027 · T1036",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1027 & T1036",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "NIST SP 800-86",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "poly",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "poly",
+          "to": "siem",
+          "pill": "T1027 / T1036",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "forensic triage",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1027: Embedded payloads hidden inside text/files\nT1036: Disguising archives behind PNG/PDF extensions\nNIST SP 800-86: Verify file magic signatures over names",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:36:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped polyglot & magic-byte alerts to MITRE ATT&CK T1027 & T1036"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, embedding hidden data inside text or file containers maps to T1027 Obfuscated Files or Information. Disguising an archive under an innocent image extension maps to T1036 Masquerading. NIST SP 800-86 forensic guidance reminds analysts to trust binary magic signatures and structure, never file extensions alone."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Text & File-Format Hiding",
+      "metrics": [
+        {
+          "label": "TEXT CARRIER",
+          "value": "ZWC / Spaces"
+        },
+        {
+          "label": "FILE CARRIER",
+          "value": "EOF Polyglot"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "text",
+          "kind": "laptop",
+          "label": "Unicode & Spaces",
+          "sub": "zero-width bits",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "magic",
+          "kind": "server",
+          "label": "Magic & EOF",
+          "sub": "PNG + ZIP polyglot",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "def",
+          "kind": "siem",
+          "label": "Strip & Validate",
+          "sub": "strict parser + CDR",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "text",
+          "to": "magic"
+        },
+        {
+          "from": "magic",
+          "to": "def"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "text",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "magic",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "def",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Zero-width Unicode & whitespace hide data in plain text\n2. Appended data past EOF/IEND creates dual-format polyglots\n3. Check magic bytes, reject trailing EOF data & strip ZWC",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:37:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: text steganography hides bits using invisible zero-width Unicode characters or trailing whitespace, while file-format steganography appends payloads after EOF markers to form polyglots. Defenders inspect magic bytes, verify structural bounds, and strip non-printing characters to keep document pipelines clean."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How do zero-width Unicode characters like U+200B hide data inside a plain text notice?",
+      "options": [
+        "They consume UTF-8 bytes in the string while rendering with zero visible width on screen",
+        "They encrypt the entire hard drive automatically",
+        "They change the font colour of every visible letter to white",
+        "They convert plain text into a compressed MP4 video"
+      ],
+      "answer": 0,
+      "why": "Zero-width codepoints occupy bytes in the stored string without drawing any visible glyph, allowing binary sequences to be hidden between normal words."
+    },
+    {
+      "q": "Why can a single file act as both a valid PNG image and a valid ZIP archive (a polyglot)?",
+      "options": [
+        "PNG viewers always ignore the magic bytes at offset 0",
+        "PNG readers stop parsing at the IEND chunk, while ZIP readers locate the Central Directory backwards from the end of the file",
+        "ZIP archives do not use headers or directory structures",
+        "Operating systems automatically merge two filenames into one folder"
+      ],
+      "answer": 1,
+      "why": "Because PNG stops at IEND and ZIP parses from the footer backwards, placing a ZIP archive after IEND satisfies both parsers simultaneously."
+    },
+    {
+      "q": "What should an analyst inspect to catch a ZIP archive disguised with a .png filename extension?",
+      "options": [
+        "Only the last four characters of the filename",
+        "The binary magic bytes at offset 0 and any trailing signatures located after the image's EOF/IEND marker",
+        "The desktop icon size chosen by the user",
+        "The local monitor refresh rate"
+      ],
+      "answer": 1,
+      "why": "Magic bytes (e.g., 89 50 4E 47 for PNG vs 50 4B 03 04 for ZIP) and EOF length checks reveal true file types and appended data regardless of filename."
+    },
+    {
+      "q": "Which combination best hardens Orbit Bank's document upload portal against text and polyglot steganography?",
+      "options": [
+        "Trusting client-supplied Content-Type headers without reading file bytes",
+        "Allowing arbitrary Unicode control characters in every database field",
+        "Enforcing strict EOF bounds, CDR image rebuilding, and stripping invisible zero-width codepoints",
+        "Disabling magic-byte validation on internal gateways"
+      ],
+      "answer": 2,
+      "why": "Rejecting trailing data past EOF, rebuilding images via CDR, and normalising text to strip invisible formatting codepoints eliminate both channels."
+    }
+  ],
+  "glossary": [
+    "Zero-Width Character",
+    "Polyglot File",
+    "Magic Bytes",
+    "Steganography",
+    "Content Disarm & Reconstruction (CDR)",
+    "Payload",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1036/",
+    "https://csrc.nist.gov/pubs/sp/800/86/final",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1036/",
+    "https://csrc.nist.gov/pubs/sp/800/86/final",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ]
+}

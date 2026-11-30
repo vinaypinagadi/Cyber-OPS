@@ -1,0 +1,1072 @@
+{
+  "id": "linux-package-management",
+  "route": "linux/package-management",
+  "module": "linux",
+  "title": "Linux: Package Management & Patch Hygiene",
+  "description": "Learn how apt and dnf verify packages using GPG signatures and checksums on Orbit Bank's lab hosts, why untrusted third-party repositories pose supply-chain risks, and how to keep security patches current.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's Linux host web02.orbitbank.lab (10.10.30.43) and internal mirror repo.orbitbank.lab (10.10.40.20)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1195",
+      "techniqueName": "Supply Chain Compromise",
+      "url": "https://attack.mitre.org/techniques/T1195/"
+    },
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Patching Orbit Bank's Web Fleet",
+      "metrics": [
+        {
+          "label": "HOST",
+          "value": "web02.lab"
+        },
+        {
+          "label": "MIRROR",
+          "value": "repo.lab"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "patch-zone",
+          "label": "Orbit Bank Patch Infrastructure · 10.10.30.0/24 & 10.10.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web02",
+          "kind": "server",
+          "label": "web02.orbitbank.lab",
+          "sub": "10.10.30.43",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "repo",
+          "kind": "database",
+          "label": "repo.orbitbank.lab",
+          "sub": "10.10.40.20 (mirror)",
+          "x": 415,
+          "y": 265
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.50.10",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "web02",
+          "to": "repo",
+          "label": "signed packages"
+        },
+        {
+          "from": "web02",
+          "to": "siem",
+          "dashed": true,
+          "label": "patch logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "repo",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Host: web02.orbitbank.lab (10.10.30.43)\nMirror: repo.orbitbank.lab (curated & GPG-signed)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Scheduled patch hygiene review started on web02.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's package management lab. Keeping Linux servers patched closes known vulnerabilities, yet installing software from the wrong place can introduce risk just as fast. Today we will trace how apt and dnf verify packages from Orbit Bank's trusted internal mirror."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Repositories & Package Managers (apt & dnf)",
+      "metrics": [
+        {
+          "label": "DEBIAN/UBUNTU",
+          "value": "apt"
+        },
+        {
+          "label": "RHEL/FEDORA",
+          "value": "dnf"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pkg-model",
+          "label": "Package Workflow · web02.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Ops Admin",
+          "sub": "apt / dnf CLI",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "mgr",
+          "kind": "server",
+          "label": "Package Manager",
+          "sub": "resolves dependencies",
+          "x": 415,
+          "y": 265
+        },
+        {
+          "id": "sec",
+          "kind": "database",
+          "label": "Security Pocket",
+          "sub": "curated CVE patches",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "mgr"
+        },
+        {
+          "from": "mgr",
+          "to": "sec"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "admin",
+          "to": "mgr",
+          "pill": "apt update && upgrade",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "mgr",
+          "to": "sec",
+          "pill": "fetches signed index",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.1,
+          "action": "code",
+          "header": "PATCH COMMANDS",
+          "text": "Debian/Ubuntu: sudo apt update && sudo apt upgrade\nRHEL/Fedora:   sudo dnf upgrade --security",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:08",
+          "source": "system",
+          "severity": "info",
+          "message": "apt update fetched security pocket metadata from repo.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Instead of downloading random installers from websites, Linux systems pull software from curated repositories using tools like apt on Ubuntu or dnf on Fedora and RHEL. Updating metadata first tells your package manager which security patches are available and which dependencies belong together."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "GPG Signatures & Checksum Chain of Trust",
+      "metrics": [
+        {
+          "label": "SIGNATURE",
+          "value": "GPG Key"
+        },
+        {
+          "label": "HASH CHECK",
+          "value": "SHA-256"
+        },
+        {
+          "label": "TRUST",
+          "value": "VERIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "trust-chain",
+          "label": "Cryptographic Package Verification",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "repo",
+          "kind": "database",
+          "label": "InRelease + .deb",
+          "sub": "signed by distro key",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "keyring",
+          "kind": "firewall",
+          "label": "Local Keyring",
+          "sub": "/usr/share/keyrings",
+          "x": 415,
+          "y": 210
+        },
+        {
+          "id": "hash",
+          "kind": "server",
+          "label": "SHA-256 Check",
+          "sub": "verifies package bytes",
+          "x": 415,
+          "y": 325
+        },
+        {
+          "id": "install",
+          "kind": "server",
+          "label": "Safe Install",
+          "sub": "unpacked to system",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "repo",
+          "to": "keyring"
+        },
+        {
+          "from": "repo",
+          "to": "hash"
+        },
+        {
+          "from": "keyring",
+          "to": "install"
+        },
+        {
+          "from": "hash",
+          "to": "install"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "repo",
+          "to": "keyring",
+          "pill": "1. Verify GPG sig",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "hash",
+          "to": "install",
+          "pill": "2. SHA-256 match",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.1,
+          "action": "code",
+          "header": "CHAIN OF TRUST",
+          "text": "1. GPG key verifies InRelease / repomd.xml.asc\n2. Release file lists SHA-256 hashes per package\n3. Mismatch or missing key -> install aborted",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "11:02:14",
+          "source": "system",
+          "severity": "info",
+          "message": "GPG signature valid for InRelease using /usr/share/keyrings/orbit-archive.gpg"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:02:16",
+          "source": "system",
+          "severity": "info",
+          "message": "SHA-256 digest verified for openssl security update before unpack"
+        }
+      ],
+      "narration": {
+        "en": "How does Linux know a package was not tampered with on the wire or on a mirror? First, apt or dnf checks the repository's GPG signature against a trusted local keyring. Next, it checks each package's SHA-256 hash against that signed index, refusing to install anything that fails either check."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Risk of Untrusted Repos & Bypassed Checks",
+      "metrics": [
+        {
+          "label": "TRUSTED REPOS",
+          "value": "2"
+        },
+        {
+          "label": "UNTRUSTED",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "repo-risk",
+          "label": "Supply-Chain Risk Scope · web02.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "external",
+          "kind": "attacker",
+          "label": "Untrusted 3rd-Party Repo",
+          "sub": "unvetted mirror",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "cfg",
+          "kind": "server",
+          "label": "sources.list.d",
+          "sub": "added without review",
+          "x": 410,
+          "y": 210
+        },
+        {
+          "id": "web02",
+          "kind": "server",
+          "label": "web02.orbitbank.lab",
+          "sub": "installs as root",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "repo & dpkg logs",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "external",
+          "to": "cfg"
+        },
+        {
+          "from": "cfg",
+          "to": "web02"
+        },
+        {
+          "from": "web02",
+          "to": "siem",
+          "dashed": true,
+          "label": "auditd + apt log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "external",
+          "to": "cfg",
+          "pill": "adds unvetted repo",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "cfg",
+          "to": "web02",
+          "pill": "root postinst script",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "RISKY HABITS",
+          "text": "# Dangerous: bypassing GPG or adding unknown repos\n--allow-unauthenticated / gpgcheck=0\ncurl ... | sudo bash   # runs unverified code as root",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "web02",
+          "to": "siem",
+          "pill": "repo config modified",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "FIM: /etc/apt/sources.list.d/thirdparty.sources created\nSIEM: Unapproved repository outside repo.orbitbank.lab",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:04:05",
+          "source": "system",
+          "severity": "warn",
+          "message": "New repository definition written to /etc/apt/sources.list.d/thirdparty.sources"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:04:07",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Policy violation: package source is not Orbit Bank's approved mirror",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Every package installer runs maintainer scripts as root. Adding an unvetted third-party repository, disabling GPG checks, or piping a random internet script straight into sudo bash gives outsiders root execution on your server. Flip to Defender View to see how file integrity and package logs catch that change."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing Repo Files & Package History",
+      "metrics": [
+        {
+          "label": "REPO CHANGES",
+          "value": "1"
+        },
+        {
+          "label": "GPG STATUS",
+          "value": "CHECKED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web02",
+          "kind": "server",
+          "label": "web02.orbitbank.lab",
+          "sub": "/etc/apt & /var/log/apt",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "fim",
+          "kind": "firewall",
+          "label": "Auditd / FIM",
+          "sub": "watches repo dirs",
+          "x": 410,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates installs",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "checks apt-cache policy",
+          "x": 540,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "web02",
+          "to": "fim"
+        },
+        {
+          "from": "fim",
+          "to": "siem",
+          "label": "alert"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "web02",
+          "to": "fim",
+          "pill": "sources.list.d write",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fim",
+          "to": "siem",
+          "pill": "untrusted repo alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "DEFENDER AUDIT",
+          "tone": "alert",
+          "text": "apt-cache policy <pkg>      # shows package origin\ngrep -rn '' /etc/apt/sources.list.d/\n# Check /var/log/apt/history.log & /var/log/dnf.log",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:05:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "auditd key=pkg_repo: write detected in /etc/apt/sources.list.d/"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:05:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-412: Verify origin of new repository before next apt upgrade"
+        }
+      ],
+      "narration": {
+        "en": "Defenders monitor /etc/apt/sources.list.d and /etc/yum.repos.d with auditd or file integrity checks, alongside /var/log/apt/history.log and /var/log/dnf.log. Running apt-cache policy immediately reveals which repository supplied any installed package."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Signed-By Keys & Automated Security Patching",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "70"
+        },
+        {
+          "label": "GPG CHECK",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "AUTO PATCH",
+          "value": "OFF"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-patch",
+          "label": "Hardened Patch Pipeline · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ops",
+          "kind": "user",
+          "label": "Ops Policy",
+          "sub": "curated repo + auto-patch",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "keyrings",
+          "kind": "firewall",
+          "label": "Scoped Keyrings",
+          "sub": "Signed-By per repo",
+          "x": 410,
+          "y": 225,
+          "progress": {
+            "label": "patch compliance",
+            "value": 40
+          }
+        },
+        {
+          "id": "unattended",
+          "kind": "server",
+          "label": "unattended-upgrades",
+          "sub": "security pocket daily",
+          "x": 650,
+          "y": 225
+        }
+      ],
+      "edges": [
+        {
+          "from": "ops",
+          "to": "keyrings"
+        },
+        {
+          "from": "keyrings",
+          "to": "unattended"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ops",
+          "to": "keyrings",
+          "pill": "Signed-By + gpgcheck=1",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "keyrings",
+          "value": 100,
+          "label": "patch compliance"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 0,
+          "value": "10"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 2,
+          "value": "DAILY"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "PATCH HYGIENE",
+          "tone": "defence",
+          "text": "Signed-By: /etc/apt/keyrings/orbit.gpg (no apt-key)\n# Enable /etc/apt/apt.conf.d/50unattended-upgrades\n# Pin servers to approved mirror repo.orbitbank.lab",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Removed unapproved repo file; scoped remaining keys with Signed-By"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "11:06:12",
+          "source": "system",
+          "severity": "info",
+          "message": "unattended-upgrades verified active for security pocket updates"
+        }
+      ],
+      "narration": {
+        "en": "Strong patch hygiene combines two habits. First, enforce GPG verification with per-repository Signed-By keyrings instead of global keys, and stick to vetted mirrors. Second, enable unattended-upgrades or dnf-automatic so critical security patches land quickly and consistently."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Package Risks to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1195/T1059"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1195",
+          "techniqueName": "Supply Chain Compromise",
+          "url": "https://attack.mitre.org/techniques/T1195/"
+        },
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "repo",
+          "kind": "server",
+          "label": "Untrusted Package / Script",
+          "sub": "T1195 · T1059",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "FIM + package audit",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "validates mirror policy",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "repo",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "repo",
+          "to": "siem",
+          "pill": "T1195 / T1059",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "supply-chain check",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1195: Watch new repo configs & unsigned packages\nT1059: Flag curl/wget piped into shell interpreters\nControl: Internal signed mirror + strict GPG checks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped repository integrity and package audit rules to T1195 and T1059"
+        }
+      ],
+      "narration": {
+        "en": "Compromised or rogue software repositories map to MITRE ATT&CK T1195, Supply Chain Compromise, while executing unreviewed install scripts via a shell maps to T1059, Command and Scripting Interpreter. Enforcing GPG signatures and curated mirrors protects against both."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Verify Every Package, Patch Promptly",
+      "metrics": [
+        {
+          "label": "TRUST",
+          "value": "GPG+SHA256"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1195/T1059"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "PATCHED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "verify",
+          "kind": "firewall",
+          "label": "GPG & Hashes",
+          "sub": "Signed-By keyrings",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "patch",
+          "kind": "server",
+          "label": "Timely Updates",
+          "sub": "unattended-upgrades",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "audit",
+          "kind": "siem",
+          "label": "Monitor Repos",
+          "sub": "sources.list.d + SIEM",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "verify",
+          "to": "patch"
+        },
+        {
+          "from": "patch",
+          "to": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "verify",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "patch",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "audit",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Keep GPG signature & SHA-256 verification enabled\n2. Avoid unvetted third-party repos & pipe-to-shell installs\n3. Automate security updates & audit repo config changes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: apt and dnf rely on GPG signatures and SHA-256 hashes to prove every package is authentic. Keep verification turned on, avoid unvetted third-party repositories, automate security updates, and monitor repository directories for unexpected edits."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How do apt and dnf verify that downloaded packages have not been tampered with before installation?",
+      "options": [
+        "They rely solely on file extensions like .deb or .rpm",
+        "They verify the repository's GPG signature against trusted keyrings and check each package's cryptographic hash",
+        "They execute the binary in /tmp first to see if it crashes",
+        "They ask the user to visually inspect binary bytes"
+      ],
+      "answer": 1,
+      "why": "Package managers check GPG signatures on repository metadata (such as InRelease or repomd.xml.asc) and then verify per-package SHA-256 checksums."
+    },
+    {
+      "q": "Why does modern Ubuntu recommend scoping third-party keys with Signed-By in /etc/apt/keyrings/ instead of global apt-key?",
+      "options": [
+        "Signed-By disables all signature checks for faster downloads",
+        "Global keys trust a third-party key for every repository, whereas Signed-By limits a key to its specific repository only",
+        "Signed-By stores keys inside /tmp",
+        "Global keys cannot verify SHA-256 hashes"
+      ],
+      "answer": 1,
+      "why": "Scoping each repository to a dedicated keyring file prevents a third-party key from being trusted to sign packages from any other repository."
+    },
+    {
+      "q": "Which package enables automatic daily installation of Ubuntu security pocket updates on server hosts?",
+      "options": ["unattended-upgrades", "netcat-openbsd", "nmap", "tcpdump"],
+      "answer": 0,
+      "why": "Ubuntu Server uses unattended-upgrades (configured in /etc/apt/apt.conf.d/20auto-upgrades and 50unattended-upgrades) to apply security updates automatically."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes adversaries compromising software repositories or distribution channels before packages reach the target system?",
+      "options": [
+        "T1195 — Supply Chain Compromise",
+        "T1018 — Remote System Discovery",
+        "T1110 — Brute Force",
+        "T1083 — File and Directory Discovery"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1195 covers tampering with software dependencies, packages, or update channels prior to consumer installation."
+    }
+  ],
+  "glossary": [
+    "apt",
+    "dnf",
+    "GPG",
+    "Signed-By",
+    "unattended-upgrades",
+    "Supply Chain",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://ubuntu.com/server/docs/package-management",
+    "https://ubuntu.com/server/docs/how-to/software",
+    "https://attack.mitre.org/techniques/T1195/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "sources": [
+    "https://ubuntu.com/server/docs/package-management",
+    "https://ubuntu.com/server/docs/how-to/software",
+    "https://attack.mitre.org/techniques/T1195/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ]
+}

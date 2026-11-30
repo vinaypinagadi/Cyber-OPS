@@ -1,0 +1,1072 @@
+{
+  "id": "linux-processes-and-services",
+  "route": "linux/processes-and-services",
+  "module": "linux",
+  "title": "Linux: Processes & Services",
+  "description": "Understand Linux PIDs, systemd service units, and how to inspect running programs and open sockets with ps, top, systemctl, and ss on Orbit Bank's lab servers.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's Linux payment host pay01.orbitbank.lab (10.10.30.42)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Persistence",
+      "techniqueId": "T1543",
+      "techniqueName": "Create or Modify System Process",
+      "url": "https://attack.mitre.org/techniques/T1543/"
+    },
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1057",
+      "techniqueName": "Process Discovery",
+      "url": "https://attack.mitre.org/techniques/T1057/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Checking Orbit Bank's Payment Host",
+      "metrics": [
+        {
+          "label": "HOST",
+          "value": "pay01.lab"
+        },
+        {
+          "label": "SERVICES",
+          "value": "2 expected"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pay-zone",
+          "label": "Orbit Bank Payment Zone · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ops",
+          "kind": "laptop",
+          "label": "Ops Workstation",
+          "sub": "10.10.10.25",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "pay01",
+          "kind": "server",
+          "label": "pay01.orbitbank.lab",
+          "sub": "10.10.30.42",
+          "x": 415,
+          "y": 265
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.50.10",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "ops",
+          "to": "pay01"
+        },
+        {
+          "from": "pay01",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "pay01",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Host: pay01.orbitbank.lab (10.10.30.42)\nExpected listeners: sshd (:22) & nginx (:443)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Service health check started on pay01.orbitbank.lab (10.10.30.42)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's processes and services lab. On pay01.orbitbank.lab, only two network services are supposed to be listening: SSH for administrators and Nginx for HTTPS traffic. Today you will learn how Linux tracks running programs and how to spot a rogue listener fast."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "PIDs & the systemd Service Tree",
+      "metrics": [
+        {
+          "label": "INIT PID",
+          "value": "1 (systemd)"
+        },
+        {
+          "label": "UNIT TYPE",
+          "value": ".service"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "proc-tree",
+          "label": "Process Hierarchy · pay01.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "systemd",
+          "kind": "server",
+          "label": "systemd",
+          "sub": "PID 1 (root)",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "sshd",
+          "kind": "server",
+          "label": "sshd.service",
+          "sub": "PID 812",
+          "x": 410,
+          "y": 205
+        },
+        {
+          "id": "nginx",
+          "kind": "server",
+          "label": "nginx.service",
+          "sub": "PID 940 -> worker",
+          "x": 410,
+          "y": 325
+        },
+        {
+          "id": "unit",
+          "kind": "database",
+          "label": "Unit Files",
+          "sub": "/etc/systemd/system",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "systemd",
+          "to": "sshd"
+        },
+        {
+          "from": "systemd",
+          "to": "nginx"
+        },
+        {
+          "from": "sshd",
+          "to": "unit",
+          "dashed": true
+        },
+        {
+          "from": "nginx",
+          "to": "unit",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "systemd",
+          "to": "sshd",
+          "pill": "spawns PID 812",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "systemd",
+          "to": "nginx",
+          "pill": "spawns PID 940",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PROCESS & UNIT BASICS",
+          "text": "PID = Process ID | PPID = Parent PID\nsystemd (PID 1) starts & supervises .service units",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "10:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "systemd[1]: Started OpenBSD Secure Shell server (PID 812) and nginx (PID 940)"
+        }
+      ],
+      "narration": {
+        "en": "Every running program in Linux is a process with a unique Process ID, or PID, and a parent PID showing who launched it. At boot, the kernel starts systemd as PID 1, and systemd reads unit files to launch and supervise background services like sshd and nginx."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Inspecting Processes & Sockets (ps, top, ss)",
+      "metrics": [
+        {
+          "label": "SNAPSHOT",
+          "value": "ps aux"
+        },
+        {
+          "label": "LIVE CPU",
+          "value": "top"
+        },
+        {
+          "label": "SOCKETS",
+          "value": "ss -tulpn"
+        }
+      ],
+      "zones": [
+        {
+          "id": "inspect-zone",
+          "label": "Host Inspection Toolkit · pay01.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Admin Shell",
+          "sub": "ps · top · ss",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "procfs",
+          "kind": "server",
+          "label": "/proc & Kernel",
+          "sub": "process + socket state",
+          "x": 415,
+          "y": 265
+        },
+        {
+          "id": "view",
+          "kind": "database",
+          "label": "Service Map",
+          "sub": "PID <-> Port :443",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "procfs"
+        },
+        {
+          "from": "procfs",
+          "to": "view"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "admin",
+          "to": "procfs",
+          "pill": "ps aux | ss -tulpn",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "procfs",
+          "to": "view",
+          "pill": "PID 940 -> :443",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.1,
+          "action": "code",
+          "header": "CORE COMMANDS",
+          "text": "ps aux                 # snapshot of all processes\ntop                    # live CPU & memory view\nss -tulpn              # TCP/UDP listeners + PID",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:02:11",
+          "source": "system",
+          "severity": "info",
+          "message": "ss -tulpn: LISTEN 0.0.0.0:443 users:((\"nginx\",pid=940,fd=6))"
+        }
+      ],
+      "narration": {
+        "en": "Three commands give you instant clarity on any Linux server. Use ps aux for a snapshot of every running process, top to watch live CPU and memory spikes, and ss with minus t u l p n to map every listening TCP or UDP port directly back to its owning PID."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Rogue Listener & Unapproved Service",
+      "metrics": [
+        {
+          "label": "OPEN PORTS",
+          "value": "2"
+        },
+        {
+          "label": "ROGUE UNITS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pay-scope",
+          "label": "Host Scope · pay01.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "untrusted",
+          "kind": "attacker",
+          "label": "Rogue Process",
+          "sub": "unapproved binary",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "unit",
+          "kind": "server",
+          "label": "cache-sync.service",
+          "sub": "PID 4812 (/var/tmp)",
+          "x": 410,
+          "y": 210
+        },
+        {
+          "id": "socket",
+          "kind": "firewall",
+          "label": "Socket 0.0.0.0:4444",
+          "sub": "unexpected listener",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "journal + auditd",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "untrusted",
+          "to": "unit"
+        },
+        {
+          "from": "unit",
+          "to": "socket"
+        },
+        {
+          "from": "unit",
+          "to": "siem",
+          "dashed": true,
+          "label": "systemd log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "untrusted",
+          "to": "unit",
+          "pill": "starts hidden unit",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "unit",
+          "to": "socket",
+          "pill": "LISTEN :4444",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 0,
+          "value": "3",
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "WHAT HAPPENS",
+          "text": "Unit: /etc/systemd/system/cache-sync.service\nExecStart=/var/tmp/syncd -> binds 0.0.0.0:4444",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "unit",
+          "to": "siem",
+          "pill": "new unit + port :4444",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "systemd: Reloading + new unit cache-sync.service\nss: Unexpected LISTEN *:4444 pid=4812",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:04:10",
+          "source": "system",
+          "severity": "warn",
+          "message": "systemd[1]: Started cache-sync.service (ExecStart=/var/tmp/syncd)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:04:12",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Host socket baseline mismatch: new listener 0.0.0.0:4444 (PID 4812)",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Suppose an intruder or misconfigured script drops an unapproved systemd service that runs from /var/tmp and opens port 4444. On the surface it looks like a harmless helper called cache-sync. Flip to Defender View to see how systemd events and socket baselines immediately light up."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Pinpointing the Rogue PID & Binary Path",
+      "metrics": [
+        {
+          "label": "NEW LISTENER",
+          "value": ":4444"
+        },
+        {
+          "label": "ROGUE PID",
+          "value": "4812"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Triage · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pay01",
+          "kind": "server",
+          "label": "pay01.orbitbank.lab",
+          "sub": "ss + ps + systemctl",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "ss",
+          "kind": "firewall",
+          "label": "ss -tulpn",
+          "sub": "maps :4444 -> PID 4812",
+          "x": 405,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "unit + socket alert",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Responder",
+          "sub": "verifies /proc/4812",
+          "x": 540,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "pay01",
+          "to": "ss"
+        },
+        {
+          "from": "ss",
+          "to": "siem",
+          "label": "alert"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pay01",
+          "to": "ss",
+          "pill": "LISTEN *:4444",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ss",
+          "to": "siem",
+          "pill": "PID 4812 (/var/tmp)",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "TRIAGE TRAIL",
+          "tone": "alert",
+          "text": "ss -tulpn | grep 4444       -> pid=4812\nps -fp 4812                -> /var/tmp/syncd\nsystemctl status 4812      -> cache-sync.service",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:05:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "ps -fp 4812 reveals binary executing from /var/tmp/syncd outside /usr/bin"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:05:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-309: Unapproved service unit running from temporary directory"
+        }
+      ],
+      "narration": {
+        "en": "Tracing a suspicious listener takes three quick steps. First, ss minus t u l p n reveals port 4444 belongs to PID 4812. Next, ps minus f p 4812 exposes that the binary lives in /var/tmp instead of /usr/bin, and systemctl status pinpoints the unit file that keeps it alive."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Containing & Sandboxing Services",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "74"
+        },
+        {
+          "label": "ROGUE UNITS",
+          "value": "1"
+        },
+        {
+          "label": "SANDBOXED",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-svc",
+          "label": "Hardened Service Baseline · pay01.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ops",
+          "kind": "user",
+          "label": "Ops Responder",
+          "sub": "disable + sandbox",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "systemd",
+          "kind": "server",
+          "label": "systemd Hardening",
+          "sub": "NoNewPrivileges=yes",
+          "x": 410,
+          "y": 225,
+          "progress": {
+            "label": "service compliance",
+            "value": 35
+          }
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Host Firewall",
+          "sub": "only :22 & :443 open",
+          "x": 650,
+          "y": 225
+        }
+      ],
+      "edges": [
+        {
+          "from": "ops",
+          "to": "systemd"
+        },
+        {
+          "from": "systemd",
+          "to": "fw"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ops",
+          "to": "systemd",
+          "pill": "disable --now",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "systemd",
+          "value": 100,
+          "label": "service compliance"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 0,
+          "value": "14"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 1,
+          "value": "0"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "CONTAINMENT & HARDENING",
+          "tone": "defence",
+          "text": "systemctl disable --now cache-sync.service\n# Harden real units: User=svc_pay, ProtectSystem=strict\n# Bind internal APIs to 127.0.0.1, not 0.0.0.0",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:15",
+          "source": "system",
+          "severity": "info",
+          "message": "Stopped and disabled cache-sync.service; port 4444 closed"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:06:18",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Verified allowlist: only SSH (:22) and HTTPS (:443) active"
+        }
+      ],
+      "narration": {
+        "en": "Once verified as unauthorised, stop and disable the rogue unit immediately so it cannot restart on reboot. For legitimate services, run them under unprivileged users, add systemd sandboxing like NoNewPrivileges, and bind internal listeners to loopback 127.0.0.1 instead of all interfaces."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Service & Process Telemetry",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1543/T1057"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Persistence",
+          "techniqueId": "T1543",
+          "techniqueName": "Create or Modify System Process",
+          "url": "https://attack.mitre.org/techniques/T1543/"
+        },
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1057",
+          "techniqueName": "Process Discovery",
+          "url": "https://attack.mitre.org/techniques/T1057/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "svc",
+          "kind": "server",
+          "label": "Systemd Unit Change",
+          "sub": "T1543 · Persistence",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "T1543 + T1057",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "verifies service diff",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "svc",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "svc",
+          "to": "siem",
+          "pill": "T1543 / T1057",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "service triage",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1543: Monitor /etc/systemd/system unit writes\nT1057: Track unusual ps / /proc enumeration\nControl: File integrity checks + port baselines",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped systemd unit creation alert to MITRE ATT&CK T1543 and T1057"
+        }
+      ],
+      "narration": {
+        "en": "Creating or altering a systemd service for persistence maps to MITRE ATT&CK T1543, Create or Modify System Process. Enumerating active processes maps to T1057, Process Discovery. Watching systemd unit directories alongside socket baselines catches persistence early."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Know Every Process & Port",
+      "metrics": [
+        {
+          "label": "TOOLS",
+          "value": "ps/top/ss"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1543/T1057"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "CLEAN"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pids",
+          "kind": "server",
+          "label": "PID & systemd",
+          "sub": "PID 1 unit tree",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "inspect",
+          "kind": "laptop",
+          "label": "Inspect Regularly",
+          "sub": "ps, top, ss -tulpn",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "harden",
+          "kind": "siem",
+          "label": "Sandbox & Alert",
+          "sub": "least privilege + SIEM",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "pids",
+          "to": "inspect"
+        },
+        {
+          "from": "inspect",
+          "to": "harden"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "pids",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "inspect",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "harden",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. systemd (PID 1) manages background .service units\n2. Use ss -tulpn + ps to link open ports to binaries\n3. Sandbox units & alert on new listeners or unit files",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: systemd runs as PID 1 and orchestrates Linux services. Combine ps, top, and ss minus t u l p n to tie every listening port to its owning process, and harden your units with non-root users, sandboxing options, and SIEM unit-change alerts."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which command shows listening TCP and UDP network sockets along with the process ID (PID) and program name owning each socket?",
+      "options": ["ss -tulpn", "chmod -R 755", "cat /etc/passwd", "top -u root"],
+      "answer": 0,
+      "why": "ss -tulpn lists TCP (-t), UDP (-u), listening (-l), numeric ports (-n), and owning process details (-p)."
+    },
+    {
+      "q": "What role does systemd (PID 1) perform on modern Linux servers?",
+      "options": [
+        "It replaces the network switch firmware",
+        "It acts as the system and service manager that starts, tracks, and stops background units",
+        "It encrypts all user passwords in /etc/shadow",
+        "It compiles kernel modules on every login"
+      ],
+      "answer": 1,
+      "why": "Running as PID 1 during boot, systemd initializes user-space and manages service, socket, and target units via systemctl."
+    },
+    {
+      "q": "Why should an internal-only database or helper service bind to 127.0.0.1 instead of 0.0.0.0?",
+      "options": [
+        "127.0.0.1 exposes the service to every VLAN automatically",
+        "127.0.0.1 restricts listening to the local loopback interface so remote hosts cannot connect directly",
+        "0.0.0.0 disables TCP checksums",
+        "127.0.0.1 doubles CPU clock speed"
+      ],
+      "answer": 1,
+      "why": "Binding to loopback 127.0.0.1 keeps local-only services unreachable over external network interfaces."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique covers creating or modifying a systemd service unit to maintain persistence on Linux?",
+      "options": [
+        "T1543 — Create or Modify System Process",
+        "T1046 — Network Service Discovery",
+        "T1566 — Phishing",
+        "T1110 — Brute Force"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1543 covers creating or altering system-level services such as systemd units to execute persistently."
+    }
+  ],
+  "glossary": ["PID", "systemd", "systemctl", "ss", "ps", "Loopback", "SIEM", "MITRE ATT&CK"],
+  "references": [
+    "https://man7.org/linux/man-pages/man1/ps.1.html",
+    "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "https://attack.mitre.org/techniques/T1543/",
+    "https://attack.mitre.org/techniques/T1057/"
+  ],
+  "sources": [
+    "https://man7.org/linux/man-pages/man1/ps.1.html",
+    "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "https://attack.mitre.org/techniques/T1543/",
+    "https://attack.mitre.org/techniques/T1057/"
+  ]
+}

@@ -1,0 +1,1143 @@
+{
+  "id": "burp-injection-and-xss",
+  "route": "tools/burp-suite/injection-and-xss",
+  "module": "tools",
+  "submodule": "burp-suite",
+  "title": "Burp Suite: Finding Injection & XSS",
+  "description": "See how Burp Repeater and passive inspection uncover input validation gaps such as SQL injection and reflected XSS in Orbit Bank's DVWA lab, and how parameterised queries, encoding, and WAFs stop them.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's local DVWA training app (192.168.56.10) connected to a lab SQL database (192.168.56.20)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Checking Input Paths in DVWA",
+      "metrics": [
+        {
+          "label": "INPUT FIELDS",
+          "value": "2"
+        },
+        {
+          "label": "RISK LEVEL",
+          "value": "HIGH"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank DVWA Sandbox · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Tester + Burp",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA Web App",
+          "sub": "192.168.56.10",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Customer DB",
+          "sub": "192.168.56.20",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "dvwa"
+        },
+        {
+          "from": "dvwa",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "dvwa",
+          "duration": 2.2
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "db",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB SCOPE",
+          "text": "App: http://dvwa.orbitbank.lab\nCheck: Search box (DB query) & Greeting input (HTML output)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:15:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Authorised input-validation review started on dvwa.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "In this lesson, you are reviewing two features inside Orbit Bank's local DVWA sandbox: a customer lookup box that queries the database, and a welcome banner that reflects a user's name back into the page. Whenever user input crosses into a SQL database or an HTML page without strict boundaries, injection flaws can appear."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Why Code and Data Must Stay Separate",
+      "metrics": [
+        {
+          "label": "REPEATER TABS",
+          "value": "2"
+        },
+        {
+          "label": "CONTEXTS",
+          "value": "SQL / HTML"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "concept-zone",
+          "label": "Two Output Contexts · DVWA Lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "repeater",
+          "kind": "laptop",
+          "label": "Burp Repeater",
+          "sub": "sends test chars",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA Parser",
+          "sub": "mixes input & code",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "SQL Engine",
+          "sub": "interprets query",
+          "x": 645,
+          "y": 200
+        },
+        {
+          "id": "victim",
+          "kind": "user",
+          "label": "Browser DOM",
+          "sub": "parses HTML/JS",
+          "x": 645,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "repeater",
+          "to": "dvwa"
+        },
+        {
+          "from": "dvwa",
+          "to": "db"
+        },
+        {
+          "from": "dvwa",
+          "to": "victim"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "repeater",
+          "to": "dvwa",
+          "pill": "Test input",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "dvwa",
+          "to": "db",
+          "pill": "SQL string",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "dvwa",
+          "to": "victim",
+          "pill": "Raw HTML output",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE PRINCIPLE",
+          "text": "SQL Injection -> untrusted input changes DB query logic\nCross-Site Scripting (XSS) -> untrusted input runs as browser script",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:16:04",
+          "source": "web",
+          "severity": "info",
+          "message": "Passive scan noted unencoded reflection and dynamic SQL pattern in lab build"
+        }
+      ],
+      "narration": {
+        "en": "Both SQL injection and Cross-Site Scripting happen for the exact same root reason: an application mixes untrusted user data directly into an interpreter command. If input alters a database query, that is SQL injection. If unescaped input lands inside a web page and runs as browser script, that is XSS."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Passive Clues & Repeater Verification",
+      "metrics": [
+        {
+          "label": "REPEATER SENT",
+          "value": "4"
+        },
+        {
+          "label": "GAPS FOUND",
+          "value": "2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "work-zone",
+          "label": "Controlled Verification Loop · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "proxy",
+          "kind": "laptop",
+          "label": "Proxy + Passive",
+          "sub": "flags reflections",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "repeater",
+          "kind": "router",
+          "label": "Burp Repeater",
+          "sub": "safe probe & diff",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA Response",
+          "sub": "returns status/body",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "proxy",
+          "to": "repeater"
+        },
+        {
+          "from": "repeater",
+          "to": "dvwa"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "proxy",
+          "to": "repeater",
+          "pill": "Send to Repeater",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "repeater",
+          "to": "dvwa",
+          "pill": "Benign boundary probe",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "dvwa",
+          "to": "repeater",
+          "pill": "500 SQL syntax / unescaped",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "REPEATER INSPECTION",
+          "text": "1. Passive scan spots parameter echoed in response\n2. Repeater sends harmless delimiter & compares HTTP response",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "10:17:10",
+          "source": "web",
+          "severity": "warn",
+          "message": "DVWA returned verbose database parser warning on malformed search parameter"
+        },
+        {
+          "at": 3.2,
+          "timestamp": "10:17:12",
+          "source": "web",
+          "severity": "warn",
+          "message": "DVWA reflected raw punctuation characters inside HTML body without encoding"
+        }
+      ],
+      "narration": {
+        "en": "Instead of firing noisy automated sprays, testers start gently. Burp's passive inspection watches HTTP history for parameters that echo back in HTML or error messages. From there, sending the request to Repeater lets you test a single harmless boundary character and compare response codes, headers, and unescaped output side by side."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Conceptual Impact of Unchecked Inputs",
+      "metrics": [
+        {
+          "label": "REPEATER SENT",
+          "value": "4"
+        },
+        {
+          "label": "EXPOSED GAPS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lab-perimeter",
+          "label": "Target Lab Perimeter · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Burp Repeater",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Lab WAF / Proxy",
+          "sub": "inspects payloads",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA App",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "detects injection signs",
+          "x": 540,
+          "y": 338,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "dvwa"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "WAF alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "dvwa",
+          "pill": "Validation gap probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "dvwa",
+          "to": "tester",
+          "pill": "DB leak / script context",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "2",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "text": "SQLi risk: query structure altered by unescaped quote\nXSS risk: angle brackets rendered raw inside HTML response",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "SQLi / XSS signature",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "WAF & APP TELEMETRY",
+          "tone": "alert",
+          "text": "RULE: OWASP CRS SQL/XSS syntax pattern matched\nAPP LOG: Unhandled DB syntax error on /vulnerabilities",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:18:22",
+          "source": "web",
+          "severity": "warn",
+          "message": "Database syntax exception logged on DVWA lookup endpoint"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:18:23",
+          "source": "ids",
+          "severity": "alert",
+          "message": "WAF signature triggered for suspicious SQL/HTML metacharacters from 192.168.56.15",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When Repeater confirms an unescaped quote alters query structure or raw angle brackets render inside HTML, the risk is clear: an attacker could read unauthorised database rows or run scripts in another user's browser. Flip to Defender View to watch how the WAF and application error logs expose those probes immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Injection & XSS in Telemetry",
+      "metrics": [
+        {
+          "label": "WAF HITS",
+          "value": "6"
+        },
+        {
+          "label": "DB ERRORS",
+          "value": "3"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Source Host",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Web App Firewall",
+          "sub": "OWASP CRS rules",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "App + DB Logs",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates 500s + WAF",
+          "x": 540,
+          "y": 338
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "dvwa"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "WAF log"
+        },
+        {
+          "from": "dvwa",
+          "to": "siem",
+          "dashed": true,
+          "label": "app errors"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "waf",
+          "pill": "Repeated probe params",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "CRS rule alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "dvwa",
+          "to": "siem",
+          "pill": "HTTP 500 spike",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 2.6,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "7"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "CORRELATE: WAF syntax trigger + spike in HTTP 500 DB errors\nSOURCE: 192.168.56.15 -> Triage & verify patch status",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:19:01",
+          "source": "firewall",
+          "severity": "alert",
+          "message": "WAF blocked anomalous SQL keyword sequence from 192.168.56.15"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:19:03",
+          "source": "web",
+          "severity": "warn",
+          "message": "Spike in HTTP 500 responses on search endpoint (3 errors in 10s)"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "10:19:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "High-confidence web injection investigation opened for dvwa.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Defenders catch injection probing by combining two signals. First, a Web Application Firewall spots suspicious SQL keywords or script tags in query strings. Second, application logs show bursts of HTTP 500 database syntax errors from the same client IP. Together in the SIEM, they highlight exactly which endpoint needs fixing."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Parameterised Queries, Encoding & CSP",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "78"
+        },
+        {
+          "label": "BLOCKED",
+          "value": "0"
+        },
+        {
+          "label": "CODE FIX",
+          "value": "APPLIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Application Stack · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Untrusted Input",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "WAF + CSP Header",
+          "sub": "defence in depth",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "controls verified",
+            "value": 45
+          }
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Safe App Code",
+          "sub": "output encoding",
+          "x": 540,
+          "y": 235
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Prepared Stmt",
+          "sub": "binds data safely",
+          "x": 660,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "waf",
+          "pill": "Injection attempt",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "waf",
+          "pill": "WAF blocks known patterns"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "waf",
+          "value": 98,
+          "label": "controls verified"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "8"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 1,
+          "value": "12"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "OWASP PRIMARY DEFENCES",
+          "tone": "defence",
+          "text": "SQLi: Parameterised queries (prepared statements)\nXSS: Context-aware output encoding + strict CSP\nLayer: WAF filters noise while code fixes root cause",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:20:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "WAF blocked anomalous request before reaching backend handler"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:20:07",
+          "source": "web",
+          "severity": "info",
+          "message": "Prepared statement bound user parameter strictly as literal data; CSP active"
+        }
+      ],
+      "narration": {
+        "en": "A WAF helps reduce noise, but the real cure lives inside application code. Parameterised queries—also called prepared statements—keep SQL commands completely separate from user data so quotes cannot alter query logic. For XSS, context-aware output encoding turns special characters into safe text, backed by a strong Content Security Policy."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Injection & Script Execution",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/02"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "laptop",
+          "label": "App Input Flaw",
+          "sub": "T1190 · Initial Access",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "T1190 & T1059",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "DevSecOps Team",
+          "sub": "patches & rules",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "siem",
+          "pill": "T1190 / T1059",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "remediation ticket",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1190: Watch WAF triggers & DB error bursts\nT1059: Enforce CSP & output encoding against rogue scripts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:21:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped web injection and client-side script execution to ATT&CK T1190 & T1059"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, abusing vulnerable web inputs maps to T1190 Exploit Public-Facing Application, while executing injected scripts maps to T1059 Command and Scripting Interpreter. Mapping alerts to these techniques connects WAF detections straight to secure coding fixes."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Finding & Fixing Input Gaps",
+      "metrics": [
+        {
+          "label": "SQLi FIX",
+          "value": "PREPARED STMT"
+        },
+        {
+          "label": "XSS FIX",
+          "value": "ENCODING + CSP"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "repeater",
+          "kind": "laptop",
+          "label": "Burp Repeater",
+          "sub": "verifies boundaries",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "code",
+          "kind": "server",
+          "label": "Safe Code",
+          "sub": "bind + encode",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "WAF + SIEM",
+          "sub": "layers & alerts",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "repeater",
+          "to": "code"
+        },
+        {
+          "from": "code",
+          "to": "waf"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "repeater",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "code",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "waf",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Repeater & passive checks uncover unvalidated input paths\n2. Parameterised queries stop SQLi at the database layer\n3. Context-aware encoding + CSP + WAF defend against XSS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:22:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Burp's passive inspection and Repeater help you spot where user input leaks into SQL queries or HTML pages inside an authorised lab. Parameterised queries stop SQL injection at the source, context-aware output encoding and Content Security Policy defeat XSS, and a WAF plus SIEM alert defenders when probes arrive."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the primary root cause of both SQL injection and Cross-Site Scripting (XSS)?",
+      "options": [
+        "Using HTTPS instead of plain HTTP on local networks",
+        "Mixing untrusted user input directly into SQL commands or HTML/script output without separation or encoding",
+        "Enabling too many firewall rules in the SIEM",
+        "Using long random session cookies"
+      ],
+      "answer": 1,
+      "why": "Both flaws occur when an application treats untrusted user data as executable SQL syntax or executable browser script."
+    },
+    {
+      "q": "According to OWASP, what is the strongest primary defence against SQL injection?",
+      "options": [
+        "Parameterised queries (prepared statements) that bind user input strictly as data",
+        "Hiding database error messages in HTML comments",
+        "Renaming database table columns to random words",
+        "Checking input length only in browser JavaScript"
+      ],
+      "answer": 0,
+      "why": "Prepared statements define the SQL structure first and pass user input separately as parameters, preventing input from altering query logic."
+    },
+    {
+      "q": "How do context-aware output encoding and a Content Security Policy (CSP) work together against XSS?",
+      "options": [
+        "They speed up database backups",
+        "Output encoding renders special characters as safe text, while CSP restricts where scripts may execute",
+        "They turn off cookies for all users",
+        "They automatically rewrite SQL queries"
+      ],
+      "answer": 1,
+      "why": "Output encoding prevents injected markup from being parsed as code, and CSP provides defence in depth by blocking unauthorised inline or external scripts."
+    },
+    {
+      "q": "Why should a Web Application Firewall (WAF) be paired with secure coding rather than used alone?",
+      "options": [
+        "A WAF slows down local DNS resolution",
+        "A WAF filters noisy probes and buys response time, but only secure code removes the underlying flaw",
+        "A WAF disables HTTPS certificates automatically",
+        "A WAF replaces the need for server access logs"
+      ],
+      "answer": 1,
+      "why": "WAFs provide valuable outer filtering and telemetry, but fixing code with prepared statements and output encoding eliminates the vulnerability permanently."
+    }
+  ],
+  "glossary": [
+    "SQL Injection",
+    "Cross-Site Scripting",
+    "Parameterised Query",
+    "Output Encoding",
+    "Content Security Policy",
+    "WAF",
+    "Burp Repeater",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://portswigger.net/burp/documentation/desktop/tools/repeater",
+    "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "sources": [
+    "https://portswigger.net/burp/documentation/desktop/tools/repeater",
+    "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ]
+}

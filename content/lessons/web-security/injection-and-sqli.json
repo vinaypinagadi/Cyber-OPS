@@ -1,0 +1,1079 @@
+{
+  "id": "web-injection-and-sqli",
+  "route": "web-security/injection-and-sqli",
+  "module": "web-security",
+  "submodule": "",
+  "title": "Web Security: Injection & SQLi Prevention",
+  "description": "Learn how SQL and command injection arise when untrusted input alters query structure in Orbit Bank and DVWA labs, and how parameterised queries cleanly separate code from data.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's customer search service and DVWA SQL injection sandbox on 192.168.56.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Customer Lookup Endpoint",
+      "metrics": [
+        {
+          "label": "SERVICE",
+          "value": "LOOKUP API"
+        },
+        {
+          "label": "BACKEND",
+          "value": "SQL DB"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank App Lab · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Support Browser",
+          "sub": "192.168.56.25",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "dvwa.orbitbank.lab",
+          "sub": "192.168.56.35",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Customer SQL DB",
+          "sub": "10.10.30.50",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "app",
+          "label": "HTTP query"
+        },
+        {
+          "from": "app",
+          "to": "db",
+          "label": "SQL query"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "app",
+          "pill": "customer_ref=OB-401",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "app",
+          "to": "db",
+          "pill": "SELECT ... WHERE ref='OB-401'",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Service: dvwa.orbitbank.lab/lookup\nNormal input flows from form -> app -> SQL engine",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:00:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Lookup request received for customer_ref=OB-401 in dvwa.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Inside Orbit Bank's DVWA training lab, a lookup page lets staff enter a customer reference and fetch matching details from a SQL database. Under normal use, the input is a simple string like OB-401. Everything stays safe only if the database knows where SQL syntax ends and user data begins."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Code vs Data: Why Injection Happens",
+      "metrics": [
+        {
+          "label": "ROOT CAUSE",
+          "value": "MIXED TEXT"
+        },
+        {
+          "label": "INTERPRETERS",
+          "value": "SQL / SHELL"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "interpreter-zone",
+          "label": "The Code-vs-Data Boundary",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "input",
+          "kind": "user",
+          "label": "Untrusted Input",
+          "sub": "form or URL parameter",
+          "x": 150,
+          "y": 260
+        },
+        {
+          "id": "concat",
+          "kind": "server",
+          "label": "String Builder",
+          "sub": "glues input into command",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "parser",
+          "kind": "database",
+          "label": "SQL / Shell Parser",
+          "sub": "cannot tell data from code",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "concat"
+        },
+        {
+          "from": "concat",
+          "to": "parser",
+          "label": "combined string"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "input",
+          "to": "concat",
+          "pill": "<user_input>",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "concat",
+          "to": "parser",
+          "pill": "code + data merged",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CORE PRINCIPLE",
+          "text": "SQLi: template + <untrusted_input> -> SQL parser\nOS Cmd Injection: shell_cmd + <input> -> OS shell\nSame root cause: interpreter parses untrusted syntax",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:01:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Conceptual trace: dynamic string concatenation merges application syntax with user input"
+        }
+      ],
+      "narration": {
+        "en": "Injection happens whenever an application builds a command by gluing untrusted user text directly into a syntax template. Whether the target is a SQL engine or an operating system shell, the parser receives one merged string and cannot tell which characters were written by the developer and which came from the caller."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Altering the Parse Tree vs Binding Parameters",
+      "metrics": [
+        {
+          "label": "CONCAT",
+          "value": "ALTERS AST",
+          "accent": "alert"
+        },
+        {
+          "label": "PREPARED",
+          "value": "FIXED AST",
+          "accent": "success"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "parse-compare",
+          "label": "SQL Engine Parse Order",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "App Query Layer",
+          "sub": "builds or binds query",
+          "x": 155,
+          "y": 260
+        },
+        {
+          "id": "planner",
+          "kind": "cloud",
+          "label": "SQL Compiler",
+          "sub": "compiles fixed structure",
+          "x": 410,
+          "y": 260
+        },
+        {
+          "id": "storage",
+          "kind": "database",
+          "label": "Table Rows",
+          "sub": "evaluates bound literal",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "planner",
+          "label": "template + params"
+        },
+        {
+          "from": "planner",
+          "to": "storage",
+          "label": "safe execution"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "planner",
+          "pill": "1. compile WHERE id = ?",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "planner",
+          "to": "storage",
+          "pill": "2. bind value as literal",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "STRUCTURE VS DATA",
+          "text": "Unsafe:  \"SELECT ... WHERE id = '\" + input + \"'\"\nSafe:    prepare(\"SELECT ... WHERE id = ?\"), bind(input)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "12:02:14",
+          "source": "system",
+          "severity": "info",
+          "message": "Prepared statement compiled query plan before binding parameter value"
+        }
+      ],
+      "narration": {
+        "en": "Think about the order of operations inside the database. With string concatenation, special characters in the input—such as quotes or boolean operators—change the query's parse tree before the database compiles it. With a parameterised query, the database compiles the fixed SQL structure first, and any bound parameter is treated strictly as a passive data value."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Conceptual Structure Tampering in DVWA",
+      "metrics": [
+        {
+          "label": "QUERY PLAN",
+          "value": "ALTERED",
+          "accent": "alert"
+        },
+        {
+          "label": "ROWS RETURNED",
+          "value": "ALL",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dvwa-zone",
+          "label": "DVWA Sandbox · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Lab Tester",
+          "sub": "192.168.56.15",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Web WAF",
+          "sub": "inspects query params",
+          "x": 365,
+          "y": 205
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "dvwa.orbitbank.lab",
+          "sub": "192.168.56.35",
+          "x": 640,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates DB errors",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "dvwa"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "dvwa",
+          "pill": "unexpected quote/clause",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "dvwa",
+          "to": "tester",
+          "pill": "SQL error / extra rows",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "CONCEPTUAL TEST",
+          "text": "Input contains unescaped SQL delimiter ->\nQuery condition broadens or throws DB syntax error",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "alert: SQL syntax probe",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "5",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "WAF: SQL metacharacter anomaly in param 'id'\nDB Log: Unhandled SQL syntax exception on lookup",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:03:12",
+          "source": "web",
+          "severity": "warn",
+          "message": "Database syntax exception returned to dvwa.orbitbank.lab during parameter test"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "12:03:13",
+          "source": "ids",
+          "severity": "alert",
+          "message": "WAF signature matched SQL syntax characters in query parameter",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In a conceptual DVWA test, submitting an unescaped delimiter inside a concatenated lookup field breaks out of the quoted string. Depending on how the backend handles errors, the page might return a raw database syntax error or widen the filter to return extra records. Switch to Defender View to see the WAF and database logs catching those signals."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting SQLi Telemetry in WAF, App, and DB Logs",
+      "metrics": [
+        {
+          "label": "SQL EXCEPTIONS",
+          "value": "9",
+          "accent": "alert"
+        },
+        {
+          "label": "WAF MATCHES",
+          "value": "5",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3",
+          "accent": "alert"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "WAF Sensor",
+          "sub": "flags metacharacters",
+          "x": 145,
+          "y": 205
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "DB Audit Log",
+          "sub": "syntax errors & slow queries",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates injection burst",
+          "x": 430,
+          "y": 265
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "escalates to AppSec",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "waf",
+          "to": "siem",
+          "label": "WAF alerts"
+        },
+        {
+          "from": "db",
+          "to": "siem",
+          "label": "SQL errors"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "WAF rule hit",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 0.9,
+          "action": "flow",
+          "from": "db",
+          "to": "siem",
+          "pill": "SQL syntax error burst",
+          "tone": "pink",
+          "duration": 1.6
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "alert #OB-309",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "Signal 1: WAF SQLi heuristic hit\nSignal 2: HTTP 500 + DB syntax error spike\nSignal 3: Abnormal row count or query latency",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:04:01",
+          "source": "ids",
+          "severity": "alert",
+          "message": "WAF detected repeated SQL syntax probing against /lookup from 192.168.56.15"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "12:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Correlated WAF alert + 9 DB syntax errors; opened AppSec bug ticket"
+        }
+      ],
+      "narration": {
+        "en": "Even when an injection probe is subtle, it leaves strong telemetry. Database logs record bursts of SQL syntax errors, application logs show HTTP 500 spikes, and the WAF flags suspicious syntax patterns. Correlating all three in the SIEM tells responders both that an attack occurred and which endpoint needs a code fix."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Parameterised Queries, Allowlists & Least Privilege",
+      "metrics": [
+        {
+          "label": "QUERY SAFETY",
+          "value": "BOUND PARAMS",
+          "accent": "success"
+        },
+        {
+          "label": "INJECTION RISK",
+          "value": "BLOCKED",
+          "accent": "success"
+        },
+        {
+          "label": "DB PRIVILEGE",
+          "value": "MINIMAL",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-db",
+          "label": "Hardened Data Tier · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "input",
+          "kind": "laptop",
+          "label": "Validated Input",
+          "sub": "type + allowlist check",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "prep",
+          "kind": "server",
+          "label": "Prepared Statement",
+          "sub": "separates SQL from data",
+          "x": 395,
+          "y": 260,
+          "progress": {
+            "label": "defences verified",
+            "value": 45
+          }
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Scoped DB Role",
+          "sub": "SELECT only on view",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "prep"
+        },
+        {
+          "from": "prep",
+          "to": "db",
+          "label": "bound literal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "input",
+          "to": "prep",
+          "pill": "raw string value",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "prep",
+          "value": 100,
+          "label": "defences verified"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "prep",
+          "to": "db",
+          "pill": "literal data only",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DEFENCE CONTROLS",
+          "tone": "defence",
+          "text": "1. Parameterised queries / safe ORM bindings\n2. Strict allowlists for sort/column names\n3. Safe APIs (no shell=True) for OS commands\n4. Least-privilege DB user + generic error pages",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "12:05:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Parameterised query treated special characters as inert string literal; zero syntax shift"
+        }
+      ],
+      "narration": {
+        "en": "The primary defence against SQL injection is parameterised queries, also called prepared statements, or safe ORM methods that use them under the hood. For elements that cannot be parameterised—like sort direction or column names—map input against a strict allowlist. The same rule protects against OS command injection: call safe language APIs with argument arrays instead of invoking a shell."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Injection to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/TA0002"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sqli",
+          "kind": "server",
+          "label": "Web App Injection",
+          "sub": "T1190 · Initial Access",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "interp",
+          "kind": "siem",
+          "label": "Interpreter Telemetry",
+          "sub": "T1059 · Execution",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC & AppSec",
+          "sub": "patches & contains",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sqli",
+          "to": "interp"
+        },
+        {
+          "from": "interp",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sqli",
+          "to": "interp",
+          "pill": "T1190 -> T1059",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "interp",
+          "to": "soc",
+          "pill": "triage & patch",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1190: Exploit Public-Facing Application (SQLi entry)\nT1059: Command and Scripting Interpreter (cmd injection)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Injection detection playbook mapped to MITRE ATT&CK T1190 and T1059"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, exploiting an internet-facing web input flaw maps to T1190 Exploit Public-Facing Application. When an injection flaw reaches an operating system shell or scripting runtime, it maps to T1059 Command and Scripting Interpreter. Monitoring both layers helps catch attacks even if a WAF rule is bypassed."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Keep Data Separate From Syntax",
+      "metrics": [
+        {
+          "label": "PRIMARY FIX",
+          "value": "PREPARED SQL",
+          "accent": "success"
+        },
+        {
+          "label": "DYNAMIC KEYS",
+          "value": "ALLOWLIST",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "boundary",
+          "kind": "firewall",
+          "label": "Parameter Binding",
+          "sub": "code != data",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "least",
+          "kind": "database",
+          "label": "Least-Priv DB",
+          "sub": "minimal permissions",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "WAF + DB Logs",
+          "sub": "detects T1190/T1059",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "boundary",
+          "to": "least"
+        },
+        {
+          "from": "least",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "boundary",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "least",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Never concatenate untrusted input into queries or shells\n2. Use parameterised queries & strict allowlists\n3. Apply least-privilege DB accounts & log errors",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Injection & SQLi Prevention knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: injection flaws happen when untrusted input alters a command or query's structure. Parameterised queries eliminate SQL injection by compiling the query plan before binding user values, while allowlists and least-privilege database accounts provide defence in depth."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do parameterised queries (prepared statements) prevent SQL injection?",
+      "options": [
+        "They encrypt the SQL table name before sending it to the browser",
+        "They compile the SQL query structure first and treat bound parameter values strictly as literal data",
+        "They automatically delete quotes from every user password",
+        "They disable all SELECT queries on the database"
+      ],
+      "answer": 1,
+      "why": "With a prepared statement, the database parses the SQL structure using placeholders before substituting parameters, so user input cannot change query logic."
+    },
+    {
+      "q": "How should developers safely handle dynamic query parts that cannot be parameterised, such as a sort column or ASC/DESC order?",
+      "options": [
+        "Concatenate them directly after checking string length",
+        "Map the user's choice against a strict server-side allowlist of permitted column and direction names",
+        "Store the column name inside a browser cookie",
+        "Pass the raw input into a stored procedure that uses EXEC()"
+      ],
+      "answer": 1,
+      "why": "SQL identifiers like table names, column names, and sort keywords cannot use value placeholders; a strict allowlist ensures only pre-approved keywords ever reach the query."
+    },
+    {
+      "q": "Which combination of log signals helps Orbit Bank's SOC detect active SQL injection probing?",
+      "options": [
+        "Normal HTTP 200 requests for static PNG icons",
+        "WAF SQL syntax alerts correlated with spikes in HTTP 500s and database syntax exceptions",
+        "A user logging in once per morning from their office IP",
+        "Scheduled nightly backups finishing on time"
+      ],
+      "answer": 1,
+      "why": "Correlating WAF metacharacter detections with sudden database syntax exceptions and HTTP 500 spikes gives defenders high-confidence injection telemetry."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique applies when an injection flaw lets an adversary run commands through an operating system shell?",
+      "options": [
+        "T1059 — Command and Scripting Interpreter",
+        "T1046 — Network Service Discovery",
+        "T1189 — Drive-by Compromise",
+        "T1018 — Remote System Discovery"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1059 covers abusing command-line shells and scripting interpreters to execute unauthorised commands."
+    }
+  ],
+  "glossary": [
+    "SQL Injection",
+    "Command Injection",
+    "Parameterised Query",
+    "Prepared Statement",
+    "Input Validation",
+    "WAF",
+    "Least Privilege",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://owasp.org/Top10/A03_2021-Injection/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/sql-injection",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "sources": [
+    "https://owasp.org/Top10/A03_2021-Injection/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/sql-injection",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ]
+}

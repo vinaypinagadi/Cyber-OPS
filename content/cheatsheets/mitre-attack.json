@@ -1,0 +1,74 @@
+{
+  "id": "mitre-attack",
+  "title": "MITRE ATT&CK & D3FEND Cheat Sheet",
+  "module": "security-foundations",
+  "tags": ["foundations", "soc", "detection"],
+  "summary": "Maps high-level MITRE ATT&CK tactics to D3FEND countermeasures, telemetry sources, and Sigma detection tags.",
+  "whenToUse": "Use during SOC detection engineering, threat modelling, and post-incident control gap reviews.",
+  "labWarning": "Validate new Sigma rules and SIEM alerts against lab replay logs before enabling blocking actions.",
+  "groups": [
+    {
+      "name": "ATT&CK tactic & technique mapping",
+      "commands": [
+        {
+          "cmd": "TA0001 (Initial Access) -> T1078 (Valid Accounts) | T1190 (Exploit Public-Facing App)",
+          "explain": "Categorise perimeter entry paths under parent ATT&CK techniques for concise reporting.",
+          "defenderSees": "Correlate identity anomaly logs with reverse-proxy and WAF edge alerts."
+        },
+        {
+          "cmd": "TA0002 (Execution) -> T1059 (Command and Scripting Interpreter)",
+          "explain": "Group interactive shell and script activity under one high-level Execution technique.",
+          "output": "Tactic: Execution | Technique: T1059 | Telemetry: Process creation logs",
+          "defenderSees": "Endpoint telemetry records parent-child process launches across hosts."
+        }
+      ]
+    },
+    {
+      "name": "D3FEND countermeasure mapping",
+      "commands": [
+        {
+          "cmd": "T1078 (Valid Accounts) <-> D3-MFA (Multi-factor Authentication)",
+          "explain": "Pair credential abuse risks with D3FEND Harden controls like phishing-resistant MFA.",
+          "defenderSees": "Identity provider logs enforce step-up challenges before issuing session tokens."
+        },
+        {
+          "cmd": "T1040 (Network Sniffing) <-> D3-ET (Encrypted Tunnels) / D3-NTA (Network Traffic Analysis)",
+          "explain": "Combine transport encryption with passive flow inspection to protect and monitor traffic."
+        }
+      ]
+    },
+    {
+      "name": "Sigma rule & telemetry tagging",
+      "commands": [
+        {
+          "cmd": "tags:\n  - attack.execution\n  - attack.t1059",
+          "explain": "Tag a Sigma detection rule with its ATT&CK tactic and parent technique ID for SOC triage.",
+          "output": "level: medium | logsource: process_creation | status: experimental",
+          "defenderSees": "SIEM dashboards group alerts by tactic so analysts spot progression early."
+        },
+        {
+          "cmd": "sigma check --target splunk rules/lab_process_t1059.yml",
+          "explain": "Validate Sigma rule syntax and compile vendor-neutral queries for your SIEM.",
+          "defenderSees": "Maps portable detection logic consistently across lab log pipelines."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Treating ATT&CK coverage matrices as complete without verifying underlying log collection",
+    "Over-tagging alerts with granular technique splits instead of clear parent behaviours",
+    "Enabling Sigma rules in production without tuning baseline lab noise first"
+  ],
+  "defence": [
+    "Pair key ATT&CK tactics with layered D3FEND Harden and Detect countermeasures",
+    "Tag SIEM detections consistently using high-level ATT&CK tactics and parent IDs",
+    "Run periodic purple-team lab tests to verify detection rules fire on expected telemetry"
+  ],
+  "relatedLessons": ["foundations-mitre-attack-and-d3fend", "foundations-attack-kill-chain"],
+  "sources": [
+    "https://attack.mitre.org/",
+    "https://d3fend.mitre.org/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "lastReviewed": "2026-11-30"
+}

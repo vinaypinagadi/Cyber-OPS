@@ -1,0 +1,1079 @@
+{
+  "id": "wireshark-cleartext-creds-and-arp",
+  "route": "tools/wireshark/cleartext-creds-and-arp",
+  "module": "tools",
+  "submodule": "wireshark",
+  "title": "Wireshark: Cleartext & ARP Spoofing",
+  "description": "Inspect an Orbit Bank lab PCAP in Wireshark to spot unencrypted HTTP logins and forged ARP replies, then lock down the LAN with TLS and Dynamic ARP Inspection.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's local lab LAN, 192.168.56.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Inspecting a Lab Login Capture",
+      "metrics": [
+        {
+          "label": "PCAP FRAMES",
+          "value": "420"
+        },
+        {
+          "label": "HTTP LOGINS",
+          "value": "0"
+        },
+        {
+          "label": "ARP CONFLICTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lan-zone",
+          "label": "Orbit Bank Lab LAN · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Lab Staff PC",
+          "sub": "192.168.56.25",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Lab Switch",
+          "sub": "SPAN capture port",
+          "x": 395,
+          "y": 265
+        },
+        {
+          "id": "intranet",
+          "kind": "server",
+          "label": "Legacy Intranet",
+          "sub": "192.168.56.10 :80",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "analyst",
+          "kind": "siem",
+          "label": "Wireshark PC",
+          "sub": "opens lab.pcapng",
+          "x": 645,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "intranet"
+        },
+        {
+          "from": "sw",
+          "to": "analyst",
+          "dashed": true,
+          "label": "PCAP"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "analyst",
+          "duration": 2.4
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "intranet",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB PCAP BRIEF",
+          "text": "File: orbit-lan-drill.pcapng\nQuestion: Are legacy logins safe on this LAN?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Loaded orbit-lan-drill.pcapng (420 frames) from isolated lab SPAN port"
+        }
+      ],
+      "narration": {
+        "en": "Welcome back to Wireshark in Orbit Bank's training lab. Today you are reviewing a saved packet capture from a legacy intranet test. Someone reported strange switch warnings right before a staff member signed in. Let's inspect the PCAP together to see what happened on the wire."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Why Cleartext HTTP and Trusting ARP Are Risky",
+      "metrics": [
+        {
+          "label": "PCAP FRAMES",
+          "value": "420"
+        },
+        {
+          "label": "HTTP LOGINS",
+          "value": "1"
+        },
+        {
+          "label": "ARP CONFLICTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "concept-zone",
+          "label": "Two Classic LAN Weaknesses",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Lab Staff PC",
+          "sub": "sends HTTP POST",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "LAN Segment",
+          "sub": "ARP cache lookups",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "intranet",
+          "kind": "server",
+          "label": "HTTP :80 Server",
+          "sub": "no TLS encryption",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "intranet"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staff",
+          "to": "intranet",
+          "pill": "HTTP POST (readable)",
+          "tone": "threat",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "intranet",
+          "to": "staff",
+          "pill": "200 OK (cleartext)",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TWO RISKS",
+          "text": "1. HTTP (:80): form fields travel as plain text\n2. ARP: hosts trust unsolicited MAC-to-IP replies",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:01:05",
+          "source": "web",
+          "severity": "warn",
+          "message": "Plaintext HTTP login POST observed to http://intranet.orbitbank.lab/login"
+        }
+      ],
+      "narration": {
+        "en": "Two classic network weaknesses often appear together on local subnets. First, plain HTTP sends form data—including usernames and passwords—without encryption, so anyone capturing frames can read them. Second, standard ARP has no built-in verification, meaning devices trust forged ARP replies that claim another host's IP."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Filtering HTTP Streams and ARP Replies in Wireshark",
+      "metrics": [
+        {
+          "label": "PCAP FRAMES",
+          "value": "420"
+        },
+        {
+          "label": "HTTP LOGINS",
+          "value": "1"
+        },
+        {
+          "label": "ARP CONFLICTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "filter-zone",
+          "label": "Wireshark Analysis Workflow",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pcap",
+          "kind": "laptop",
+          "label": "Raw Capture",
+          "sub": "420 mixed packets",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "filter",
+          "kind": "siem",
+          "label": "Display Filters",
+          "sub": "http.request / arp",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "stream",
+          "kind": "server",
+          "label": "Follow Stream",
+          "sub": "reassembled session",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "pcap",
+          "to": "filter"
+        },
+        {
+          "from": "filter",
+          "to": "stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pcap",
+          "to": "filter",
+          "pill": "arp.opcode == 2",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "filter",
+          "to": "stream",
+          "pill": "Follow HTTP Stream",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "WIRESHARK FILTERS",
+          "text": "http.request.method == \"POST\"\narp.duplicate-address-detected || arp.opcode == 2\nAnalyze -> Follow -> TCP/HTTP Stream",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Wireshark expert info flagged duplicate IP-to-MAC announcement for 192.168.56.1"
+        }
+      ],
+      "narration": {
+        "en": "Wireshark makes finding both clues straightforward. Typing http dot request dot method equals POST isolates login submissions, and Analyze, Follow, HTTP Stream reconstructs the readable request body. Filtering for arp shows unsolicited ARP replies, while Wireshark's built-in duplicate address detector flags two MAC addresses claiming the same IP."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "How ARP Spoofing Redirects Cleartext Logins",
+      "metrics": [
+        {
+          "label": "FORGED ARPS",
+          "value": "0"
+        },
+        {
+          "label": "CAPTURED CREDS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lan-seg",
+          "label": "Lab LAN · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Lab Staff PC",
+          "sub": "192.168.56.25",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue VM",
+          "sub": "192.168.56.66",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "intranet",
+          "kind": "server",
+          "label": "Legacy Intranet",
+          "sub": "192.168.56.10",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Switch & SIEM",
+          "sub": "ARP conflict monitor",
+          "x": 520,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "rogue"
+        },
+        {
+          "from": "rogue",
+          "to": "intranet"
+        },
+        {
+          "from": "rogue",
+          "to": "siem",
+          "dashed": true,
+          "label": "DAI watch"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "staff",
+          "pill": "forged ARP: .10 is me",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "staff",
+          "to": "rogue",
+          "pill": "HTTP POST creds",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 0,
+          "value": "4",
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "MITM FLOW IN PCAP",
+          "text": "1. Rogue VM claims 192.168.56.10's MAC\n2. Staff PC sends HTTP login via Rogue VM",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "rogue",
+          "to": "siem",
+          "pill": "alert: MAC-IP mismatch",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "Duplicate ARP mapping for 192.168.56.10!\nOld MAC != New MAC on switch port Gi0/4",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:03:11",
+          "source": "system",
+          "severity": "warn",
+          "message": "Gratuitous ARP reply: 192.168.56.10 moved to MAC 08:00:27:de:ad:66"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:03:12",
+          "source": "ids",
+          "severity": "alert",
+          "message": "ARP cache poisoning suspected: 192.168.56.10 claimed by two MACs",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is what happened in the capture. A rogue lab VM sent forged ARP replies pretending to be the intranet server, pulling the staff workstation's traffic through itself. Because the login used unencrypted HTTP, the username and password appeared in plain view. Switch to Defender View to see how the switch and IDS immediately spot the MAC mismatch."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Confirming the Clues in Wireshark & SIEM",
+      "metrics": [
+        {
+          "label": "ARP CONFLICTS",
+          "value": "2"
+        },
+        {
+          "label": "CLEARTEXT POSTS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank Incident Triage",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Lab Switch",
+          "sub": "sees 2 MACs on .10",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "Wireshark",
+          "sub": "Expert Info + Stream",
+          "x": 395,
+          "y": 205
+        },
+        {
+          "id": "ids",
+          "kind": "firewall",
+          "label": "LAN Sensor",
+          "sub": "Arpwatch / IDS",
+          "x": 395,
+          "y": 330
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "rotates test creds",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "sw",
+          "to": "ws"
+        },
+        {
+          "from": "sw",
+          "to": "ids"
+        },
+        {
+          "from": "ws",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "ids",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sw",
+          "to": "ws",
+          "pill": "dup ARP frames",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ids",
+          "to": "siem",
+          "pill": "MAC flip alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TRIAGE EVIDENCE",
+          "tone": "alert",
+          "text": "Expert Info: Duplicate IP 192.168.56.10 detected\nHTTP Stream: lab-user password sent unencrypted\nResponse: quarantine port & rotate lab password",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.7,
+          "timestamp": "11:04:01",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Arpwatch flip-flop: 192.168.56.10 changed MAC twice in 4 seconds"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "11:04:05",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Exposed lab credential identified in HTTP stream; password reset triggered"
+        }
+      ],
+      "narration": {
+        "en": "In Wireshark's Expert Information panel, duplicate ARP announcements stand out immediately. Combined with IDS MAC-change alerts and the cleartext HTTP stream, the defender knows two things fast: which switch port sent the forged ARP frames, and which lab credential must be rotated right away."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing HTTPS (TLS) and Dynamic ARP Inspection",
+      "metrics": [
+        {
+          "label": "TLS COVERAGE",
+          "value": "100%"
+        },
+        {
+          "label": "SPOOFED ARPS",
+          "value": "Dropped"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "10"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Hardened Orbit Bank LAN",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Lab Staff PC",
+          "sub": "HTTPS only",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "DAI Switch",
+          "sub": "DHCP Snooping + DAI",
+          "x": 395,
+          "y": 265,
+          "progress": {
+            "label": "DAI & TLS",
+            "value": 40
+          }
+        },
+        {
+          "id": "intranet",
+          "kind": "server",
+          "label": "Intranet :443",
+          "sub": "TLS 1.3 + HSTS",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "intranet"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staff",
+          "to": "intranet",
+          "pill": "TLS 1.3 encrypted",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "sw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "sw",
+          "value": 100,
+          "label": "DAI & TLS"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TWO DEFENCES",
+          "tone": "defence",
+          "text": "1. HTTPS / TLS 1.3: packet captures show ciphertext\n2. DHCP Snooping + DAI: switch drops forged ARP\n3. Redirect port 80 -> 443 with HSTS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:05:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Dynamic ARP Inspection dropped invalid ARP reply on untrusted switch port"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "11:05:14",
+          "source": "web",
+          "severity": "info",
+          "message": "Intranet migrated to HTTPS (:443); HTTP (:80) redirects cleanly"
+        }
+      ],
+      "narration": {
+        "en": "Fixing both gaps takes two clean controls. First, move every login page onto HTTPS with TLS so any packet sniffer sees only encrypted application data. Second, enable DHCP Snooping and Dynamic ARP Inspection on managed switches—the switch checks every ARP packet against its trusted IP-to-MAC binding table and drops forged replies automatically."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Sniffing & ARP Poisoning to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "MITIGATION",
+          "value": "DAI + TLS"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mitm",
+          "kind": "attacker",
+          "label": "Sniff & Spoof",
+          "sub": "T1040 & T1557",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "DAI + IDS Rules",
+          "sub": "flags ARP anomalies",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Defender Team",
+          "sub": "enforces TLS",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "mitm",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "mitm",
+          "to": "siem",
+          "pill": "T1040 / T1557",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "TLS + DAI block",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1040 Network Sniffing -> Encrypt with TLS\nT1557 Adversary-in-the-Middle -> Switch DAI\nBoth rely on auditing legacy cleartext services",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Playbook updated for MITRE ATT&CK T1040 and T1557 protections"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, capturing unencrypted traffic maps to T1040 Network Sniffing, and spoofing ARP to sit between hosts falls under T1557 Adversary-in-the-Middle. Enforcing TLS removes the cleartext prize, while Dynamic ARP Inspection shuts down Layer 2 spoofing at the switch."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Spot Cleartext, Verify ARP, Encrypt Everything",
+      "metrics": [
+        {
+          "label": "FILTERS USED",
+          "value": "http / arp"
+        },
+        {
+          "label": "KEY CONTROLS",
+          "value": "TLS + DAI"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "Wireshark Triage",
+          "sub": "Follow HTTP + ARP",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Switch DAI",
+          "sub": "drops forged ARP",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "TLS 1.3 Portal",
+          "sub": "protects logins",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ws",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "sw",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "portal",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Filter http.request & Follow Stream for cleartext\n2. Filter arp & check Expert Info for MAC conflicts\n3. Defend with HTTPS (TLS) + switch DAI",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Nice job walking through that packet capture. Whenever you audit a LAN PCAP, check for plain HTTP submissions with Follow Stream and look for duplicate ARP announcements in Expert Info. On the defence side, HTTPS encryption and Dynamic ARP Inspection protect both confidentiality and local routing integrity."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which Wireshark feature lets you read a complete unencrypted HTTP login conversation in order?",
+      "options": [
+        "Analyze -> Follow -> HTTP (or TCP) Stream",
+        "Statistics -> I/O Graph only",
+        "Capture -> Restart Interface",
+        "View -> Time Display Format"
+      ],
+      "answer": 0,
+      "why": "Follow Stream reassembles the ordered client-to-server and server-to-client bytes for a conversation so plaintext HTTP headers and bodies are easy to inspect."
+    },
+    {
+      "q": "Which Wireshark display filter narrows the packet list down to ARP reply packets only?",
+      "options": [
+        "http.response.code == 200",
+        "arp.opcode == 2",
+        "tls.handshake.type == 1",
+        "dns.flags.response == 0"
+      ],
+      "answer": 1,
+      "why": "In ARP, opcode 1 indicates a request and opcode 2 indicates a reply, so arp.opcode == 2 isolates ARP replies."
+    },
+    {
+      "q": "How does Dynamic ARP Inspection (DAI) on a managed switch stop ARP spoofing?",
+      "options": [
+        "It encrypts all Ethernet cables",
+        "It validates ARP packets against a trusted DHCP Snooping IP-to-MAC binding table and drops mismatches",
+        "It disables TCP port 443 across the VLAN",
+        "It forces every workstation to use plain HTTP"
+      ],
+      "answer": 1,
+      "why": "DAI checks incoming ARP packets on untrusted ports against known DHCP bindings and blocks forged IP-to-MAC claims."
+    },
+    {
+      "q": "Why does migrating the intranet portal from HTTP (:80) to HTTPS (:443) neutralise passive credential sniffing?",
+      "options": [
+        "HTTPS removes the need for DNS",
+        "TLS encrypts the HTTP headers and form body so packet captures only see ciphertext",
+        "HTTPS blocks all ARP broadcasts on the switch",
+        "HTTPS turns TCP into ICMP"
+      ],
+      "answer": 1,
+      "why": "TLS wraps HTTP inside an encrypted channel, preventing passive observers or on-path sniffers from reading passwords in transit."
+    }
+  ],
+  "glossary": [
+    "HTTP",
+    "TLS",
+    "ARP",
+    "ARP Spoofing",
+    "Dynamic ARP Inspection",
+    "PCAP",
+    "Follow Stream",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html",
+    "https://www.wireshark.org/docs/dfref/a/arp.html",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ],
+  "sources": [
+    "https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html",
+    "https://www.wireshark.org/docs/dfref/a/arp.html",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ]
+}

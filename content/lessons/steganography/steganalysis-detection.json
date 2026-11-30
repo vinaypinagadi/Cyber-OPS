@@ -1,0 +1,1129 @@
+{
+  "id": "stego-steganalysis-detection",
+  "route": "steganography/steganalysis-detection",
+  "module": "steganography",
+  "submodule": "",
+  "title": "Steganography: Steganalysis & CDR Detection",
+  "description": "Discover how defenders uncover hidden steganographic payloads using statistical chi-square pair tests, Shannon entropy spikes, structural checks, and proactive Content Disarm & Reconstruction (CDR).",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's SOC file-inspection & CDR pipeline, 10.10.50.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1027",
+      "techniqueName": "Obfuscated Files or Information",
+      "url": "https://attack.mitre.org/techniques/T1027/"
+    },
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1036",
+      "techniqueName": "Masquerading",
+      "url": "https://attack.mitre.org/techniques/T1036/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "When Antivirus Sees Nothing Wrong",
+      "metrics": [
+        {
+          "label": "AV SIGNATURE",
+          "value": "Clean"
+        },
+        {
+          "label": "DAILY FILES",
+          "value": "12,400"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ingress-lab",
+          "label": "Orbit Bank Ingress Pipeline · 10.10.50.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sender",
+          "kind": "cloud",
+          "label": "External Mail",
+          "sub": "203.0.113.88",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Signature AV GW",
+          "sub": "10.10.50.10",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "inbox",
+          "kind": "server",
+          "label": "Staff Inbox",
+          "sub": "10.10.50.30",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sender",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "inbox"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "gw",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "sender",
+          "to": "inbox",
+          "pill": "invoice-photo.png",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SIGNATURE BLIND SPOT",
+          "text": "Antivirus scans for known malware byte strings\nEncrypted bits spread across pixel LSBs have no signature\nDefenders need steganalysis + CDR",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:50:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Signature AV passed inbound invoice-photo.png on ingress-gw.orbitbank.internal"
+        }
+      ],
+      "narration": {
+        "en": "Every day, Orbit Bank processes thousands of customer invoices, ID scans, and support screenshots. Standard signature antivirus looks for known malware byte sequences, so encrypted data scattered across pixel bits slides right past it. That is why security teams use steganalysis and Content Disarm and Reconstruction."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "What Steganalysis Looks For",
+      "metrics": [
+        {
+          "label": "APPROACH",
+          "value": "Statistical"
+        },
+        {
+          "label": "PAIRS TEST",
+          "value": "Chi-Square"
+        },
+        {
+          "label": "RANDOMNESS",
+          "value": "Entropy"
+        }
+      ],
+      "zones": [
+        {
+          "id": "stegan-zone",
+          "label": "Signature Scanning vs Steganalysis",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "file",
+          "kind": "laptop",
+          "label": "Suspect Media",
+          "sub": "looks normal visually",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "stats",
+          "kind": "server",
+          "label": "Statistical Engine",
+          "sub": "pixel pair & entropy math",
+          "x": 405,
+          "y": 190,
+          "tone": "green"
+        },
+        {
+          "id": "struct",
+          "kind": "server",
+          "label": "Structural Audit",
+          "sub": "chunks & EOF checks",
+          "x": 405,
+          "y": 325,
+          "tone": "blue"
+        },
+        {
+          "id": "verdict",
+          "kind": "siem",
+          "label": "Anomaly Score",
+          "sub": "flags hidden data",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "file",
+          "to": "stats"
+        },
+        {
+          "from": "file",
+          "to": "struct"
+        },
+        {
+          "from": "stats",
+          "to": "verdict"
+        },
+        {
+          "from": "struct",
+          "to": "verdict"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "file",
+          "to": "stats",
+          "pill": "histogram + entropy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 0.6,
+          "action": "flow",
+          "from": "file",
+          "to": "struct",
+          "pill": "headers + EOF",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "stats",
+          "to": "verdict",
+          "pill": "stego probability",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "STEGANALYSIS PILLARS",
+          "text": "Steganalysis = detecting hidden messages without the key\n1. Statistical anomalies (chi-square, histogram smoothing)\n2. Entropy spikes in local regions or trailing bytes\n3. Structural & behavioural clues (viewer -> script)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:51:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Steganalysis checks statistical distribution and container structure rather than known signatures"
+        }
+      ],
+      "narration": {
+        "en": "Steganalysis is the defensive art of uncovering hidden payloads even when you do not possess the stego-key. Even careful embedding nudges subtle mathematical patterns out of balance. Analysts measure statistical pixel distributions, Shannon entropy spikes, and file container anomalies to separate clean media from tampered carriers."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Chi-Square PoVs & Entropy Spikes",
+      "metrics": [
+        {
+          "label": "CLEAN PAIRS",
+          "value": "Unequal (2k/2k+1)"
+        },
+        {
+          "label": "LSB REPLACE",
+          "value": "Equalised 50/50"
+        },
+        {
+          "label": "ENTROPY",
+          "value": "~7.9 bits/byte"
+        }
+      ],
+      "zones": [
+        {
+          "id": "math-zone",
+          "label": "Statistical Fingerprints of Embedding",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pov",
+          "kind": "laptop",
+          "label": "Chi-Square Test",
+          "sub": "Pairs of Values (2k, 2k+1)",
+          "x": 150,
+          "y": 195,
+          "tone": "blue"
+        },
+        {
+          "id": "entropy",
+          "kind": "database",
+          "label": "Entropy Scanner",
+          "sub": "0..8 bits/byte scale",
+          "x": 150,
+          "y": 325,
+          "tone": "teal"
+        },
+        {
+          "id": "engine",
+          "kind": "server",
+          "label": "Histogram & Window",
+          "sub": "compares to baseline",
+          "x": 415,
+          "y": 260,
+          "tone": "green"
+        },
+        {
+          "id": "flag",
+          "kind": "siem",
+          "label": "Detection Alert",
+          "sub": "p-value near 1.0",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "pov",
+          "to": "engine"
+        },
+        {
+          "from": "entropy",
+          "to": "engine"
+        },
+        {
+          "from": "engine",
+          "to": "flag"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pov",
+          "to": "engine",
+          "pill": "180 vs 181 counts ~50/50",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 0.4,
+          "action": "flow",
+          "from": "entropy",
+          "to": "engine",
+          "pill": "local spike > 7.8",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "engine",
+          "to": "flag",
+          "pill": "anomaly confirmed",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CHI-SQUARE & ENTROPY",
+          "text": "Natural photo: count(180) != count(181) in colour histogram\nSequential LSB: flips 180 <-> 181 equally -> PoV counts match!\nEntropy: encrypted/packed payloads push local blocks ~7.9 bits/B",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:52:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Chi-square Pair-of-Values check compares adjacent even/odd bin counts across scanlines"
+        }
+      ],
+      "narration": {
+        "en": "Here is how the chi-square test catches LSB replacement. In a natural photograph, adjacent colour counts like 180 and 181 rarely match each other. Replacing LSBs with random encrypted bits flips 180 and 181 back and forth equally, pulling their histogram counts toward an unnaturally exact 50/50 split while boosting local Shannon entropy."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Encrypted Stego Payload Bypassing Signature AV",
+      "metrics": [
+        {
+          "label": "STATIC AV",
+          "value": "PASS"
+        },
+        {
+          "label": "CHI-SQUARE",
+          "value": "Pending"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "mail-zone",
+          "label": "Orbit Bank Ingress Boundary · 10.10.50.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "attacker",
+          "label": "External Sender",
+          "sub": "203.0.113.88",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Ingress Gateway",
+          "sub": "AV + Steganalysis",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "inbox",
+          "kind": "server",
+          "label": "Staff Inbox",
+          "sub": "10.10.50.30",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "entropy & PoV score",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "ext",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "inbox"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "steganalysis"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ext",
+          "to": "inbox",
+          "pill": "POST invoice-photo.png",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "ext",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 1,
+          "value": "AV Missed",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "AV EVASION VIEW",
+          "tone": "alert",
+          "text": "Payload encrypted before LSB insertion\nZero plaintext strings or known malware hashes\nSignature scanner returns Clean",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "alert: PoV p=0.99",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "FILE=invoice-photo.png AV_SIG=CLEAN\nCHI_SQUARE_POV=0.992 (top 35% scanlines)\nENTROPY_SPIKE=7.94 bits/B -> Quarantine!",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:53:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "Inbound invoice-photo.png passed signature AV with zero static hits"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:53:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Steganalysis engine alerted: Chi-square PoV probability 0.992 and local entropy spike",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Encrypting a hidden payload removes every plain-text signature, letting the file sail past basic antivirus. Yet encrypting also makes the embedded bits maximally random. Flip to Defender View to see how chi-square pair statistics and local entropy profiling still catch the file at the gateway."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Correlating Statistical & Endpoint Telemetry",
+      "metrics": [
+        {
+          "label": "CHI-SQUARE",
+          "value": "0.992"
+        },
+        {
+          "label": "LOCAL ENTROPY",
+          "value": "7.94"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Steganalysis GW",
+          "sub": "PoV + entropy check",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "edr",
+          "kind": "laptop",
+          "label": "Endpoint EDR",
+          "sub": "script-block telemetry",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "sandbox",
+          "kind": "server",
+          "label": "File Forensics",
+          "sub": "histogram & EOF check",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "Case #OB-325",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "edr",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "sandbox",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "PoV + entropy anomaly",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "flow",
+          "from": "edr",
+          "to": "siem",
+          "pill": "image read -> script spawn",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "sandbox",
+          "to": "siem",
+          "pill": "scanline anomaly confirmed",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "MULTI-LAYER DETECTION",
+          "tone": "alert",
+          "text": "1. Gateway flags chi-square PoV & local entropy spikes\n2. SANS rule: watch script engines reading PNG/WAV files\n3. SIEM correlates media fetch + de-obfuscated script logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:54:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Scanline chi-square histogram flattened across top 35% of invoice-photo.png"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:54:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-325: High-confidence stego file quarantined before endpoint delivery"
+        }
+      ],
+      "narration": {
+        "en": "Statistical steganalysis can produce false positives on noisy camera photos, so defenders pair it with behavioural telemetry. As SANS threat hunters recommend, the SIEM checks whether a process or script interpreter reads an image right before decoding something in memory. Together, statistics and EDR visibility deliver rock-solid alerts."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Content Disarm & Reconstruction (CDR)",
+      "metrics": [
+        {
+          "label": "CDR ENGINE",
+          "value": "Active"
+        },
+        {
+          "label": "HIDDEN DATA",
+          "value": "Disarmed"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "Low"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cdr-zone",
+          "label": "CDR Sanitisation Pipeline · 10.10.50.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "in",
+          "kind": "cloud",
+          "label": "Inbound Media",
+          "sub": "untrusted stego risk",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "cdr",
+          "kind": "firewall",
+          "label": "CDR Engine",
+          "sub": "decode -> strip -> rebuild",
+          "x": 395,
+          "y": 255,
+          "progress": {
+            "label": "CDR rebuilt",
+            "value": 45
+          }
+        },
+        {
+          "id": "inbox",
+          "kind": "server",
+          "label": "Staff Inbox",
+          "sub": "10.10.50.30 (safe copy)",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "in",
+          "to": "cdr"
+        },
+        {
+          "from": "cdr",
+          "to": "inbox"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "in",
+          "to": "cdr",
+          "pill": "suspect PNG / PDF",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "cdr"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "cdr",
+          "value": 100,
+          "label": "CDR rebuilt"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "cdr",
+          "to": "inbox",
+          "pill": "clean reconstructed file",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "HOW CDR WORKS",
+          "tone": "defence",
+          "text": "1. Disassemble untrusted file into raw visual essence\n2. Discard metadata, trailing EOF bytes, scripts & macros\n3. Re-sample & encode a brand-new verified clean file",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:55:01",
+          "source": "system",
+          "severity": "info",
+          "message": "CDR extracted clean image bitmap, stripped metadata, and re-encoded fresh PNG"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:55:04",
+          "source": "web",
+          "severity": "info",
+          "message": "Delivered CDR-rebuilt attachment safely to Staff Inbox 10.10.50.30"
+        }
+      ],
+      "narration": {
+        "en": "Rather than trying to detect every possible hiding trick, Content Disarm and Reconstruction assumes every external file might carry something unwanted. A CDR engine extracts only the safe visual bitmap or text content, discards metadata, trailing bytes, and scripts, and rebuilds a fresh file. Any hidden steganographic payload is eliminated automatically."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Steganalysis & CDR to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0005"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1027",
+          "techniqueName": "Obfuscated Files or Information",
+          "url": "https://attack.mitre.org/techniques/T1027/"
+        },
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1036",
+          "techniqueName": "Masquerading",
+          "url": "https://attack.mitre.org/techniques/T1036/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "stego",
+          "kind": "attacker",
+          "label": "Obfuscated Carrier",
+          "sub": "T1027 · T1036",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1027 & T1036",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC + CDR",
+          "sub": "NIST SI-3 / SP 800-61",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "stego",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "stego",
+          "to": "siem",
+          "pill": "T1027 / T1036",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "quarantine & IR",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "ATT&CK T1027: Obfuscated Files or Information\nATT&CK T1036: Masquerading payloads as routine media\nNIST SP 800-53 SI-3 & SP 800-61: Sanitise & handle alerts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:56:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped steganalysis & CDR telemetry to MITRE ATT&CK T1027 & T1036"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, evading signature scanners with hidden media payloads maps to T1027 Obfuscated Files or Information, often paired with T1036 Masquerading. Combining steganalysis alerts with CDR sanitisation satisfies NIST SP 800-53 SI-3 malicious code protection and feeds clean artifacts into NIST SP 800-61 incident response."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Steganalysis & CDR Detection",
+      "metrics": [
+        {
+          "label": "STATISTICS",
+          "value": "Chi-Square"
+        },
+        {
+          "label": "RANDOMNESS",
+          "value": "Entropy"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "stats",
+          "kind": "laptop",
+          "label": "Chi-Square & Entropy",
+          "sub": "PoV + byte randomness",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "edr",
+          "kind": "server",
+          "label": "EDR & Structural",
+          "sub": "EOF + viewer behaviour",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "cdr",
+          "kind": "siem",
+          "label": "CDR Rebuild",
+          "sub": "disarm & re-encode",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "stats",
+          "to": "edr"
+        },
+        {
+          "from": "edr",
+          "to": "cdr"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "stats",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "edr",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "cdr",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Chi-square tests spot equalised LSB pixel value pairs\n2. Entropy spikes & EDR script logs expose hidden payloads\n3. CDR disarms unknown stego by rebuilding clean media",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:57:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Steganography curriculum module finished"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: steganalysis detects concealed payloads by watching chi-square pair anomalies, Shannon entropy spikes, container errors, and endpoint script behaviour. When prevention matters most, Content Disarm and Reconstruction strips away risky metadata and rebuilds fresh, clean media automatically. Great work completing the Steganography series!"
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How does a chi-square steganalysis attack detect sequential LSB replacement in an image?",
+      "options": [
+        "It checks whether the filename contains uppercase letters",
+        "It measures whether adjacent pixel value pairs (2k and 2k+1) occur with unnaturally equal frequency",
+        "It measures how fast the image downloads over Wi-Fi",
+        "It searches for plain-text passwords inside the EXIF camera model string"
+      ],
+      "answer": 1,
+      "why": "Replacing LSBs with random or encrypted bits flips 2k and 2k+1 values equally, pulling naturally unequal Pair-of-Values counts toward 50/50 parity."
+    },
+    {
+      "q": "Why do encrypted payloads hidden inside an uncompressed region or appended after EOF cause a Shannon entropy spike?",
+      "options": [
+        "Encrypted data exhibits near-uniform byte randomness (~7.9 to 8.0 bits per byte), unlike structured headers or flat backgrounds",
+        "Encryption turns every byte into 0x00",
+        "Entropy measures image resolution in megapixels",
+        "Appended data shrinks the file size to zero"
+      ],
+      "answer": 0,
+      "why": "Well-encrypted bytes look mathematically indistinguishable from uniform random noise, raising local entropy toward the 8-bits-per-byte ceiling."
+    },
+    {
+      "q": "How does Content Disarm & Reconstruction (CDR) neutralise hidden payloads inside inbound images or documents?",
+      "options": [
+        "By blocking all file transfers permanently across Orbit Bank",
+        "By extracting only verified safe visual/text content, stripping metadata and trailing data, and encoding a fresh clean file",
+        "By comparing the file only against a list of known malware MD5 hashes",
+        "By converting images into plain text"
+      ],
+      "answer": 1,
+      "why": "CDR removes unknown hidden bits and active content proactively by reconstructing a brand-new file from safe core media elements."
+    },
+    {
+      "q": "Which endpoint telemetry signal pairs well with gateway steganalysis to confirm an active stego loader?",
+      "options": [
+        "A user adjusting monitor brightness",
+        "A background process reading a downloaded media file and immediately spawning or executing a dynamic script",
+        "Routine NTP clock synchronisation",
+        "An approved printer driver update during maintenance"
+      ],
+      "answer": 1,
+      "why": "SANS detection engineering recommends correlating media file reads with script-block logging or interpreter execution to catch steganographic loaders in action."
+    }
+  ],
+  "glossary": [
+    "Steganalysis",
+    "Chi-Square Attack",
+    "Content Disarm & Reconstruction (CDR)",
+    "Entropy",
+    "Least Significant Bit (LSB)",
+    "Steganography",
+    "Anomaly Detection",
+    "Signature Detection",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1036/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/86/final",
+    "https://www.sans.org/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1036/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/86/final",
+    "https://www.sans.org/"
+  ]
+}

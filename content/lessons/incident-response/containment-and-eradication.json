@@ -1,0 +1,1129 @@
+{
+  "id": "ir-containment-and-eradication",
+  "route": "incident-response/containment-and-eradication",
+  "module": "incident-response",
+  "title": "Incident Response: Containment & Eradication",
+  "description": "Distinguish short-term isolation from long-term containment and full eradication while preserving volatile evidence before wiping or patching.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank branch workstation 10.10.20.42 showing suspicious persistence in 10.10.20.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Persistence",
+      "techniqueId": "T1547",
+      "techniqueName": "Boot or Logon Autostart Execution",
+      "url": "https://attack.mitre.org/techniques/T1547/"
+    },
+    {
+      "tactic": "Persistence",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1021",
+      "techniqueName": "Remote Services",
+      "url": "https://attack.mitre.org/techniques/T1021/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "The Risk of Pulling the Plug Too Soon",
+      "metrics": [
+        {
+          "label": "HOST STATUS",
+          "value": "SUSPECT"
+        },
+        {
+          "label": "RAM CAPTURED",
+          "value": "NO"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-lan",
+          "label": "Orbit Bank Branch · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws42",
+          "kind": "laptop",
+          "label": "Branch Host 42",
+          "sub": "10.10.20.42",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "app02",
+          "kind": "server",
+          "label": "Internal App02",
+          "sub": "10.10.30.12",
+          "x": 410,
+          "y": 200
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "EDR & SIEM",
+          "sub": "flags persistence",
+          "x": 410,
+          "y": 325
+        },
+        {
+          "id": "helpdesk",
+          "kind": "user",
+          "label": "IT Responder",
+          "sub": "tempted to wipe",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws42",
+          "to": "app02"
+        },
+        {
+          "from": "ws42",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "helpdesk"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws42",
+          "to": "siem",
+          "pill": "anomalous autostart",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "helpdesk",
+          "pill": "hold wipe — isolate first",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "DO NOT RUSH TO WIPE",
+          "text": "Immediate power-off or disk wipe:\n- Destroys RAM processes & sockets\n- Misses lateral movement to other hosts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:02:10",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Suspicious autostart item and outbound beacon check on 10.10.20.42"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's EDR flags suspicious persistence on Branch Host 42. When an alert fires, it is tempting to unplug the machine or reimage it right away. Doing that too early erases volatile clues in memory and hides whether the intruder already stepped to another host."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Short-Term vs Long-Term Containment & Eradication",
+      "metrics": [
+        {
+          "label": "SHORT-TERM",
+          "value": "ISOLATE"
+        },
+        {
+          "label": "LONG-TERM",
+          "value": "SEGMENT"
+        },
+        {
+          "label": "ERADICATE",
+          "value": "ROOT CAUSE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "contain-stages",
+          "label": "Containment Horizon vs Eradication",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "short",
+          "kind": "firewall",
+          "label": "Short-Term Contain",
+          "sub": "EDR isolate / VLAN quarantine",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "long",
+          "kind": "switch",
+          "label": "Long-Term Contain",
+          "sub": "temp ACLs while investigating",
+          "x": 400,
+          "y": 205
+        },
+        {
+          "id": "erad",
+          "kind": "server",
+          "label": "Eradication",
+          "sub": "clean image + patch + rotate",
+          "x": 400,
+          "y": 325
+        },
+        {
+          "id": "verify",
+          "kind": "siem",
+          "label": "Clean Baseline",
+          "sub": "safe to recover",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "short",
+          "to": "long"
+        },
+        {
+          "from": "short",
+          "to": "erad"
+        },
+        {
+          "from": "long",
+          "to": "verify",
+          "dashed": true
+        },
+        {
+          "from": "erad",
+          "to": "verify"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "short",
+          "to": "long",
+          "pill": "stop spread now",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "short",
+          "to": "erad",
+          "pill": "after evidence saved",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "erad",
+          "to": "verify",
+          "pill": "root cause gone",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THREE DEFINITIONS",
+          "text": "Short-term: Pause network spread while keeping RAM live\nLong-term: Restricted ops + compensating firewall blocks\nEradication: Remove persistence, creds & flaw completely",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "11:03:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Containment stops damage; Eradication removes persistence and root cause"
+        }
+      ],
+      "narration": {
+        "en": "Short-term containment stops active damage in seconds, using EDR host isolation so only the SOC still reaches the machine. Long-term containment applies temporary firewall rules if critical systems must limp along during forensics. Eradication then removes every trace of persistence and fixes the underlying flaw."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Preserving Volatile Evidence Before Cleanup",
+      "metrics": [
+        {
+          "label": "NETWORK",
+          "value": "ISOLATED"
+        },
+        {
+          "label": "VOLATILE RAM",
+          "value": "CAPTURED"
+        },
+        {
+          "label": "DISK STATE",
+          "value": "PRESERVED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "preserve-zone",
+          "label": "Safe Sequence: Isolate -> Acquire -> Eradicate",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws42",
+          "kind": "laptop",
+          "label": "Isolated Host 42",
+          "sub": "EDR channel only",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Forensic Collector",
+          "sub": "10.10.90.10",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "patch",
+          "kind": "server",
+          "label": "Golden Image & Patch",
+          "sub": "runs after capture",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws42",
+          "to": "vault"
+        },
+        {
+          "from": "vault",
+          "to": "patch",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "block",
+          "target": "ws42",
+          "pill": "LAN isolated"
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "ws42",
+          "to": "vault",
+          "pill": "RAM + process + netstat",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "vault",
+          "to": "patch",
+          "pill": "cleared to rebuild",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "PRESERVATION ORDER",
+          "text": "1. EDR isolate host (keeps RAM intact)\n2. Capture memory, sockets & triage logs\n3. Only then wipe, reimage & patch root cause",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:04:05",
+          "source": "siem",
+          "severity": "info",
+          "message": "Host 10.10.20.42 isolated via EDR; live memory & socket snapshot queued"
+        }
+      ],
+      "narration": {
+        "en": "EDR host isolation cuts the machine off from the rest of the network while keeping it powered on so analysts can pull memory and open socket tables. Once the forensic collector confirms a verified snapshot, IT can safely reimage and patch."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Hidden Footholds Survive Incomplete Cleanup",
+      "metrics": [
+        {
+          "label": "FOOTHOLDS",
+          "value": "2"
+        },
+        {
+          "label": "LATERAL HOPS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lat",
+          "label": "Orbit Bank Subnet · 10.10.20.0/24 -> 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws42",
+          "kind": "laptop",
+          "label": "Branch Host 42",
+          "sub": "10.10.20.42",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "dc",
+          "kind": "server",
+          "label": "Identity / DC",
+          "sub": "dc01.orbitbank.internal",
+          "x": 385,
+          "y": 200
+        },
+        {
+          "id": "app02",
+          "kind": "database",
+          "label": "Internal App02",
+          "sub": "10.10.30.12",
+          "x": 645,
+          "y": 200
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC EDR/SIEM",
+          "sub": "tracks persistence",
+          "x": 510,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws42",
+          "to": "dc"
+        },
+        {
+          "from": "dc",
+          "to": "app02"
+        },
+        {
+          "from": "ws42",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws42",
+          "to": "dc",
+          "pill": "valid token check",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "dc",
+          "to": "app02",
+          "pill": "remote service hop",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "2",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "RE-ENTRY RISK",
+          "tone": "alert",
+          "text": "Deleting one file is not eradication:\n- Autostart entry (T1547) still persists\n- Stolen creds (T1078) reach App02 (T1021)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "ws42",
+          "to": "siem",
+          "pill": "alert: autostart + remote hop",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER SCOPE CHECK",
+          "tone": "alert",
+          "text": "EDR spots T1547 autostart + T1021 logon attempt\nAction: Quarantine 10.10.20.42 & check App02",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "11:05:12",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Remote service logon attempt from 10.10.20.42 toward 10.10.30.12"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:05:18",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Autostart entry correlated with lateral remote service event",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Simply deleting one suspicious file rarely works. In Threat View, an autostart entry keeps persistence alive while valid credentials attempt a remote hop to App02. Switch to Defender View to see how EDR and SIEM correlate both clues before containment locks down the path."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Hunting Every Foothold Before Declaring Clean",
+      "metrics": [
+        {
+          "label": "HOSTS SCANNED",
+          "value": "28"
+        },
+        {
+          "label": "FOOTHOLDS",
+          "value": "2 FOUND"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hunt-zone",
+          "label": "Enterprise Scoping · Finding All Persistence",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "EDR Fleet Query",
+          "sub": "hunts matching IOCs",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "ws42",
+          "kind": "laptop",
+          "label": "Branch Host 42",
+          "sub": "persistence #1",
+          "x": 400,
+          "y": 195
+        },
+        {
+          "id": "app02",
+          "kind": "database",
+          "label": "Internal App02",
+          "sub": "unusual account #2",
+          "x": 400,
+          "y": 325
+        },
+        {
+          "id": "ir",
+          "kind": "user",
+          "label": "IR Lead",
+          "sub": "maps full cleanup",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "siem",
+          "to": "ws42"
+        },
+        {
+          "from": "siem",
+          "to": "app02"
+        },
+        {
+          "from": "ws42",
+          "to": "ir",
+          "dashed": true
+        },
+        {
+          "from": "app02",
+          "to": "ir",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "siem",
+          "to": "ws42",
+          "pill": "autostart sweep",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "flow",
+          "from": "siem",
+          "to": "app02",
+          "pill": "recent accounts check",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 2.8,
+          "action": "flow",
+          "from": "app02",
+          "to": "ir",
+          "pill": "secondary foothold found",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SCOPING BEFORE ERADICATION",
+          "tone": "alert",
+          "text": "Sweep fleet for: 1) Matching file hashes\n2) New scheduled tasks / autostart keys\n3) Newly added local or directory accounts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Fleet query scanned 28 endpoints for matching autostart indicators"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:09:12",
+          "source": "auth",
+          "severity": "critical",
+          "message": "Found unauthorised service account svc-temp on 10.10.30.12; added to eradication list"
+        }
+      ],
+      "narration": {
+        "en": "Before starting eradication, defenders sweep the rest of the fleet for matching indicators. That sweep catches a newly added temporary account on App02. Eradicating both hosts together stops a hidden backdoor from reopening the incident tomorrow."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Clean Rebuild, Credential Rotation & Patching",
+      "metrics": [
+        {
+          "label": "EVIDENCE",
+          "value": "ARCHIVED"
+        },
+        {
+          "label": "CREDS ROTATED",
+          "value": "100%"
+        },
+        {
+          "label": "REBUILD",
+          "value": "GOLDEN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "clean-zone",
+          "label": "Verified Eradication & Hardened Recovery",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Forensic Image",
+          "sub": "hashed & locked",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Rotate & Patch",
+          "sub": "revoke tokens + patch CVE",
+          "x": 400,
+          "y": 255,
+          "progress": {
+            "label": "eradication progress",
+            "value": 45
+          }
+        },
+        {
+          "id": "ws42",
+          "kind": "laptop",
+          "label": "Rebuilt Host 42",
+          "sub": "trusted golden image",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "vault",
+          "to": "idp"
+        },
+        {
+          "from": "idp",
+          "to": "ws42"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "vault",
+          "to": "idp",
+          "pill": "evidence secured",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "progress",
+          "target": "idp",
+          "value": 100,
+          "label": "eradication progress"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "idp",
+          "to": "ws42",
+          "pill": "golden image + patched",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ERADICATION CHECKLIST",
+          "tone": "defence",
+          "text": "1. Verify RAM & disk images saved\n2. Delete svc-temp + rotate compromised creds\n3. Reimage from golden image & patch entry flaw",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "11:25:00",
+          "source": "auth",
+          "severity": "info",
+          "message": "Removed svc-temp, rotated service secrets, and revoked active sessions"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:50:00",
+          "source": "system",
+          "severity": "info",
+          "message": "ws-42 rebuilt from signed golden image and patched before rejoining VLAN 20"
+        }
+      ],
+      "narration": {
+        "en": "With volatile evidence safely stored, Orbit Bank completes full eradication. The team removes the unauthorised account, rotates impacted credentials, rebuilds Host 42 from a signed golden image, and patches the entry vulnerability before bringing the host back online."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Persistence & Lateral Eradication",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "HARDENING",
+          "value": "VERIFIED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Persistence",
+          "techniqueId": "T1547",
+          "techniqueName": "Boot or Logon Autostart Execution",
+          "url": "https://attack.mitre.org/techniques/T1547/"
+        },
+        {
+          "tactic": "Persistence",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1021",
+          "techniqueName": "Remote Services",
+          "url": "https://attack.mitre.org/techniques/T1021/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tech",
+          "kind": "attacker",
+          "label": "T1547 / T1078 / T1021",
+          "sub": "persistence + lateral",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Containment & ACLs",
+          "sub": "blocks lateral paths",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Eradication Audit",
+          "sub": "confirms zero recurrence",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "tech",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tech",
+          "to": "fw",
+          "pill": "T1547 / T1078 / T1021",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "reimage + segment + rotate",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK ERADICATION MAP",
+          "tone": "defence",
+          "text": "T1547 Autostart -> clean golden image rebuild\nT1078 Valid Accounts -> revoke + rotate creds\nT1021 Remote Services -> segment workstation VLANs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:00:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Containment and eradication mapped to ATT&CK T1547, T1078, and T1021"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK explains why half-measures fail. You must reimage to clear T1547 autostart persistence, rotate credentials to defeat T1078 valid-account reuse, and tighten workstation segmentation to block T1021 lateral hops."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Isolate Fast, Preserve Clues, Clean Deeply",
+      "metrics": [
+        {
+          "label": "ISOLATION",
+          "value": "FIRST"
+        },
+        {
+          "label": "VOLATILE RAM",
+          "value": "SAVED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "iso",
+          "kind": "firewall",
+          "label": "1. Short-Term Isolate",
+          "sub": "cut network spread",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "mem",
+          "kind": "database",
+          "label": "2. Capture & Scope",
+          "sub": "save RAM + sweep fleet",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "clean",
+          "kind": "server",
+          "label": "3. Full Eradication",
+          "sub": "rotate + reimage + patch",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "iso",
+          "to": "mem"
+        },
+        {
+          "from": "mem",
+          "to": "clean"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "iso",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "mem",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "clean",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Use EDR/network isolation before powering off\n2. Capture volatile evidence & scope all hosts first\n3. Eradicate persistence, rotate creds & rebuild cleanly",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:05:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Containment and eradication sequence verified"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: contain quickly without blind destruction. Isolate compromised hosts via EDR, preserve volatile evidence and sweep the fleet for secondary footholds, and then eradicate completely with credential rotation, clean reimaging, and patching."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why should responders generally isolate a compromised host with EDR or VLAN controls before wiping or rebooting it?",
+      "options": [
+        "To let the attacker keep downloading files",
+        "To stop network spread while keeping volatile memory and running state intact for triage",
+        "Because wiping a disk disables the SIEM globally",
+        "Because EDR agents require a physical reboot to collect logs"
+      ],
+      "answer": 1,
+      "why": "Network or EDR isolation blocks lateral spread immediately while preserving RAM and live clues prior to evidence capture."
+    },
+    {
+      "q": "What is the key difference between short-term containment and eradication?",
+      "options": [
+        "Short-term containment stops ongoing spread temporarily, whereas eradication removes persistence, compromised credentials, and root causes",
+        "Short-term containment only applies to physical locks",
+        "Eradication happens before Detection & Analysis",
+        "There is no difference; both terms mean restoring backups"
+      ],
+      "answer": 0,
+      "why": "Containment limits immediate blast radius; eradication eliminates the adversary's access and fixes the entry flaw."
+    },
+    {
+      "q": "During scoping before eradication, Orbit Bank finds a new unauthorised service account on a second server. What should happen next?",
+      "options": [
+        "Ignore the second server because only the laptop alerted first",
+        "Include the second server in containment, credential rotation, and eradication before declaring recovery",
+        "Delete only the laptop's browser history",
+        "Disable authentication logs on the domain controller"
+      ],
+      "answer": 1,
+      "why": "Leaving a secondary foothold intact allows an intruder to return immediately after the first host is rebuilt."
+    },
+    {
+      "q": "Why is rebuilding from a trusted golden image preferred over manually deleting suspicious files on a deeply compromised workstation?",
+      "options": [
+        "Golden images disable software patching",
+        "Rebuilding guarantees hidden persistence mechanisms (like T1547 autostart entries) and tampered binaries are completely removed",
+        "Manual deletion automatically rotates directory passwords",
+        "Rebuilding avoids collecting volatile evidence"
+      ],
+      "answer": 1,
+      "why": "Manual cleanup can miss hidden persistence or modified system files, whereas a signed golden image restores a known-good state."
+    }
+  ],
+  "glossary": [
+    "Containment",
+    "Eradication",
+    "Recovery",
+    "Host Isolation",
+    "Persistence",
+    "Lateral Movement",
+    "Golden Image",
+    "Dwell Time"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+    "https://attack.mitre.org/techniques/T1547/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1021/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+    "https://attack.mitre.org/techniques/T1547/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1021/"
+  ]
+}

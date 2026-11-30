@@ -1,0 +1,1096 @@
+{
+  "id": "devsecops-patch-management",
+  "route": "devsecops/patch-management",
+  "module": "devsecops",
+  "submodule": "",
+  "title": "DevSecOps: Patch Management Workflows",
+  "description": "Follow Orbit Bank's patch workflow using risk-based SLAs, staging validation, emergency out-of-band patching, and mitigating compensating controls.",
+  "level": "beginner",
+  "scenario": "Orbit Bank staging (10.20.40.0/24) and production banking cluster (10.30.10.0/24)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1068",
+      "techniqueName": "Exploitation for Privilege Escalation",
+      "url": "https://attack.mitre.org/techniques/T1068/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Two New Advisories Hit Orbit Bank Operations",
+      "metrics": [
+        {
+          "label": "CRITICAL KEV",
+          "value": "1"
+        },
+        {
+          "label": "MEDIUM BUG",
+          "value": "1"
+        },
+        {
+          "label": "UPTIME TARGET",
+          "value": "99.99%"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ops-zone",
+          "label": "Orbit Bank Environments",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "feed",
+          "kind": "cloud",
+          "label": "Advisory Feed",
+          "sub": "2 new CVEs",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "staging",
+          "kind": "server",
+          "label": "Staging Cluster",
+          "sub": "10.20.40.20",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "prod",
+          "kind": "server",
+          "label": "Production API",
+          "sub": "10.30.10.11",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "feed",
+          "to": "staging"
+        },
+        {
+          "from": "staging",
+          "to": "prod",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "feed",
+          "duration": 2.2
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "prod",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "FRIDAY TRIAGE",
+          "text": "1) CVE-2026-0819: Edge Proxy (CVSS 9.8 + CISA KEV)\n2) CVE-2026-0711: Internal log tool (CVSS 5.3)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "Advisory alert: CVE-2026-0819 added to CISA KEV affecting edge proxy"
+        }
+      ],
+      "narration": {
+        "en": "On a busy Friday morning, Orbit Bank receives two new security advisories. One is a routine Medium bug on an internal tool, while the other is an actively exploited Critical flaw on the public edge proxy. Patching blindly could crash banking transfers, yet waiting puts customers at risk."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Risk-Based Remediation SLAs",
+      "metrics": [
+        {
+          "label": "KEV / CRIT SLA",
+          "value": "48H"
+        },
+        {
+          "label": "HIGH SLA",
+          "value": "14D"
+        },
+        {
+          "label": "MED / LOW",
+          "value": "30-90D"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sla-zone",
+          "label": "Orbit Bank Remediation SLA Tiers",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "kev",
+          "kind": "firewall",
+          "label": "P1: KEV / Public",
+          "sub": "patch in 24-72h",
+          "x": 155,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "high",
+          "kind": "server",
+          "label": "P2: High Risk",
+          "sub": "patch within 14d",
+          "x": 405,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "med",
+          "kind": "database",
+          "label": "P3: Med / Low",
+          "sub": "monthly window",
+          "x": 650,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "kev",
+          "to": "high",
+          "dashed": true
+        },
+        {
+          "from": "high",
+          "to": "med",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "kev",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "high",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "med",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SLA POLICY",
+          "text": "KEV / Exploited Public -> 48h emergency SLA\nHigh internal -> 14d | Medium/Low -> 30-90d",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Assigned 48h SLA to CVE-2026-0819 and 30d window to CVE-2026-0711"
+        }
+      ],
+      "narration": {
+        "en": "Good patch management uses clear Service Level Agreements tied to risk. Actively exploited or internet-facing critical flaws trigger urgent 24 to 72 hour deadlines. Lower-risk internal bugs ride peacefully inside scheduled monthly maintenance windows."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Staging Validation & Canary Rollout",
+      "metrics": [
+        {
+          "label": "STAGE TESTS",
+          "value": "PASS"
+        },
+        {
+          "label": "CANARY",
+          "value": "10%"
+        },
+        {
+          "label": "ROLLBACK",
+          "value": "READY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "stage-box",
+          "label": "Pre-Prod Validation · 10.20.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "prod-box",
+          "label": "Production Ring · 10.30.10.0/24",
+          "x": 410,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pkg",
+          "kind": "laptop",
+          "label": "Signed Patch",
+          "sub": "verify checksum",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "stage",
+          "kind": "server",
+          "label": "Staging Test",
+          "sub": "smoke + TLS checks",
+          "x": 310,
+          "y": 255
+        },
+        {
+          "id": "canary",
+          "kind": "server",
+          "label": "Canary Node",
+          "sub": "10.30.10.11",
+          "x": 495,
+          "y": 205
+        },
+        {
+          "id": "fleet",
+          "kind": "server",
+          "label": "Full Fleet",
+          "sub": "10.30.10.12",
+          "x": 655,
+          "y": 305
+        }
+      ],
+      "edges": [
+        {
+          "from": "pkg",
+          "to": "stage"
+        },
+        {
+          "from": "stage",
+          "to": "canary"
+        },
+        {
+          "from": "canary",
+          "to": "fleet"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pkg",
+          "to": "stage",
+          "pill": "test in staging",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "stage",
+          "to": "canary",
+          "pill": "canary 10%",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.9,
+          "action": "flow",
+          "from": "canary",
+          "to": "fleet",
+          "pill": "rollout complete",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SAFE ROLLOUT",
+          "text": "1. Verify patch GPG/SHA signature\n2. Run regression suite in staging\n3. Deploy canary -> monitor -> full fleet",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Staging regression tests passed on proxy v2.4.9; canary rollout approved"
+        }
+      ],
+      "narration": {
+        "en": "Before any patch touches live customer traffic, Orbit Bank validates it inside staging. Automated smoke tests verify that logins, TLS handshakes, and database queries still work. A small canary server receives the update first before rolling it out across the fleet."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Window of Exposure Before Patching",
+      "metrics": [
+        {
+          "label": "PATCHED NODES",
+          "value": "1 / 2"
+        },
+        {
+          "label": "PROBE ATTEMPTS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "edge-zone",
+          "label": "Public Edge · edge.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Opportunist Bot",
+          "sub": "203.0.113.19",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Edge WAF",
+          "sub": "inspects requests",
+          "x": 380,
+          "y": 210
+        },
+        {
+          "id": "lag-node",
+          "kind": "server",
+          "label": "Edge Proxy #2",
+          "sub": "stale v2.4.8",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "KEV probe watch",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "lag-node"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "lag-node",
+          "pill": "KEV check probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "lag-node",
+          "to": "actor",
+          "pill": "banner v2.4.8",
+          "tone": "beige",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "12",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "GAP ANALYSIS",
+          "text": "Proxy #1 = v2.4.9 (patched)\nProxy #2 = v2.4.8 (missed reboot -> exposed)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "CVE-2026-0819 probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "5",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "SIEM ALERT",
+          "tone": "alert",
+          "text": "ALERT: Active probing for CVE-2026-0819\nTarget: Proxy #2 still on stale version v2.4.8",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:04:15",
+          "source": "web",
+          "severity": "warn",
+          "message": "Automated bot from 203.0.113.19 probing edge proxy path for CVE-2026-0819"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:04:16",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Proxy #2 version drift flagged while active KEV probing observed",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Automated scanners sweep the internet within hours of a new KEV disclosure. If even one server missed a restart and stayed on an older version, attackers spot that gap quickly. Toggle Defender View to see the WAF and SIEM catch those probes."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Patch Drift & Exploit Probes",
+      "metrics": [
+        {
+          "label": "FLEET DRIFT",
+          "value": "1 NODE"
+        },
+        {
+          "label": "WAF BLOCKS",
+          "value": "19"
+        },
+        {
+          "label": "ESCALATED",
+          "value": "P1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "detect-zone",
+          "label": "Defender Telemetry · Drift & Perimeter",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bot",
+          "kind": "attacker",
+          "label": "KEV Sweeper",
+          "sub": "203.0.113.19",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Edge WAF",
+          "sub": "logs probe signature",
+          "x": 380,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates drift",
+          "x": 640,
+          "y": 210
+        },
+        {
+          "id": "inv",
+          "kind": "database",
+          "label": "Asset Inventory",
+          "sub": "flags v2.4.8",
+          "x": 510,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "bot",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "siem"
+        },
+        {
+          "from": "inv",
+          "to": "siem",
+          "dashed": true,
+          "label": "host state"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "bot",
+          "to": "waf",
+          "pill": "KEV signature",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "inv",
+          "to": "siem",
+          "pill": "Proxy #2 unpatched",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "DRIFT TELEMETRY",
+          "tone": "alert",
+          "text": "Asset Check: 10.30.10.12 running proxy v2.4.8\nWAF: 19 blocked probes matching CVE-2026-0819",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:05:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "WAF logged 19 probes matching CVE-2026-0819 URI pattern"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:05:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "High priority: Host 10.30.10.12 has stale package v2.4.8 during active scan"
+        }
+      ],
+      "narration": {
+        "en": "Combining perimeter logs with host inventory gives defenders instant clarity. The SIEM links incoming probe bursts on the WAF with asset telemetry showing Proxy #2 never restarted onto the patched version."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Emergency Patching & Compensating Controls",
+      "metrics": [
+        {
+          "label": "WAF RULE",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "OUT-OF-BAND",
+          "value": "DEPLOYED"
+        },
+        {
+          "label": "EXPOSURE",
+          "value": "CLOSED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-edge",
+          "label": "Layered Patch & Compensating Safeguards",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bot",
+          "kind": "attacker",
+          "label": "KEV Sweeper",
+          "sub": "blocked at edge",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "WAF Virtual Patch",
+          "sub": "compensating control",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "out-of-band fix",
+            "value": 35
+          }
+        },
+        {
+          "id": "proxy",
+          "kind": "server",
+          "label": "Edge Proxy #2",
+          "sub": "restarted -> v2.4.9",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "bot",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "proxy",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "bot",
+          "to": "waf",
+          "pill": "exploit probe",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "waf",
+          "pill": "virtual patch"
+        },
+        {
+          "at": 2.2,
+          "action": "progress",
+          "target": "waf",
+          "value": 100,
+          "label": "out-of-band fix"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "COMPENSATING + OOB FIX",
+          "tone": "defence",
+          "text": "1. Apply WAF virtual patch immediately (minute 5)\n2. Run fast out-of-band staging check & restart\n3. Verify v2.4.9 with authenticated rescan",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:06:02",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Compensating WAF virtual patch enabled to block CVE-2026-0819 pattern"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:06:30",
+          "source": "system",
+          "severity": "info",
+          "message": "Out-of-band patch completed on 10.30.10.12; rescan confirmed v2.4.9"
+        }
+      ],
+      "narration": {
+        "en": "When a patch needs testing time or a vendor hotfix is still hours away, teams deploy compensating controls immediately. A WAF virtual patch, feature toggle, or network restriction buys safe breathing room while an emergency out-of-band patch rolls through staging and restarts the server."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Breaking Exploitation Chains with Timely Patches",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/04"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "RESILIENCE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1068",
+          "techniqueName": "Exploitation for Privilege Escalation",
+          "url": "https://attack.mitre.org/techniques/T1068/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "flaw",
+          "kind": "attacker",
+          "label": "Unpatched Flaw",
+          "sub": "T1190 / T1068",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Patch + WAF Rules",
+          "sub": "SLA + drift alerts",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Platform + SOC",
+          "sub": "verified rescan",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "flaw",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "flaw",
+          "to": "siem",
+          "pill": "T1190 / T1068",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "OOB patch + verify",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK DEFENCE",
+          "tone": "defence",
+          "text": "T1190: Patch edge KEV flaws + WAF virtual patch\nT1068: Patch kernel/OS packages within SLA",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped patch SLAs and virtual patching to MITRE ATT&CK T1190 & T1068"
+        }
+      ],
+      "narration": {
+        "en": "Timely patching stops two major ATT&CK paths at once. Closing public edge flaws prevents T1190 Initial Access, while keeping OS and kernel libraries up to date prevents T1068 Privilege Escalation if an internal host is ever reached."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Fast, Safe Patch Management",
+      "metrics": [
+        {
+          "label": "SLA MODEL",
+          "value": "RISK-BASED",
+          "accent": "success"
+        },
+        {
+          "label": "VALIDATION",
+          "value": "STAGING"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "PATCHED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sla",
+          "kind": "cloud",
+          "label": "1. Risk SLAs",
+          "sub": "KEV & public first",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "stage",
+          "kind": "server",
+          "label": "2. Stage & Canary",
+          "sub": "protect uptime",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "ctrl",
+          "kind": "firewall",
+          "label": "3. Controls + OOB",
+          "sub": "WAF while patching",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sla",
+          "to": "stage"
+        },
+        {
+          "from": "stage",
+          "to": "ctrl"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sla",
+          "duration": 1.8
+        },
+        {
+          "at": 1.7,
+          "action": "highlight",
+          "target": "stage",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "ctrl",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Match patch speed to KEV & exposure SLAs\n2. Always validate patches in staging + canary\n3. Use compensating controls during OOB fixes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Patch Management Workflows quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: strong patch management balances speed with stability. Prioritise actively exploited bugs with tight SLAs, verify compatibility in staging and canary servers, and pair out-of-band updates with compensating controls plus a final rescan."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why should Orbit Bank validate security patches in staging before deploying to production?",
+      "options": [
+        "To verify the update does not break business logic, API schemas, or TLS connectivity",
+        "To let attackers test the update first",
+        "To avoid ever restarting production servers",
+        "To remove all firewall rules during patching"
+      ],
+      "answer": 0,
+      "why": "Staging validation catches breaking changes or dependency conflicts early so security updates protect production without causing outages."
+    },
+    {
+      "q": "A newly listed CISA KEV flaw affects Orbit Bank's internet gateway, and the emergency patch needs 6 hours of testing. What is the best immediate step?",
+      "options": [
+        "Wait until next month's scheduled patch Tuesday",
+        "Deploy a mitigating compensating control like a WAF virtual patch while fast-tracking the out-of-band fix",
+        "Hide the server's advisory notice from the SOC",
+        "Disable all logging on the internet gateway"
+      ],
+      "answer": 1,
+      "why": "Compensating controls such as WAF virtual patching or disabling the vulnerable path immediately reduce exposure while the out-of-band update is validated."
+    },
+    {
+      "q": "After rolling out an emergency patch across a server cluster, why must Orbit Bank still verify package versions and run a rescan?",
+      "options": [
+        "Because a host may still run vulnerable code in memory if a required service restart or node update was missed",
+        "Because rescanning deletes old CVEs from NVD",
+        "Because patches only work for 24 hours",
+        "Because scans replace the need for staging"
+      ],
+      "answer": 0,
+      "why": "Configuration drift or missed service restarts can leave one node running stale code in memory until verified by inventory and rescanning."
+    },
+    {
+      "q": "Which risk-based SLA approach makes the best use of Orbit Bank's engineering capacity?",
+      "options": [
+        "Giving a 48-hour SLA to every Low severity typo bug",
+        "Setting short emergency SLAs for KEV and public-facing flaws, and longer scheduled windows for low-risk internal bugs",
+        "Ignoring all Medium findings permanently",
+        "Patching internal laptops before internet-facing gateways"
+      ],
+      "answer": 1,
+      "why": "Risk-based SLAs focus emergency effort on actively exploited and internet-exposed flaws while handling lower-risk updates predictably."
+    }
+  ],
+  "glossary": [
+    "Patch Management",
+    "Remediation SLA",
+    "Compensating Control",
+    "Out-of-Band Patch",
+    "Staging Validation",
+    "CISA KEV",
+    "CVSS",
+    "WAF",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://www.first.org/cvss/",
+    "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1068/"
+  ],
+  "sources": [
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://www.first.org/cvss/",
+    "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1068/"
+  ]
+}

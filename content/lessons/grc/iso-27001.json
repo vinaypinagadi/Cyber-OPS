@@ -1,0 +1,1146 @@
+{
+  "id": "grc-iso-27001",
+  "route": "grc/iso-27001",
+  "module": "grc",
+  "submodule": "",
+  "title": "GRC: ISO/IEC 27001 ISMS Basics",
+  "description": "Understand how Orbit Bank operates an Information Security Management System (ISMS) under ISO/IEC 27001:2022 using Plan-Do-Check-Act, the Statement of Applicability, and the four Annex A control themes.",
+  "level": "beginner",
+  "scenario": "Orbit Bank ISMS certification scope across HQ (10.10.10.0/24), Cloud VPC (10.20.0.0/16), and Core Vault (10.10.30.0/24)",
+  "estimatedMinutes": 6,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1098",
+      "techniqueName": "Account Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1098/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Building Orbit Bank's Scoped ISMS",
+      "metrics": [
+        {
+          "label": "STANDARD",
+          "value": "ISO 27001:2022"
+        },
+        {
+          "label": "ISMS SCOPE",
+          "value": "DEFINED"
+        },
+        {
+          "label": "AUDIT STATUS",
+          "value": "PREPARING"
+        }
+      ],
+      "zones": [
+        {
+          "id": "isms-boundary",
+          "label": "Orbit Bank ISMS Boundary · Customer Banking Systems",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auditor",
+          "kind": "user",
+          "label": "External Auditor",
+          "sub": "checks systematic proof",
+          "x": 145,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "isms",
+          "kind": "server",
+          "label": "ISMS Hub",
+          "sub": "grc.orbitbank.internal",
+          "x": 400,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "vpc",
+          "kind": "cloud",
+          "label": "Banking VPC",
+          "sub": "10.20.10.0/24",
+          "x": 645,
+          "y": 195,
+          "tone": "green"
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Core Vault",
+          "sub": "10.10.30.20",
+          "x": 645,
+          "y": 315,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "auditor",
+          "to": "isms"
+        },
+        {
+          "from": "isms",
+          "to": "vpc"
+        },
+        {
+          "from": "isms",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "isms",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "auditor",
+          "to": "isms",
+          "pill": "verify scope & controls",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "IN PROGRESS"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ISMS SCOPE",
+          "text": "In Scope: Customer Portal, Cloud VPC, Core Vault\nOut of Scope: Public Marketing Brochure Site",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "ISMS scope boundary documented for Orbit Bank online banking services"
+        }
+      ],
+      "narration": {
+        "en": "Enterprise partners want proof that Orbit Bank manages security reliably every day. ISO/IEC 27001 solves this with an Information Security Management System, or ISMS. First, Orbit Bank draws a clear scope boundary showing which systems and teams the ISMS protects."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The PDCA Cycle & Management Clauses 4–10",
+      "metrics": [
+        {
+          "label": "ENGINE",
+          "value": "PDCA LOOP"
+        },
+        {
+          "label": "CLAUSES",
+          "value": "4 TO 10"
+        },
+        {
+          "label": "MINDSET",
+          "value": "CONTINUOUS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pdca-zone",
+          "label": "Continual Improvement Loop · Clauses 4–10",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "plan",
+          "kind": "user",
+          "label": "Plan (Clauses 4-6)",
+          "sub": "scope · risk · objectives",
+          "x": 155,
+          "y": 200,
+          "tone": "beige"
+        },
+        {
+          "id": "do",
+          "kind": "server",
+          "label": "Do (Clauses 7-8)",
+          "sub": "operate safeguards",
+          "x": 405,
+          "y": 200,
+          "tone": "blue"
+        },
+        {
+          "id": "check",
+          "kind": "siem",
+          "label": "Check (Clause 9)",
+          "sub": "audits & KPIs",
+          "x": 645,
+          "y": 200,
+          "tone": "teal"
+        },
+        {
+          "id": "act",
+          "kind": "firewall",
+          "label": "Act (Clause 10)",
+          "sub": "fix root causes",
+          "x": 405,
+          "y": 325,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "plan",
+          "to": "do"
+        },
+        {
+          "from": "do",
+          "to": "check"
+        },
+        {
+          "from": "check",
+          "to": "act"
+        },
+        {
+          "from": "act",
+          "to": "plan",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "plan",
+          "to": "do",
+          "pill": "1. Plan -> 2. Do",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "do",
+          "to": "check",
+          "pill": "3. Check metrics",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "check",
+          "to": "act",
+          "pill": "4. Act & improve",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ISO 27001 CLAUSES",
+          "text": "Plan: Clauses 4-6 (Context, Leadership, Risk Plan)\nDo: Clauses 7-8 | Check: Clause 9 | Act: Clause 10",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:01:10",
+          "source": "system",
+          "severity": "info",
+          "message": "PDCA cycle active: Clause 6 risk plan feeding Clause 8 control operations"
+        }
+      ],
+      "narration": {
+        "en": "An ISMS is never finished once and filed away. It runs on the Plan-Do-Check-Act cycle across Clauses 4 through 10. Teams plan controls around real risks, operate them daily, check performance through internal audits, and act to eliminate root causes."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Statement of Applicability & Annex A's 93 Controls",
+      "metrics": [
+        {
+          "label": "ANNEX A TOTAL",
+          "value": "93 CONTROLS"
+        },
+        {
+          "label": "THEMES",
+          "value": "4"
+        },
+        {
+          "label": "SOA LEDGER",
+          "value": "JUSTIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soa-zone",
+          "label": "Risk Selection & Statement of Applicability",
+          "x": 45,
+          "y": 128,
+          "width": 415,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "annex-zone",
+          "label": "Annex A (2022) · Four Themes",
+          "x": 475,
+          "y": 120,
+          "width": 275,
+          "height": 295,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "risk",
+          "kind": "user",
+          "label": "Risk Assessment",
+          "sub": "picks needed controls",
+          "x": 140,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "soa",
+          "kind": "server",
+          "label": "SoA Matrix",
+          "sub": "93 controls tracked",
+          "x": 360,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "org_ppl",
+          "kind": "laptop",
+          "label": "Org (37) + People (8)",
+          "sub": "policies · screening · training",
+          "x": 615,
+          "y": 195,
+          "tone": "green"
+        },
+        {
+          "id": "phy_tech",
+          "kind": "firewall",
+          "label": "Physical (14) + Tech (34)",
+          "sub": "badges · IAM · encryption",
+          "x": 615,
+          "y": 315,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "risk",
+          "to": "soa"
+        },
+        {
+          "from": "soa",
+          "to": "org_ppl"
+        },
+        {
+          "from": "soa",
+          "to": "phy_tech"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "risk",
+          "to": "soa",
+          "pill": "treatment choices",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "soa",
+          "to": "org_ppl",
+          "pill": "45 governance/HR",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "soa",
+          "to": "phy_tech",
+          "pill": "48 facility/tech",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ANNEX A:2022 THEMES",
+          "text": "Organisational (37) | People (8) | Physical (14) | Tech (34)\nSoA states: Applicable? Why? Implemented?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:02:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Statement of Applicability updated: 93 Annex A controls reviewed against risk plan"
+        }
+      ],
+      "narration": {
+        "en": "How do teams decide which controls to build? Orbit Bank pairs its risk plan with the Statement of Applicability, or SoA. The 2022 edition groups 93 Annex A controls into four themes: Organisational, People, Physical, and Technological, recording what applies and why."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Control Drift: When SoA Reality Falls Behind",
+      "metrics": [
+        {
+          "label": "SOA CLAIM",
+          "value": "A.8.8 ACTIVE"
+        },
+        {
+          "label": "PATCH DRIFT",
+          "value": "UNCHECKED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vpc-target",
+          "label": "Cloud VPC · 10.20.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "External Scanner",
+          "sub": "198.51.100.22",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Banking API",
+          "sub": "10.20.10.50 · unpatched",
+          "x": 390,
+          "y": 210,
+          "tone": "blue"
+        },
+        {
+          "id": "iam",
+          "kind": "database",
+          "label": "IAM Role Store",
+          "sub": "10.10.30.30 · extra role",
+          "x": 650,
+          "y": 210,
+          "tone": "pink"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ISMS Monitor",
+          "sub": "10.10.90.10",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "iam"
+        },
+        {
+          "from": "api",
+          "to": "siem",
+          "dashed": true,
+          "label": "config telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "api",
+          "pill": "probe outdated API (T1190)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "api",
+          "to": "iam",
+          "pill": "stale admin role (T1098)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "DRIFTED",
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "TESTER FINDING",
+          "text": "SoA marked A.8.8 & A.5.15 complete last spring\nReality: Unpatched API + leftover test role",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "A.8.8 nonconformity",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "CLAUSE 9 TELEMETRY",
+          "tone": "alert",
+          "text": "CHECK ALERT: 10.20.10.50 missed patch SLA\nIAM Alert: Unused test role active -> Nonconformity",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:03:11",
+          "source": "web",
+          "severity": "warn",
+          "message": "Probe detected against legacy route on 10.20.10.50 (unpatched library)"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:03:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "ISMS Check: Control drift flagged against Annex A.8.8 and A.5.15",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Even a well-written SoA fails if production systems drift quietly over time. Here, an API missed a patch cycle and retained an old test permission, creating exposure to T1190 and T1098. Toggle to Defender View to see Clause 9 monitoring catch the nonconformity."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Internal Audit & Continuous Check Telemetry",
+      "metrics": [
+        {
+          "label": "PDCA STAGE",
+          "value": "CHECK"
+        },
+        {
+          "label": "NONCONFORMITY",
+          "value": "LOGGED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "check-zone",
+          "label": "Clause 9 Performance Evaluation · Orbit Bank",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scanner",
+          "kind": "server",
+          "label": "Config Scanner",
+          "sub": "checks A.8.8 & A.5.15",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.90.10",
+          "x": 400,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "audit",
+          "kind": "user",
+          "label": "Internal Auditor",
+          "sub": "logs Clause 10 action",
+          "x": 650,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "scanner",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "scanner",
+          "to": "siem",
+          "pill": "patch + IAM drift",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "audit",
+          "pill": "open CAPA ticket",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "CLAUSE 9 AUDIT CHECK",
+          "tone": "alert",
+          "text": "Finding #NC-22: Staging role left in prod IAM\nRoot Cause: No automated expiry or CI gate",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:04:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "Automated check detected overdue package on 10.20.10.50"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:04:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Internal Audit opened Nonconformity #NC-22 for Clause 10 root-cause review"
+        }
+      ],
+      "narration": {
+        "en": "In the Check phase, automated scanners and internal audits verify whether controls actually work in practice. When the SIEM flags patch and permission drift, Orbit Bank records a formal nonconformity and triggers a root-cause fix before external auditors ever arrive."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Clause 10 Corrective Action Across All 4 Themes",
+      "metrics": [
+        {
+          "label": "PDCA STAGE",
+          "value": "ACT"
+        },
+        {
+          "label": "SOA ACCURACY",
+          "value": "100%"
+        },
+        {
+          "label": "RISK STATUS",
+          "value": "CONTROLLED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "act-zone",
+          "label": "Clause 10 Corrective Action · All Four Annex A Themes",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ci",
+          "kind": "server",
+          "label": "CI Patch Gate",
+          "sub": "A.8.8 Tech control",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "guard",
+          "kind": "firewall",
+          "label": "IAM & Access Review",
+          "sub": "A.5.15 Org + A.6 People",
+          "x": 400,
+          "y": 255,
+          "tone": "teal",
+          "progress": {
+            "label": "SoA control health",
+            "value": 50
+          }
+        },
+        {
+          "id": "soa",
+          "kind": "database",
+          "label": "Verified SoA",
+          "sub": "ready for audit",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "ci",
+          "to": "guard"
+        },
+        {
+          "from": "guard",
+          "to": "soa"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ci",
+          "to": "guard",
+          "pill": "block unpatched deploy",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "guard"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "guard",
+          "value": 100,
+          "label": "SoA control health"
+        },
+        {
+          "at": 2.5,
+          "action": "flow",
+          "from": "guard",
+          "to": "soa",
+          "pill": "evidence updated",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CLAUSE 10 FIXES",
+          "tone": "defence",
+          "text": "Tech (A.8.8): Block unpatched builds in CI\nOrg (A.5.18): Quarterly IAM privilege reviews\nPeople (A.6.3): Role training | Physical (A.7): Badge logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:05:02",
+          "source": "system",
+          "severity": "info",
+          "message": "CAPA #NC-22 closed: CI patch gate and automated IAM role expiry deployed"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "10:05:05",
+          "source": "system",
+          "severity": "info",
+          "message": "All 4 Annex A themes verified current in Orbit Bank SoA"
+        }
+      ],
+      "narration": {
+        "en": "Clause 10 asks teams to fix the system, not just the symptom. Orbit Bank adds a CI patch gate under Technological controls, enforces quarterly access reviews under Organisational rules, updates developer training under People, and audits badge logs under Physical."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Annex A Controls to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/04"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "ANNEX A",
+          "value": "MAPPED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1098",
+          "techniqueName": "Account Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1098/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Adversary TTPs",
+          "sub": "T1190 · T1098",
+          "x": 165,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Annex A + ATT&CK",
+          "sub": "A.8.8 & A.5.15 map",
+          "x": 415,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "grc",
+          "kind": "user",
+          "label": "ISMS Owner",
+          "sub": "reviews residual risk",
+          "x": 655,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "grc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1190 / T1098",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "grc",
+          "pill": "SoA control proof",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CONTROL VERIFICATION",
+          "tone": "defence",
+          "text": "T1190 Exploit Public App -> Annex A.8.8 Vulnerability Mgmt\nT1098 Account Manipulation -> Annex A.5.15 / A.8.2 IAM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Linked Annex A.8.8 and A.5.15 detections to MITRE ATT&CK T1190 and T1098"
+        }
+      ],
+      "narration": {
+        "en": "Mapping Annex A controls to MITRE ATT&CK proves controls work against real threats. Vulnerability management (A.8.8) counters T1190 web exploits, while strict access rights (A.5.15 and A.8.2) block T1098 privilege manipulation."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: A Living ISMS Built on PDCA",
+      "metrics": [
+        {
+          "label": "CYCLE",
+          "value": "PDCA"
+        },
+        {
+          "label": "ANNEX A",
+          "value": "93 / 4 THEMES"
+        },
+        {
+          "label": "STATUS",
+          "value": "AUDIT READY"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pdca",
+          "kind": "user",
+          "label": "PDCA Loop",
+          "sub": "Clauses 4 to 10",
+          "x": 155,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "soa",
+          "kind": "server",
+          "label": "SoA & 93 Controls",
+          "sub": "Org · People · Phys · Tech",
+          "x": 405,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "audit",
+          "kind": "siem",
+          "label": "Live Evidence",
+          "sub": "continuous Check & Act",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pdca",
+          "to": "soa"
+        },
+        {
+          "from": "soa",
+          "to": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "pdca",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "soa",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "audit",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. ISMS runs continuously via Plan-Do-Check-Act\n2. SoA justifies all 93 Annex A:2022 controls\n3. Four themes: Organisational, People, Physical, Tech",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for ISO/IEC 27001 ISMS knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: ISO/IEC 27001 turns information security into a living management system. Scope your boundary, run the PDCA loop across Clauses 4 to 10, justify all 93 Annex A controls in your Statement of Applicability, and fix control drift early."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the purpose of the Statement of Applicability (SoA) in an ISO/IEC 27001 ISMS?",
+      "options": [
+        "To store plaintext database passwords for external auditors",
+        "To list all Annex A controls, justify which are applicable or excluded, and record implementation status",
+        "To replace network firewalls across corporate subnets",
+        "To generate random TLS session keys"
+      ],
+      "answer": 1,
+      "why": "The SoA documents which of the 93 Annex A controls apply based on risk treatment, explains any exclusions, and shows current implementation status."
+    },
+    {
+      "q": "How does ISO/IEC 27001:2022 organize the 93 controls in Annex A?",
+      "options": [
+        "Into 14 random checklists with no categories",
+        "Into four themes: Organisational, People, Physical, and Technological",
+        "Only into software patching rules",
+        "Exclusively by cloud provider region"
+      ],
+      "answer": 1,
+      "why": "ISO/IEC 27001:2022 streamlined Annex A from 114 controls into 93 controls grouped across Organisational (37), People (8), Physical (14), and Technological (34) themes."
+    },
+    {
+      "q": "Under Plan-Do-Check-Act (PDCA), which phase includes internal audits and performance monitoring (Clause 9)?",
+      "options": ["Plan", "Do", "Check", "Ignore"],
+      "answer": 2,
+      "why": "Clause 9 (Performance Evaluation) sits in the Check phase, verifying through audits and metrics whether controls operate as intended."
+    },
+    {
+      "q": "When Orbit Bank detects control drift or an audit nonconformity, what does Clause 10 expect?",
+      "options": [
+        "Deleting the audit log so external auditors will not notice",
+        "Corrective action to resolve the immediate gap and eliminate its root cause",
+        "Marking the control out of scope without assessment",
+        "Waiting three years before reviewing the issue"
+      ],
+      "answer": 1,
+      "why": "Clause 10 drives continual improvement by requiring root-cause analysis and corrective action so nonconformities do not recur."
+    }
+  ],
+  "glossary": [
+    "ISMS",
+    "PDCA",
+    "Statement of Applicability",
+    "ISO/IEC 27001 Annex A",
+    "Nonconformity",
+    "Risk Treatment",
+    "Least Privilege",
+    "SIEM",
+    "Vulnerability",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.iso.org/standard/27001",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1098/"
+  ],
+  "sources": [
+    "https://www.iso.org/standard/27001",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1098/"
+  ]
+}

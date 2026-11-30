@@ -1,0 +1,1106 @@
+{
+  "id": "wireshark-suspicious-capture-investigation",
+  "route": "tools/wireshark/suspicious-capture-investigation",
+  "module": "tools",
+  "submodule": "wireshark",
+  "title": "Wireshark: Suspicious Capture Investigation",
+  "description": "Walk through a guided Orbit Bank PCAP investigation in Wireshark to spot periodic beaconing intervals, unusual DNS lookups, and a large outbound data transfer.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's workstation subnet to lab egress gateway, 192.168.56.0/24 -> 172.16.99.44",
+  "estimatedMinutes": 8,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071",
+      "techniqueName": "Application Layer Protocol",
+      "url": "https://attack.mitre.org/techniques/T1071/"
+    },
+    {
+      "tactic": "Exfiltration",
+      "techniqueId": "T1048",
+      "techniqueName": "Exfiltration Over Alternative Protocol",
+      "url": "https://attack.mitre.org/techniques/T1048/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Triage Alert: Strange Outbound Traffic in a Lab PCAP",
+      "metrics": [
+        {
+          "label": "PCAP FRAMES",
+          "value": "1,840"
+        },
+        {
+          "label": "SUSPECT HOSTS",
+          "value": "1"
+        },
+        {
+          "label": "FINDINGS",
+          "value": "0 / 3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "workstation-zone",
+          "label": "Orbit Bank Workstation VLAN · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 310,
+          "height": 292,
+          "tone": "blue"
+        },
+        {
+          "id": "egress-zone",
+          "label": "Lab Egress & Simulated External · 172.16.99.0/24",
+          "x": 380,
+          "y": 115,
+          "width": 370,
+          "height": 305,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "Finance Lab PC",
+          "sub": "192.168.56.42",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "dns",
+          "kind": "server",
+          "label": "Internal DNS",
+          "sub": "10.10.20.53",
+          "x": 280,
+          "y": 190
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Firewall",
+          "sub": "captures PCAP",
+          "x": 465,
+          "y": 265
+        },
+        {
+          "id": "relay",
+          "kind": "cloud",
+          "label": "Simulated Relay",
+          "sub": "172.16.99.44",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "dns",
+          "dashed": true
+        },
+        {
+          "from": "ws",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "relay"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ws",
+          "duration": 2.2
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fw",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CASE #OB-312",
+          "text": "Capture: finance-lab-egress.pcapng\nLook for 3 signs: beaconing, odd DNS, large outbound transfer",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:00:01",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Case #OB-312 opened: anomalous after-hours traffic recorded for 192.168.56.42"
+        }
+      ],
+      "narration": {
+        "en": "An after-hours sensor flagged unusual activity from a finance training workstation at 192.168.56.42. You have been handed the saved lab capture to investigate three classic clues in Wireshark: steady beaconing intervals, unusual DNS queries, and a sudden large outbound transfer."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Three High-Value Clues in Incident Captures",
+      "metrics": [
+        {
+          "label": "PCAP FRAMES",
+          "value": "1,840"
+        },
+        {
+          "label": "CLUE TYPES",
+          "value": "3"
+        },
+        {
+          "label": "FINDINGS",
+          "value": "0 / 3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "clue-zone",
+          "label": "What Analysts Hunt in a Suspicious PCAP",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "beacon",
+          "kind": "laptop",
+          "label": "1. Beaconing",
+          "sub": "regular 30s check-ins",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "dns",
+          "kind": "server",
+          "label": "2. Odd DNS",
+          "sub": "long random labels",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "exfil",
+          "kind": "cloud",
+          "label": "3. Large Egress",
+          "sub": "asymmetric byte spike",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "beacon",
+          "to": "dns"
+        },
+        {
+          "from": "dns",
+          "to": "exfil"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "beacon",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "dns",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "exfil",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "INVESTIGATION PLAYBOOK",
+          "text": "Beaconing: machine-like timer intervals\nOdd DNS: high-entropy names or unusual record bursts\nExfiltration: far more bytes sent out than received",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:01:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Investigation checklist loaded: Conversations, Time Delta, and DNS Statistics"
+        }
+      ],
+      "narration": {
+        "en": "Instead of scrolling through thousands of packets one by one, experienced analysts look for three patterns. Beaconing shows up as automated check-ins repeating at steady intervals. Unusual DNS appears as strange, random-looking subdomains or spikes in TXT queries. Finally, large outbound transfers stand out when one conversation sends far more bytes out than it pulls back."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Using Wireshark Statistics, Time Deltas, and Filters",
+      "metrics": [
+        {
+          "label": "BEACON DELTA",
+          "value": "30.0s"
+        },
+        {
+          "label": "DNS QUERIES",
+          "value": "94"
+        },
+        {
+          "label": "TOP EGRESS",
+          "value": "48 MB"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ws-tools",
+          "label": "Wireshark Triage Pipeline",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "conv",
+          "kind": "siem",
+          "label": "Conversations",
+          "sub": "sort by Bytes Tx",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "delta",
+          "kind": "laptop",
+          "label": "Delta Time",
+          "sub": "Seconds Since Previous",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "dnsstat",
+          "kind": "server",
+          "label": "DNS Stats",
+          "sub": "top domains + NXDOMAIN",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "conv",
+          "to": "delta"
+        },
+        {
+          "from": "delta",
+          "to": "dnsstat"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "conv",
+          "to": "delta",
+          "pill": "172.16.99.44 top talker",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "delta",
+          "to": "dnsstat",
+          "pill": "30s rhythm + odd DNS",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "WIRESHARK SHORTCUTS",
+          "text": "Statistics -> Conversations -> IPv4 (sort Bytes A->B)\nView -> Time Display Format -> Seconds Since Previous Displayed\nStatistics -> DNS | Filter: ip.addr == 172.16.99.44",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "14:02:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Conversations summary highlights 192.168.56.42 -> 172.16.99.44 (48 MB outbound)"
+        }
+      ],
+      "narration": {
+        "en": "Wireshark has built-in tools for each clue. Under Statistics, Conversations lets you sort IPv4 pairs by outbound bytes to spot heavy uploads immediately. Switching the time display to Seconds Since Previous Displayed Packet reveals whether connections repeat like clockwork—every thirty seconds—while Statistics, DNS summarises unusual domain names."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Tracing the Beacon, DNS Lookup, and Bulk Upload",
+      "metrics": [
+        {
+          "label": "BEACON CADENCE",
+          "value": "30s"
+        },
+        {
+          "label": "ODD DNS NAMES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "incident-zone",
+          "label": "Simulated Incident Flow · Lab Capture",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "Finance Lab PC",
+          "sub": "192.168.56.42",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Firewall",
+          "sub": "logs outbound flows",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "relay",
+          "kind": "cloud",
+          "label": "172.16.99.44",
+          "sub": "sync-x9k2.telemetry.lab",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "DNS + NetFlow alerts",
+          "x": 520,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "relay"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "flow + DNS"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws",
+          "to": "relay",
+          "pill": "DNS: x9k2.telemetry.lab",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "ws",
+          "to": "relay",
+          "pill": "30s beacon + 48 MB Tx",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "14",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "CAPTURED TIMELINE",
+          "text": "14:03:00 -> DNS query x9k2.telemetry.lab\n14:03:30 / 14:04:00 -> periodic HTTPS check-ins\n14:05:10 -> 48 MB outbound transfer to 172.16.99.44",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: beacon + egress",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER CORRELATION",
+          "tone": "alert",
+          "text": "Rule 1: Periodic 30s outbound check-in\nRule 2: Newly seen high-entropy domain\nRule 3: Outbound byte ratio 24:1",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:03:00",
+          "source": "dns",
+          "severity": "warn",
+          "message": "Unusual high-entropy query from 192.168.56.42 for sync-x9k2.telemetry.lab"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "14:05:10",
+          "source": "firewall",
+          "severity": "alert",
+          "message": "Large outbound flow: 192.168.56.42 -> 172.16.99.44 sent 48 MB in 18s",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Walking through the capture timeline, the pieces snap together. First, 192.168.56.42 queries an unfamiliar, random-looking domain. Next, small check-ins fire every thirty seconds to 172.16.99.44, followed by a 48 megabyte outbound burst. Toggle to Defender View to see all three signals fire together in the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Correlating Wireshark Clues with DNS & Firewall Logs",
+      "metrics": [
+        {
+          "label": "FINDINGS",
+          "value": "3 / 3"
+        },
+        {
+          "label": "BYTES EXFIL",
+          "value": "48 MB"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank SOC · Investigation Board",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "192.168.56.42",
+          "sub": "isolated host",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "dns",
+          "kind": "server",
+          "label": "DNS Logs",
+          "sub": "14 odd lookups",
+          "x": 395,
+          "y": 205
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "NetFlow / FW",
+          "sub": "48 MB Tx / 2 MB Rx",
+          "x": 395,
+          "y": 330
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "confirms Case #OB-312",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "dns"
+        },
+        {
+          "from": "ws",
+          "to": "fw"
+        },
+        {
+          "from": "dns",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "dns",
+          "to": "siem",
+          "pill": "odd DNS history",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "beacon + 48 MB Tx",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ANALYST VERIFICATION",
+          "tone": "alert",
+          "text": "1. Time Delta: steady 30.0s beacon interval\n2. DNS Stats: 14 queries to sync-x9k2.telemetry.lab\n3. Conversations: 48 MB outbound vs 2 MB inbound",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.7,
+          "timestamp": "14:06:01",
+          "source": "dns",
+          "severity": "alert",
+          "message": "DNS filter confirmed 14 queries to newly observed domain sync-x9k2.telemetry.lab"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "14:06:05",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-312 escalated: workstation 192.168.56.42 queued for containment"
+        }
+      ],
+      "narration": {
+        "en": "In the SOC, Wireshark evidence pairs directly with DNS and NetFlow logs. A single odd DNS query might be a typo, and one large upload might be a backup, but seeing periodic 30-second check-ins, unusual domain names, and an asymmetric 48-megabyte upload from the same host confirms a real incident."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Containing Egress, Sinkholing DNS, and Hunting",
+      "metrics": [
+        {
+          "label": "EGRESS BLOCKED",
+          "value": "Yes"
+        },
+        {
+          "label": "DNS SINKHOLED",
+          "value": "Active"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "15"
+        }
+      ],
+      "zones": [
+        {
+          "id": "contain-zone",
+          "label": "Orbit Bank Containment & Egress Controls",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "192.168.56.42",
+          "sub": "VLAN quarantined",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "dns",
+          "kind": "server",
+          "label": "DNS Sinkhole",
+          "sub": "blocks .telemetry.lab",
+          "x": 395,
+          "y": 205
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Allowlist",
+          "sub": "proxy + DLP cap",
+          "x": 395,
+          "y": 330,
+          "progress": {
+            "label": "containment",
+            "value": 40
+          }
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Hunt Rule",
+          "sub": "watches 30s beacons",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "dns"
+        },
+        {
+          "from": "ws",
+          "to": "fw"
+        },
+        {
+          "from": "dns",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "block",
+          "target": "dns"
+        },
+        {
+          "at": 1.2,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "containment"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "fleet sweep clear",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CONTAINMENT STEPS",
+          "tone": "defence",
+          "text": "1. Isolate 192.168.56.42 on quarantine VLAN\n2. Sinkhole suspicious domain on internal DNS\n3. Enforce egress proxy + alert on upload spikes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:07:10",
+          "source": "dns",
+          "severity": "info",
+          "message": "DNS sinkhole policy active for sync-x9k2.telemetry.lab"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "14:07:22",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Egress rule applied: direct outbound connections to 172.16.99.44 blocked"
+        }
+      ],
+      "narration": {
+        "en": "Once the PCAP confirms the three clues, Orbit Bank moves smoothly into containment. First, isolate the workstation onto a quarantine VLAN. Second, sinkhole the suspicious domain inside internal DNS so no other machine can resolve it. Finally, route outbound traffic through an inspected egress proxy with data-transfer alerts."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping C2 Beacons & Exfiltration in ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071",
+          "techniqueName": "Application Layer Protocol",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        },
+        {
+          "tactic": "Exfiltration",
+          "techniqueId": "T1048",
+          "techniqueName": "Exfiltration Over Alternative Protocol",
+          "url": "https://attack.mitre.org/techniques/T1048/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "c2",
+          "kind": "laptop",
+          "label": "Beacon & DNS",
+          "sub": "T1071 · C2",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "PCAP + SIEM Rules",
+          "sub": "spots T1071 & T1048",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "IR Analyst",
+          "sub": "isolates & hunts",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "c2",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "c2",
+          "to": "siem",
+          "pill": "T1071 / T1048",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "containment playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1071 Application Layer Protocol (beacons & DNS)\nT1048 Exfiltration Over Alternative Protocol\nDefences: egress filtering, DNS sinkhole, NetFlow",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Case #OB-312 tagged with MITRE ATT&CK T1071 and T1048"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, periodic check-ins blending into web or DNS protocols map to T1071 Application Layer Protocol, while unexpected outbound bulk channels fall under T1048 Exfiltration Over Alternative Protocol. Tagging both helps defenders refine egress rules and hunt for matching patterns elsewhere."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: From Raw PCAP to Confident Containment",
+      "metrics": [
+        {
+          "label": "CLUES FOUND",
+          "value": "3 / 3"
+        },
+        {
+          "label": "CASE STATUS",
+          "value": "CONTAINED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "conv",
+          "kind": "siem",
+          "label": "Conversations",
+          "sub": "spot top byte senders",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "delta",
+          "kind": "laptop",
+          "label": "Delta + DNS",
+          "sub": "beacons & odd domains",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Controls",
+          "sub": "sinkhole + proxy",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "conv",
+          "to": "delta"
+        },
+        {
+          "from": "delta",
+          "to": "fw"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "conv",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "delta",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "fw",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Sort Conversations by Bytes Tx for big uploads\n2. Check Delta Time for steady beacon intervals\n3. Inspect Statistics -> DNS & block bad egress",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "14:09:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Well done completing your guided PCAP investigation. When a capture looks overwhelming, start with Statistics Conversations to find top uploaders, switch Time Display to spot steady beaconing deltas, and review DNS statistics for strange domains. Pair those findings with DNS sinkholing and egress allowlists to keep Orbit Bank safe."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which Wireshark view helps you quickly spot which host sent an unusually large 48 MB outbound transfer?",
+      "options": [
+        "Statistics -> Conversations, sorted by Bytes Tx (A -> B)",
+        "Edit -> Preferences -> Font Size",
+        "Analyze -> Expert Info -> ARP only",
+        "Capture -> Options -> Promiscuous Mode"
+      ],
+      "answer": 0,
+      "why": "The Conversations table summarises total packets and bytes sent in each direction between endpoints, making heavy outbound senders stand out at a glance."
+    },
+    {
+      "q": "How does changing Wireshark's Time Display Format to 'Seconds Since Previous Displayed Packet' help detect beaconing?",
+      "options": [
+        "It decrypts HTTPS payloads automatically",
+        "It reveals regular, repeating time gaps (such as every 30.0 seconds) between automated check-ins",
+        "It blocks the remote IP address at the router",
+        "It converts DNS names into MAC addresses"
+      ],
+      "answer": 1,
+      "why": "When you filter to one suspect conversation and view inter-packet delta times, periodic C2 check-ins show a consistent, machine-like rhythm."
+    },
+    {
+      "q": "Which DNS clue in a lab PCAP warrants closer inspection by an analyst?",
+      "options": [
+        "A single lookup for the company homepage portal.orbitbank.lab",
+        "Repeated queries for long, random-looking subdomains like sync-x9k2.telemetry.lab",
+        "Local mDNS printer discovery on an office printer",
+        "A cached DNS response with TTL 300"
+      ],
+      "answer": 1,
+      "why": "High-entropy or newly observed domains queried repeatedly by one workstation can indicate automated command-and-control lookups or DNS tunnelling."
+    },
+    {
+      "q": "After confirming beaconing and large outbound transfers from 192.168.56.42, what is the strongest immediate containment pair?",
+      "options": [
+        "Increase the workstation's outbound bandwidth limit",
+        "Quarantine the workstation on an isolated VLAN and sinkhole/block the suspicious domain and destination",
+        "Delete the PCAP file and clear firewall logs",
+        "Switch the workstation from HTTPS to plaintext HTTP"
+      ],
+      "answer": 1,
+      "why": "Isolating the host stops further data loss while DNS sinkholing and egress firewall blocks protect the rest of the network."
+    }
+  ],
+  "glossary": [
+    "Beaconing",
+    "Exfiltration",
+    "DNS",
+    "PCAP",
+    "Conversations",
+    "Time Delta",
+    "DNS Sinkhole",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.wireshark.org/docs/wsug_html_chunked/ChStatConversations.html",
+    "https://www.wireshark.org/docs/wsug_html_chunked/",
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1048/"
+  ],
+  "sources": [
+    "https://www.wireshark.org/docs/wsug_html_chunked/ChStatConversations.html",
+    "https://www.wireshark.org/docs/wsug_html_chunked/",
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1048/"
+  ]
+}

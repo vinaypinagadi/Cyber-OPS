@@ -1,0 +1,1105 @@
+{
+  "id": "networking-http-and-https",
+  "route": "networking/http-and-https",
+  "module": "networking",
+  "title": "Networking: HTTP vs HTTPS Traffic",
+  "description": "Compare plaintext HTTP and encrypted HTTPS across Orbit Bank's teller portal, covering HTTP methods, status codes, headers, passive eavesdropping risks, and HSTS and CSP protections.",
+  "level": "beginner",
+  "scenario": "Orbit Bank teller workstation connecting to portal.orbitbank.lab (10.10.30.80)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Web Traffic Check",
+      "metrics": [
+        {
+          "label": "PROTOCOL",
+          "value": "HTTP / HTTPS"
+        },
+        {
+          "label": "PORT",
+          "value": "80 vs 443"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-lan",
+          "label": "Branch LAN · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 310,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "bank-dmz",
+          "label": "Orbit Bank DMZ · 10.10.30.0/24",
+          "x": 380,
+          "y": 115,
+          "width": 375,
+          "height": 305,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "192.168.10.25",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Branch Switch",
+          "sub": "shared VLAN 10",
+          "x": 295,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "ports 80 & 443",
+          "x": 465,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Banking Portal",
+          "sub": "10.10.30.80",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "teller",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "teller",
+          "to": "portal",
+          "pill": "GET /balances",
+          "tone": "blue",
+          "duration": 2.4
+        },
+        {
+          "at": 3.5,
+          "action": "flow",
+          "from": "portal",
+          "to": "teller",
+          "pill": "200 OK",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB SCENARIO",
+          "text": "Host: portal.orbitbank.lab (10.10.30.80)\nCompare Port 80 (HTTP) vs Port 443 (HTTPS)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:00:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Teller workstation 192.168.10.25 requested portal.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's web traffic lab. Every time a teller opens the banking portal, the browser speaks HTTP to request pages and submit forms. Today we will compare plain HTTP on port 80 with encrypted HTTPS on port 443, and see how security headers keep sessions safe."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "HTTP Methods, Headers & Status Codes",
+      "metrics": [
+        {
+          "label": "METHOD",
+          "value": "GET / POST"
+        },
+        {
+          "label": "STATUS",
+          "value": "200 OK"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "http-semantics",
+          "label": "HTTP Semantics · RFC 9110",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "builds request",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "proxy",
+          "kind": "server",
+          "label": "Reverse Proxy",
+          "sub": "reads headers",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Portal API",
+          "sub": "returns status code",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "api",
+          "pill": "POST /login",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "api",
+          "to": "teller",
+          "pill": "200 OK + Set-Cookie",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "HTTP EXCHANGE (RFC 9110)",
+          "text": "GET (fetch) | POST (create) | PUT (replace) | DELETE\n2xx Success | 3xx Redirect | 4xx Client Err | 5xx Server Err",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:01:05",
+          "source": "web",
+          "severity": "info",
+          "message": "POST /api/v1/session HTTP/1.1 -> 200 OK (Content-Type: application/json)"
+        }
+      ],
+      "narration": {
+        "en": "Think of HTTP as a polite postal format defined in RFC 9110. A request carries a method such as GET to read data or POST to submit it, plus headers like Host and Authorization. The server answers with a three-digit status code: 200 means success, 301 redirects, 404 says not found, and 500 signals a server fault."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Plaintext HTTP vs Wrapped HTTPS",
+      "metrics": [
+        {
+          "label": "HTTP :80",
+          "value": "PLAINTEXT"
+        },
+        {
+          "label": "HTTPS :443",
+          "value": "TLS ENCRYPTED"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "VERIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "wire-compare",
+          "label": "On the Wire · Port 80 vs Port 443",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "192.168.10.25",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "router",
+          "kind": "router",
+          "label": "Network Path",
+          "sub": "intermediate hops",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "10.10.30.80",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "router"
+        },
+        {
+          "from": "router",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "router",
+          "pill": "HTTP: Cookie=abc",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "teller",
+          "to": "portal",
+          "pill": "HTTPS: TLS record",
+          "tone": "green",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "WIRE COMPARISON",
+          "tone": "defence",
+          "text": "HTTP  -> Readable ASCII headers, cookies & JSON\nHTTPS -> HTTP wrapped inside encrypted TLS tunnel",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:02:11",
+          "source": "web",
+          "severity": "warn",
+          "message": "Legacy HTTP/1.1 connection observed on port 80; headers visible in transit"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "10:02:13",
+          "source": "web",
+          "severity": "info",
+          "message": "HTTPS connection negotiated on port 443; application payload encrypted"
+        }
+      ],
+      "narration": {
+        "en": "Plain HTTP sends every header, cookie, and form field as readable text across switches and routers. HTTPS is not a separate web language; it is the exact same HTTP message wrapped inside an encrypted TLS channel. Anyone watching the wire sees ciphered TLS records instead of session tokens."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Passive Sniffing & Protocol Downgrade",
+      "metrics": [
+        {
+          "label": "PLAINTEXT HIT",
+          "value": "0"
+        },
+        {
+          "label": "PORT",
+          "value": "80/TCP"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "shared-seg",
+          "label": "Shared Lab Segment · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "192.168.10.25",
+          "x": 135,
+          "y": 230
+        },
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue Listener",
+          "sub": "192.168.10.99",
+          "x": 385,
+          "y": 330
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Legacy Portal",
+          "sub": "10.10.30.80:80",
+          "x": 655,
+          "y": 230
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "watches :80 flows",
+          "x": 540,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "portal"
+        },
+        {
+          "from": "teller",
+          "to": "rogue",
+          "dashed": true,
+          "label": "sniffed / AiTM"
+        },
+        {
+          "from": "portal",
+          "to": "siem",
+          "dashed": true,
+          "label": "access log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "portal",
+          "pill": "http:// GET /",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "teller",
+          "to": "rogue",
+          "pill": "Cookie exposed",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 0,
+          "value": "1 TOKEN",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "THREAT MECHANIC",
+          "tone": "alert",
+          "text": "If a link starts with http:// before redirect,\nthe first request leaks cookies or invites AiTM downgrade.",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "portal",
+          "to": "siem",
+          "pill": "cleartext :80 hit",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Cleartext HTTP request to portal.orbitbank.lab\nSource: 192.168.10.25 -> Unencrypted session risk",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:04:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "Plaintext HTTP request received on port 80 from 192.168.10.25",
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:04:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Possible AiTM / ARP anomaly near 192.168.10.99 intercepting :80 traffic",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is why that first unencrypted request matters. If a teller types portal dot orbitbank dot lab without https, the browser sends an initial plaintext HTTP request on port 80. A passive sniffer or adversary-in-the-middle on the segment can read cookies or block the redirect. Switch to Defender View to watch the SIEM flag that cleartext hit."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Cleartext Flows and Missing Headers",
+      "metrics": [
+        {
+          "label": "CLEARTEXT HITS",
+          "value": "3"
+        },
+        {
+          "label": "MISSING HSTS",
+          "value": "YES"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-view",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "192.168.10.25",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "ids",
+          "kind": "firewall",
+          "label": "IDS / Proxy",
+          "sub": "inspects :80 & headers",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Banking Portal",
+          "sub": "10.10.30.80",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates HTTP risks",
+          "x": 540,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "ids"
+        },
+        {
+          "from": "ids",
+          "to": "portal"
+        },
+        {
+          "from": "ids",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "ids",
+          "pill": "HTTP :80",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ids",
+          "to": "siem",
+          "pill": "cleartext alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM DETECTION RULE",
+          "tone": "alert",
+          "text": "Alert: Internal app serving TCP/80 without HSTS\nAction: Inspect reverse proxy & header posture",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:05:10",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Cleartext HTTP traffic detected: 192.168.10.25 -> 10.10.30.80:80"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:05:12",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Response from 10.10.30.80 missing Strict-Transport-Security and CSP headers"
+        }
+      ],
+      "narration": {
+        "en": "Defenders do not have to wait for a breach to notice weak transport hygiene. Network sensors flag any internal port 80 flows to sensitive apps, and automated header checks alert when responses lack Strict-Transport-Security or Content-Security-Policy."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing HTTPS with HSTS and CSP",
+      "metrics": [
+        {
+          "label": "TRANSPORT",
+          "value": "HTTPS ONLY"
+        },
+        {
+          "label": "HSTS",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "CSP",
+          "value": "ENFORCED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-dmz",
+          "label": "Hardened Web Tier · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "HSTS cached",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "TLS Gateway",
+          "sub": "blocks plain :80",
+          "x": 385,
+          "y": 250,
+          "progress": {
+            "label": "policy compliance",
+            "value": 45
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Hardened Portal",
+          "sub": "443 + HSTS + CSP",
+          "x": 655,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "portal",
+          "pill": "HTTPS :443",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "policy compliance"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "portal",
+          "to": "teller",
+          "pill": "HSTS + CSP headers",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SECURITY HEADERS",
+          "tone": "defence",
+          "text": "Strict-Transport-Security: max-age=31536000; includeSubDomains\nContent-Security-Policy: default-src 'self'",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:07:01",
+          "source": "web",
+          "severity": "info",
+          "message": "HSTS enabled (RFC 6797): browsers automatically upgrade http:// to https://"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:07:03",
+          "source": "web",
+          "severity": "info",
+          "message": "CSP header restricts scripts and frames to trusted 'self' origin"
+        }
+      ],
+      "narration": {
+        "en": "To lock down web traffic, Orbit Bank pairs HTTPS with two crucial response headers. HSTS, defined in RFC 6797, tells the browser to always use HTTPS directly without ever sending an unencrypted first request. Meanwhile, Content-Security-Policy limits which scripts and resources the browser may load, blocking injected scripts."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Cleartext Exposure in ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1040 / T1557"
+        },
+        {
+          "label": "MITIGATION",
+          "value": "M1041"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Sniffing / AiTM",
+          "sub": "T1040 · T1557",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Mapping",
+          "sub": "detects :80 exposure",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Encrypted Portal",
+          "sub": "M1041 HTTPS + HSTS",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1040 / T1557",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "portal",
+          "pill": "M1041 Encrypt",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1040 Network Sniffing & T1557 AiTM\nMitigation M1041: Encrypt Sensitive Information (HTTPS + HSTS)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped HTTP exposure controls to MITRE ATT&CK T1040, T1557 and mitigation M1041"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, passive eavesdropping on plaintext web traffic falls under T1040 Network Sniffing, while intercepting or downgrading requests maps to T1557 Adversary-in-the-Middle. Enforcing HTTPS and HSTS satisfies Mitigation M1041 by encrypting sensitive data in transit."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Encrypted Transport & Strong Headers",
+      "metrics": [
+        {
+          "label": "PORT 443",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "HEADERS",
+          "value": "HSTS + CSP"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "HTTPS Client",
+          "sub": "HSTS enforced",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "TLS Edge",
+          "sub": "no plain :80",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Hardened API",
+          "sub": "CSP + Secure cookies",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "teller",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "portal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. HTTP (RFC 9110) defines methods, headers & status codes\n2. HTTPS wraps HTTP in TLS to block passive sniffing\n3. HSTS prevents downgrades; CSP restricts script origins",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:09:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for HTTP vs HTTPS knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let us recap. HTTP defines how web clients and servers exchange methods, headers, and status codes, while HTTPS wraps those messages in TLS so eavesdroppers cannot read them. Adding HSTS stops protocol downgrades, and CSP guards what code the browser runs."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Under RFC 9110, what does a 4xx HTTP response status code indicate?",
+      "options": [
+        "The server experienced an internal database crash",
+        "The client request contains an error, such as missing authorisation or an invalid path",
+        "The browser must upgrade automatically to WireGuard",
+        "The request succeeded and created a new resource"
+      ],
+      "answer": 1,
+      "why": "RFC 9110 defines 4xx status codes (such as 400, 401, 403, and 404) as client errors where the request itself is malformed, unauthorised, or points to a missing resource."
+    },
+    {
+      "q": "Why does HTTPS protect session cookies on a shared branch switch better than plain HTTP?",
+      "options": [
+        "HTTPS removes all HTTP headers from the application",
+        "HTTPS encrypts the HTTP headers and body inside a TLS tunnel",
+        "HTTPS hides the destination IP address from Layer 3 routers",
+        "HTTPS disables TCP handshakes completely"
+      ],
+      "answer": 1,
+      "why": "HTTPS runs standard HTTP inside an encrypted TLS connection, protecting request paths, headers, cookies, and payloads from passive network sniffing."
+    },
+    {
+      "q": "What risk does the Strict-Transport-Security (HSTS) header specifically reduce?",
+      "options": [
+        "SQL injection inside backend stored procedures",
+        "First-request plaintext HTTP exposure and protocol downgrade attacks",
+        "Physical theft of a teller's laptop",
+        "Out-of-date switch firmware"
+      ],
+      "answer": 1,
+      "why": "HSTS (RFC 6797) instructs browsers to connect exclusively over HTTPS for the specified max-age, preventing unencrypted initial HTTP requests and downgrade interception."
+    },
+    {
+      "q": "How does Content-Security-Policy (CSP) strengthen Orbit Bank's web portal?",
+      "options": [
+        "It forces routers to drop ICMP echo requests",
+        "It tells the browser which script, style, and frame sources are allowed to load",
+        "It replaces TLS certificates with static passwords",
+        "It automatically patches Linux kernel packages"
+      ],
+      "answer": 1,
+      "why": "CSP restricts where browsers can load and execute scripts and other resources, limiting the impact of cross-site scripting (XSS) injection."
+    }
+  ],
+  "glossary": [
+    "HTTP",
+    "HTTPS",
+    "HTTP Header",
+    "TLS",
+    "HSTS",
+    "Content Security Policy",
+    "Cookie",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.rfc-editor.org/rfc/rfc9110",
+    "https://www.rfc-editor.org/rfc/rfc6797",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ],
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc9110",
+    "https://www.rfc-editor.org/rfc/rfc6797",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ]
+}

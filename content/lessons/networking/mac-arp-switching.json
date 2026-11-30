@@ -1,0 +1,1179 @@
+{
+  "id": "networking-mac-arp-switching",
+  "route": "networking/mac-arp-switching",
+  "module": "networking",
+  "title": "Networking: MAC, ARP & Switching",
+  "description": "Understand how Layer 2 MAC addresses, Ethernet switch forwarding tables, and ARP resolution deliver frames inside Orbit Bank's branch LAN, and how Dynamic ARP Inspection stops ARP spoofing.",
+  "level": "beginner",
+  "scenario": "Orbit Bank Branch LAN, 192.168.10.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557.002",
+      "techniqueName": "Adversary-in-the-Middle: ARP Cache Poisoning",
+      "url": "https://attack.mitre.org/techniques/T1557/002/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Inside Orbit Bank's Branch Switch",
+      "metrics": [
+        {
+          "label": "LAYER",
+          "value": "L2 Ethernet"
+        },
+        {
+          "label": "CAM ENTRIES",
+          "value": "2"
+        },
+        {
+          "label": "DAI STATUS",
+          "value": "OFF"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-lan",
+          "label": "Orbit Bank Branch LAN · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.10.25",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Access Switch",
+          "sub": "VLAN 10 · Gi1/0/1-4",
+          "x": 400,
+          "y": 240
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Branch Gateway",
+          "sub": "192.168.10.1",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "printer",
+          "kind": "server",
+          "label": "Branch File Svc",
+          "sub": "192.168.10.50",
+          "x": 650,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sw",
+          "label": "Gi1/0/1"
+        },
+        {
+          "from": "sw",
+          "to": "gw",
+          "label": "Gi1/0/24"
+        },
+        {
+          "from": "sw",
+          "to": "printer",
+          "dashed": true,
+          "label": "Gi1/0/8"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sw",
+          "duration": 2.4
+        },
+        {
+          "at": 0.9,
+          "action": "flow",
+          "from": "teller",
+          "to": "gw",
+          "pill": "L2 Frame -> Gateway",
+          "tone": "blue",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Subnet: 192.168.10.0/24 (Branch VLAN 10)\nGoal: Deliver frames by MAC address across the switch",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Branch Access Switch online: VLAN 10 links active on Gi1/0/1, Gi1/0/8, Gi1/0/24"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's branch office on 192.168.10.0/24. Before any IP packet can leave this room through the gateway router, it has to travel across an Ethernet switch inside a Layer 2 frame. Today you will trace how switches learn hardware MAC addresses, how ARP turns an IP address into a MAC address, and how defenders block spoofed replies."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "MAC Addresses and Switch CAM Tables",
+      "metrics": [
+        {
+          "label": "MAC LENGTH",
+          "value": "48-bit"
+        },
+        {
+          "label": "CAM ENTRIES",
+          "value": "0 -> 2"
+        },
+        {
+          "label": "FLOODING",
+          "value": "ON MISS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "l2-domain",
+          "label": "Layer 2 Broadcast Domain · VLAN 10",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "02:1a:4b:00:10:25",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Access Switch",
+          "sub": "MAC / CAM Table",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "filesvc",
+          "kind": "server",
+          "label": "Branch File Svc",
+          "sub": "02:1a:4b:00:10:50",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "guest",
+          "kind": "laptop",
+          "label": "Audit Terminal",
+          "sub": "02:1a:4b:00:10:99",
+          "x": 650,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sw",
+          "label": "Port 1"
+        },
+        {
+          "from": "sw",
+          "to": "filesvc",
+          "label": "Port 8"
+        },
+        {
+          "from": "sw",
+          "to": "guest",
+          "dashed": true,
+          "label": "Port 9"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "sw",
+          "pill": "SRC 02:1a..10:25",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "highlight",
+          "target": "sw",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "sw",
+          "to": "filesvc",
+          "pill": "Unicast -> Port 8",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 4.2,
+          "action": "metric",
+          "index": 1,
+          "value": "2"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SWITCH MAC TABLE",
+          "text": "02:1a:4b:00:10:25  ->  Gi1/0/1 (learned from SRC)\n02:1a:4b:00:10:50  ->  Gi1/0/8 (unicast forward)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Switch learned MAC 02:1a:4b:00:10:25 on interface Gi1/0/1 (VLAN 10)"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:01:06",
+          "source": "system",
+          "severity": "info",
+          "message": "Frame forwarded directly out Gi1/0/8 to 02:1a:4b:00:10:50 without flooding"
+        }
+      ],
+      "narration": {
+        "en": "Every Ethernet network card carries a 48-bit MAC address burned in as six hex pairs. Unlike a dumb hub that repeats traffic everywhere, a switch reads each incoming frame's source MAC and records which physical port it arrived on in its CAM table. Once the destination MAC is known, the switch forwards the frame strictly to that one port."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "ARP Resolution: Bridging IP to MAC",
+      "metrics": [
+        {
+          "label": "ARP TYPE",
+          "value": "RFC 826"
+        },
+        {
+          "label": "ARP CACHE",
+          "value": "1 ENTRY"
+        },
+        {
+          "label": "TRUST MODEL",
+          "value": "STATELESS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "arp-zone",
+          "label": "Broadcast Request -> Unicast Reply · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.10.25",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Access Switch",
+          "sub": "floods ff:ff:ff:ff:ff:ff",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Branch Gateway",
+          "sub": "192.168.10.1 · 02:1a..01",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "filesvc",
+          "kind": "server",
+          "label": "Branch File Svc",
+          "sub": "ignores non-matching IP",
+          "x": 650,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "gw"
+        },
+        {
+          "from": "sw",
+          "to": "filesvc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "sw",
+          "pill": "ARP Who-has 192.168.10.1?",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "sw",
+          "to": "gw",
+          "pill": "Broadcast ff:ff:ff:ff:ff:ff",
+          "tone": "blue",
+          "duration": 1.4
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "sw",
+          "to": "filesvc",
+          "pill": "Broadcast ff:ff:ff:ff:ff:ff",
+          "tone": "beige",
+          "duration": 1.4
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "gw",
+          "to": "teller",
+          "pill": "ARP Reply: .1 is 02:1a..01",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ARP CACHE (RFC 826)",
+          "text": "Request (Broadcast): Who has 192.168.10.1? Tell 192.168.10.25\nReply   (Unicast):   192.168.10.1 is at 02:1a:4b:00:10:01",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "ARP Request: Who has 192.168.10.1? Tell 192.168.10.25 (dst ff:ff:ff:ff:ff:ff)"
+        },
+        {
+          "at": 3.6,
+          "timestamp": "09:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "ARP Reply cached: 192.168.10.1 -> 02:1a:4b:00:10:01 (TTL 120s)"
+        }
+      ],
+      "narration": {
+        "en": "The Teller Laptop knows the gateway's IP address, 192.168.10.1, but needs its MAC address before it can build an Ethernet frame. Per RFC 826, it broadcasts an ARP request to every port on the VLAN asking who owns 192.168.10.1. Only the gateway replies with its MAC, and the laptop caches that mapping without verifying any signature."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "ARP Spoofing: Poisoning the Local Cache",
+      "metrics": [
+        {
+          "label": "ARP CACHE",
+          "value": "CLEAN"
+        },
+        {
+          "label": "INTERCEPTED",
+          "value": "0%"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "poison-lan",
+          "label": "Orbit Bank Branch LAN · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.10.25",
+          "x": 140,
+          "y": 215
+        },
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue Host",
+          "sub": "02:de:ad:00:00:66",
+          "x": 140,
+          "y": 335
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Access Switch",
+          "sub": "DAI disabled",
+          "x": 400,
+          "y": 245
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Branch Gateway",
+          "sub": "192.168.10.1",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "ARP anomaly watch",
+          "x": 580,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sw"
+        },
+        {
+          "from": "rogue",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "gw"
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "teller",
+          "pill": "Forged ARP: .1 is 02:de..66",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "teller",
+          "to": "rogue",
+          "pill": "Frames detoured via Rogue",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "POISONED",
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "100%",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "ATTACK MECHANIC (CONCEPT)",
+          "tone": "alert",
+          "text": "Unsolicited ARP Reply -> overwrites .1 MAC cache\nResult: Teller sends gateway frames to Rogue MAC",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "sw",
+          "to": "siem",
+          "pill": "alert: duplicate IP-MAC",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: 192.168.10.1 MAC flipped 02:1a..01 -> 02:de..66\nPort Gi1/0/4 sending gratuitous ARP replies",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:03:20",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Unsolicited ARP reply claiming 192.168.10.1 -> 02:de:ad:00:00:66 on Gi1/0/4"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:03:21",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Gateway MAC address change detected for 192.168.10.1 outside maintenance",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Because classic ARP is stateless and unauthenticated, any host on the same VLAN can send an unsolicited ARP reply claiming to own the gateway IP 192.168.10.1. Without switch safeguards, the Teller Laptop updates its ARP table and routes frames through the rogue host first. Toggle to Defender View to see how that sudden MAC flip lights up switch and IDS telemetry."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting ARP Flaps and MAC Flooding in the SOC",
+      "metrics": [
+        {
+          "label": "ARP FLAPS",
+          "value": "14 / min"
+        },
+        {
+          "label": "AFFECTED VLAN",
+          "value": "VLAN 10"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-watch",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Port Gi1/0/4",
+          "sub": "02:de:ad:00:00:66",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Access Switch",
+          "sub": "logs MAC move + ARP",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Branch Gateway",
+          "sub": "192.168.10.1",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates L2 alerts",
+          "x": 540,
+          "y": 340
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "gw"
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog + arpwatch"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "sw",
+          "pill": "ARP reply burst",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "sw",
+          "to": "siem",
+          "pill": "MAC_FLAP + ARP_CONFLICT",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "EVENT: ARP flip-flop on 192.168.10.1\nSOURCE PORT: Gi1/0/4 (untrusted user port)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "09:04:01",
+          "source": "ids",
+          "severity": "alert",
+          "message": "ARPwatch: flip-flop 192.168.10.1 changed MAC from 02:1a:4b:00:10:01 to 02:de:ad:00:00:66"
+        },
+        {
+          "at": 1.5,
+          "timestamp": "09:04:02",
+          "source": "system",
+          "severity": "warn",
+          "message": "Switch CAM table MAC move threshold exceeded on VLAN 10 Gi1/0/4"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:04:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-211 opened: Possible Layer 2 AiTM (T1557.002) on Branch VLAN 10"
+        }
+      ],
+      "narration": {
+        "en": "Even when traffic is kept local, ARP poisoning creates loud Layer 2 symptoms. The real gateway and the rogue host keep overwriting each other's MAC entries in a flip-flop pattern. Switch syslog, arpwatch sensors, and the SIEM tie the conflicting ARP claims straight back to access port Gi1/0/4."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Dynamic ARP Inspection & Port Security",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "12"
+        },
+        {
+          "label": "SPOOFED DROPPED",
+          "value": "100%"
+        },
+        {
+          "label": "DAI STATUS",
+          "value": "ACTIVE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-l2",
+          "label": "Hardened Access Switch · DHCP Snooping + DAI",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Untrusted Port",
+          "sub": "Gi1/0/4 · max 1 MAC",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Hardened Switch",
+          "sub": "DAI + Port Security",
+          "x": 390,
+          "y": 235,
+          "progress": {
+            "label": "DAI binding checks",
+            "value": 45
+          }
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Trusted Uplink",
+          "sub": "Gi1/0/24 · .10.1",
+          "x": 655,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "gw",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "sw",
+          "pill": "Forged ARP .1",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "sw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "sw",
+          "value": 100,
+          "label": "DAI binding checks"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SWITCH HARDENING",
+          "tone": "defence",
+          "text": "ip dhcp snooping vlan 10\nip arp inspection vlan 10\nswitchport port-security maximum 1",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:05:10",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "DAI dropped invalid ARP reply on Gi1/0/4: IP 192.168.10.1 mismatches binding table"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:05:11",
+          "source": "siem",
+          "severity": "info",
+          "message": "Port Gi1/0/4 rate-limited and quarantined; TLS 1.3 protects upper-layer payloads"
+        }
+      ],
+      "narration": {
+        "en": "Managed switches stop ARP spoofing before it reaches a single workstation. First, DHCP Snooping builds a trusted table of which MAC owns which IP on every access port. Dynamic ARP Inspection then checks every incoming ARP packet against that table and drops forged claims on the spot, backed up by Port Security MAC limits, 802.1X, and TLS encryption."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Layer 2 Abuse to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557.002",
+          "techniqueName": "Adversary-in-the-Middle: ARP Cache Poisoning",
+          "url": "https://attack.mitre.org/techniques/T1557/002/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "arp",
+          "kind": "attacker",
+          "label": "ARP Poisoning",
+          "sub": "T1557.002 · AiTM",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "T1557.002 & T1040",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "isolates port + VLAN",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "arp",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "arp",
+          "to": "siem",
+          "pill": "T1557.002 / T1040",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "contain Gi1/0/4",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1557.002: Monitor DAI drops & ARP MAC flips\nT1040: Enforce TLS + 802.1X VLAN isolation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Detection rule mapped to MITRE ATT&CK T1557.002 (ARP Cache Poisoning) & T1040 (Network Sniffing)"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, ARP spoofing is tracked under T1557.002 ARP Cache Poisoning, often paired with T1040 Network Sniffing once traffic is redirected. Tagging switch DAI drop events and arpwatch alerts with these technique IDs lets Orbit Bank's SOC link a Layer 2 anomaly straight to port isolation and encryption checks."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Trustworthy Layer 2 Delivery",
+      "metrics": [
+        {
+          "label": "SWITCHING",
+          "value": "CAM TABLE"
+        },
+        {
+          "label": "CONTROL",
+          "value": "DAI + 802.1X"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mac",
+          "kind": "switch",
+          "label": "MAC & CAM Table",
+          "sub": "unicast per port",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "dai",
+          "kind": "firewall",
+          "label": "DAI & Port Security",
+          "sub": "drops forged ARP",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Layer 2 Visibility",
+          "sub": "T1557.002 alerts",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "mac",
+          "to": "dai"
+        },
+        {
+          "from": "dai",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "mac",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "dai",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Switches learn MAC -> port in CAM tables\n2. ARP maps local IPs to MACs without auth\n3. DHCP Snooping + DAI + Port Security stop spoofing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Ethernet switches build CAM tables from source MAC addresses to forward frames cleanly, while ARP resolves local IPs to MACs using unauthenticated broadcasts. Because classic ARP trusts any reply, defenders pair DHCP Snooping with Dynamic ARP Inspection, Port Security, and TLS to keep local branch traffic safe."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How does an Ethernet switch learn which port reaches a workstation's MAC address?",
+      "options": [
+        "By inspecting the destination IP address inside every DNS query",
+        "By recording the source MAC address and ingress port of incoming frames in its CAM table",
+        "By asking the public internet gateway router via BGP",
+        "By encrypting every frame with TLS before forwarding"
+      ],
+      "answer": 1,
+      "why": "Switches learn Layer 2 topology dynamically by reading the source MAC address on incoming frames and mapping it to the receiving port in the CAM table."
+    },
+    {
+      "q": "Why does ARP use a Layer 2 broadcast frame (ff:ff:ff:ff:ff:ff) during normal address resolution?",
+      "options": [
+        "Because the sender already knows the target MAC address and wants to verify TLS",
+        "Because the sender knows the target IP on the local subnet but does not yet know which host owns the corresponding MAC address",
+        "Because routers forward ARP broadcasts across the entire internet",
+        "Because switches cannot forward unicast frames"
+      ],
+      "answer": 1,
+      "why": "Per RFC 826, an ARP Request is broadcast locally so the device holding the target IPv4 address can reply with its hardware MAC address."
+    },
+    {
+      "q": "What makes classic ARP vulnerable to ARP cache poisoning (MITRE ATT&CK T1557.002)?",
+      "options": [
+        "ARP replies require 4096-bit RSA certificates that expire every second",
+        "ARP is stateless and hosts accept unsolicited replies without cryptographic verification",
+        "ARP only works on encrypted VPN tunnels",
+        "Switches automatically convert ARP packets into UDP datagrams"
+      ],
+      "answer": 1,
+      "why": "Classic ARP has no authentication or state tracking for replies, so hosts may overwrite cached IP-to-MAC entries when forged replies arrive."
+    },
+    {
+      "q": "Which switch feature validates ARP packets against trusted DHCP Snooping bindings and drops forged ARP replies?",
+      "options": [
+        "Dynamic ARP Inspection (DAI)",
+        "TCP Window Scaling",
+        "Split-Horizon DNS",
+        "SYN Cookies"
+      ],
+      "answer": 0,
+      "why": "Dynamic ARP Inspection checks incoming ARP packets on untrusted ports against the DHCP Snooping IP-to-MAC binding database and drops mismatches."
+    }
+  ],
+  "glossary": [
+    "MAC Address",
+    "CAM Table",
+    "ARP",
+    "ARP Spoofing",
+    "Dynamic ARP Inspection",
+    "DHCP Snooping",
+    "Port Security",
+    "VLAN",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/rfc826/",
+    "https://man7.org/linux/man-pages/man7/arp.7.html",
+    "https://attack.mitre.org/techniques/T1557/002/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/rfc826/",
+    "https://man7.org/linux/man-pages/man7/arp.7.html",
+    "https://attack.mitre.org/techniques/T1557/002/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ]
+}

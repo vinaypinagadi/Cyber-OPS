@@ -1,0 +1,1074 @@
+{
+  "id": "web-auth-and-session-flaws",
+  "route": "web-security/auth-and-session-flaws",
+  "module": "web-security",
+  "title": "Web Security: Authentication & Session Flaws",
+  "description": "Explore how credential stuffing, predictable session IDs, and session fixation undermine login security at Orbit Bank, and how Argon2id, HttpOnly/Secure/SameSite cookies, session rotation, and rate limiting defend accounts.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank identity gateway (auth.orbitbank.lab, 10.10.20.15) and session store (10.10.30.40)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1110",
+      "techniqueName": "Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1539",
+      "techniqueName": "Steal Web Session Cookie",
+      "url": "https://attack.mitre.org/techniques/T1539/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Protecting Orbit Bank's Login and Sessions",
+      "metrics": [
+        {
+          "label": "LOGIN SERVICE",
+          "value": "ONLINE"
+        },
+        {
+          "label": "ACTIVE SESSIONS",
+          "value": "420"
+        },
+        {
+          "label": "AUTH ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "auth-zone",
+          "label": "Orbit Bank Identity Tier · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 287,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "user",
+          "label": "Bank Customer",
+          "sub": "198.51.100.22",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "gateway",
+          "kind": "server",
+          "label": "Auth Gateway",
+          "sub": "10.10.20.15",
+          "x": 405,
+          "y": 220
+        },
+        {
+          "id": "store",
+          "kind": "database",
+          "label": "User & Session DB",
+          "sub": "10.10.30.40",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "store",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "user",
+          "to": "gateway",
+          "pill": "HTTPS login",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "gateway",
+          "to": "user",
+          "pill": "Set-Cookie: sid=...",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "IDENTITY LIFECYCLE",
+          "text": "1. Verify credentials at Auth Gateway\n2. Issue high-entropy session cookie",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:00:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "Auth Gateway auth.orbitbank.lab serving TLS login sessions"
+        }
+      ],
+      "narration": {
+        "en": "Every time an Orbit Bank customer signs in, two critical phases happen back to back. First, authentication verifies who the user is. Second, session management issues a temporary token—usually a cookie—so the customer does not have to re-enter their password on every click. Weaknesses in either phase put accounts at risk."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Three Classic Auth and Session Weaknesses",
+      "metrics": [
+        {
+          "label": "RISK 1",
+          "value": "STUFFING"
+        },
+        {
+          "label": "RISK 2",
+          "value": "LOW ENTROPY"
+        },
+        {
+          "label": "RISK 3",
+          "value": "FIXATION"
+        }
+      ],
+      "zones": [
+        {
+          "id": "flaws-zone",
+          "label": "Common Failure Modes",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 287,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "stuffing",
+          "kind": "attacker",
+          "label": "Credential Stuffing",
+          "sub": "reused leaked pairs",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "entropy",
+          "kind": "server",
+          "label": "Predictable IDs",
+          "sub": "sequential sid=1042",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "fixation",
+          "kind": "laptop",
+          "label": "Session Fixation",
+          "sub": "ID not rotated on login",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "stuffing",
+          "to": "entropy",
+          "dashed": true
+        },
+        {
+          "from": "entropy",
+          "to": "fixation",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "stuffing",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "entropy",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "fixation",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THREE FAILURE MODES",
+          "text": "Stuffing: Automated replay of breached logins\nLow Entropy: Guessable session identifiers\nFixation: Pre-set ID stays valid after login",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Reviewing credential stuffing, weak PRNG tokens, and missing session regeneration"
+        }
+      ],
+      "narration": {
+        "en": "Let us meet the three most common flaws. Credential stuffing replays leaked username-password pairs from unrelated breaches against Orbit Bank's login page. Predictable session IDs let someone guess another user's active token. And session fixation happens when the server keeps using a pre-login session ID after the victim signs in."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Why Hashing, Entropy, and Rotation Matter",
+      "metrics": [
+        {
+          "label": "MIN ENTROPY",
+          "value": "128-bit"
+        },
+        {
+          "label": "PASSWORD HASH",
+          "value": "Argon2id"
+        },
+        {
+          "label": "ON LOGIN",
+          "value": "ROTATE ID"
+        }
+      ],
+      "zones": [
+        {
+          "id": "mechanics-zone",
+          "label": "Session & Credential Mechanics",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 287,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "user",
+          "label": "Customer",
+          "sub": "old sid=anon_01",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Auth Engine",
+          "sub": "verifies Argon2id hash",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Credential Store",
+          "sub": "salted hashes + 128b SID",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "user",
+          "to": "auth",
+          "pill": "login + pre-auth ID",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "auth",
+          "to": "user",
+          "pill": "NEW random 128-bit ID",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CRYPTOGRAPHIC BASELINES",
+          "text": "Session ID: >=128 bits CSPRNG randomness\nOn Login: Invalidate old ID & issue fresh ID\nStorage: Argon2id (19 MiB, t=2, p=1) + salt",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:10",
+          "source": "auth",
+          "severity": "info",
+          "message": "Pre-auth session invalidated; new 128-bit CSPRNG session issued on login"
+        }
+      ],
+      "narration": {
+        "en": "Strong session handling relies on three guarantees. Session identifiers need at least 128 bits of cryptographically random entropy so they cannot be guessed. Every successful login must discard any pre-authentication session ID and issue a brand-new one to defeat fixation. And stored passwords should use Argon2id with unique salts so leaked hashes resist fast GPU cracking."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Probing Rate Limits and Cookie Flags",
+      "metrics": [
+        {
+          "label": "LOGIN BURST",
+          "value": "0/min"
+        },
+        {
+          "label": "COOKIE FLAGS",
+          "value": "MISSING"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "gateway-zone",
+          "label": "Orbit Bank Perimeter · 10.10.20.0/24",
+          "x": 298,
+          "y": 120,
+          "width": 452,
+          "height": 295,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Automated Client",
+          "sub": "192.0.2.88",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Auth Proxy",
+          "sub": "inspects login rate",
+          "x": 370,
+          "y": 215
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Auth Gateway",
+          "sub": "10.10.20.15",
+          "x": 635,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "tracks failed logins",
+          "x": 510,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "auth"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "auth",
+          "pill": "POST /login burst",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "auth",
+          "to": "tester",
+          "pill": "200 OK (no HttpOnly)",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 0,
+          "value": "45/min",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "No rate limit after 45 failed logins\nCookie missing HttpOnly & Secure flags",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "45 failed logins / 60s",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=192.0.2.88 ACTION=LOGIN_FAIL COUNT=45\nALERT: Distributed or single-IP stuffing burst",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:03:12",
+          "source": "auth",
+          "severity": "warn",
+          "message": "45 failed login attempts across distinct accounts from 192.0.2.88 in 60s"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:03:13",
+          "source": "web",
+          "severity": "warn",
+          "message": "Audit notice: Set-Cookie header issued without HttpOnly or Secure attribute"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:03:14",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Threshold exceeded: Automated credential stuffing pattern detected",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In our staging test, an automated client sends dozens of login attempts per minute without hitting a rate limit, and the issued session cookie is missing HttpOnly and Secure flags. Switch to Defender View to see how authentication logs immediately reveal high-velocity failures across multiple usernames."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Stuffing Bursts and Session Anomalies",
+      "metrics": [
+        {
+          "label": "FAIL RATIO",
+          "value": "94%"
+        },
+        {
+          "label": "UNIQUE USERS",
+          "value": "38"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Auth Gateway",
+          "sub": "emits structured logs",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates IP + UA",
+          "x": 415,
+          "y": 240
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "revokes sessions",
+          "x": 650,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "failed login spike",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "case #OB-302",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "Alert: 1 source -> 38 usernames in 60s\nCheck: Impossible travel or reused session ID",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:04:01",
+          "source": "auth",
+          "severity": "alert",
+          "message": "High failure rate (94%) across 38 distinct usernames from 192.0.2.88"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:04:02",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-302: Check successful logins from same source and revoke active tokens"
+        }
+      ],
+      "narration": {
+        "en": "Defenders spot credential stuffing by correlating failure ratios, unique usernames per source IP, and unusual user-agent strings. For session hijacking or fixation, the SIEM also watches for a single session token suddenly shifting IP addresses or refusing to change across login boundaries."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Argon2id, Hardened Cookies, and Rate Limits",
+      "metrics": [
+        {
+          "label": "PASSWORD HASH",
+          "value": "Argon2id"
+        },
+        {
+          "label": "COOKIE FLAGS",
+          "value": "ALL 3 SET"
+        },
+        {
+          "label": "RATE LIMIT",
+          "value": "ENFORCED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Identity Tier · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "attacker",
+          "label": "Burst Client",
+          "sub": "throttled at 429",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Rate Limiter + MFA",
+          "sub": "blocks rapid retries",
+          "x": 365,
+          "y": 240,
+          "progress": {
+            "label": "auth controls",
+            "value": 50
+          }
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Hardened Auth",
+          "sub": "Argon2id + cookie flags",
+          "x": 635,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "auth",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "fw",
+          "pill": "burst login",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "fw",
+          "pill": "429 Too Many Requests"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "auth controls"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "HARDENED CONFIGURATION",
+          "tone": "defence",
+          "text": "Set-Cookie: sid=<128b>; HttpOnly; Secure; SameSite=Lax\nHash: Argon2id (19 MiB, t=2, p=1) + unique salt\nRegenerate session ID on login + enforce MFA",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:05:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "Rate limiter returned HTTP 429 after threshold; MFA challenge active"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:05:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Session cookie issued with HttpOnly, Secure, SameSite=Lax after ID regeneration"
+        }
+      ],
+      "narration": {
+        "en": "Hardening authentication takes layered controls. Rate limiting and multi-factor authentication blunt credential stuffing. Hashing passwords with Argon2id protects stored secrets. And setting HttpOnly, Secure, and SameSite on high-entropy cookies—while rotating the session ID at login—blocks script theft, network sniffing, and fixation."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Auth & Session Threats to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/06"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1110",
+          "techniqueName": "Brute Force",
+          "url": "https://attack.mitre.org/techniques/T1110/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1539",
+          "techniqueName": "Steal Web Session Cookie",
+          "url": "https://attack.mitre.org/techniques/T1539/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Auth Events",
+          "sub": "T1110 & T1078",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Correlation",
+          "sub": "links T1539 cookie theft",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Playbook",
+          "sub": "lock + revoke tokens",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "T1110 / T1078 / T1539",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "revoke & reset",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1110: Automated login & stuffing attempts\nT1078: Abuse of compromised valid accounts\nT1539: Hijacking exposed session cookies",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped authentication alerts to MITRE ATT&CK T1110, T1078, and T1539"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK classifies automated login guessing and credential stuffing under T1110 Brute Force, misuse of stolen credentials under T1078 Valid Accounts, and cookie hijacking under T1539 Steal Web Session Cookie. Linking telemetry to these IDs speeds up account lockouts and token revocation."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Strong Passwords, Random IDs, Safe Cookies",
+      "metrics": [
+        {
+          "label": "HASHING",
+          "value": "Argon2id"
+        },
+        {
+          "label": "COOKIES",
+          "value": "HttpOnly"
+        },
+        {
+          "label": "LOGINS",
+          "value": "RATE-LIMITED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hash",
+          "kind": "database",
+          "label": "Argon2id + Salt",
+          "sub": "memory-hard storage",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "cookie",
+          "kind": "server",
+          "label": "Rotated 128b SID",
+          "sub": "HttpOnly+Secure+SameSite",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "mfa",
+          "kind": "firewall",
+          "label": "Rate Limit + MFA",
+          "sub": "stops stuffing bursts",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hash",
+          "to": "cookie"
+        },
+        {
+          "from": "cookie",
+          "to": "mfa"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "hash",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "cookie",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "mfa",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Hash passwords with Argon2id & unique salts\n2. Issue 128-bit IDs & rotate on login\n3. Set HttpOnly, Secure, SameSite & rate-limit",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Authentication & Session Flaws quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: protect stored credentials with Argon2id, defend logins with rate limiting and MFA, generate high-entropy session IDs that rotate on authentication, and lock cookies down with HttpOnly, Secure, and SameSite flags."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does OWASP recommend Argon2id over plain SHA-256 for password storage?",
+      "options": [
+        "Argon2id is reversible so support staff can read user passwords",
+        "Argon2id is a memory-hard, intentionally slow hashing function that resists fast GPU brute-force cracking",
+        "SHA-256 cannot hash strings longer than eight characters",
+        "Argon2id removes the need for TLS on login pages"
+      ],
+      "answer": 1,
+      "why": "Fast hashes like SHA-256 can be tested billions of times per second on GPUs, whereas memory-hard functions like Argon2id dramatically slow down offline cracking."
+    },
+    {
+      "q": "What does the HttpOnly flag on a session cookie protect against?",
+      "options": [
+        "Client-side scripts (such as JavaScript during an XSS attack) reading the cookie via document.cookie",
+        "Sending the cookie over unencrypted HTTP networks",
+        "Automated credential stuffing bursts at the login form",
+        "Database administrators viewing hashed passwords"
+      ],
+      "answer": 0,
+      "why": "HttpOnly prevents browser JavaScript from accessing the cookie, reducing the risk of session theft via Cross-Site Scripting (the Secure flag handles HTTPS-only transport)."
+    },
+    {
+      "q": "How do applications prevent session fixation attacks during login?",
+      "options": [
+        "By embedding the session ID directly in every URL query string",
+        "By invalidating any pre-login session ID and generating a fresh, high-entropy session ID upon authentication",
+        "By reusing the same numeric ID for all users",
+        "By storing the session ID inside localStorage instead of a cookie"
+      ],
+      "answer": 1,
+      "why": "Regenerating the session identifier after authentication ensures any pre-existing token held before login becomes useless."
+    },
+    {
+      "q": "Which combination best mitigates automated credential stuffing attacks?",
+      "options": [
+        "Disabling failed-login logs to improve performance",
+        "Rate limiting, multi-factor authentication (MFA), and breached-password screening",
+        "Displaying detailed errors stating whether the username or password was wrong",
+        "Allowing unlimited retries from every IP address"
+      ],
+      "answer": 1,
+      "why": "Rate limiting slows automated replay, breached-password checks block known leaked passwords, and MFA stops access even if a reused password matches."
+    }
+  ],
+  "glossary": [
+    "Credential Stuffing",
+    "Session Fixation",
+    "Argon2id",
+    "Salt",
+    "Entropy",
+    "Session Cookie",
+    "HttpOnly",
+    "Secure Flag",
+    "SameSite",
+    "Rate Limiting",
+    "MFA",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/authentication",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1539/"
+  ],
+  "sources": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/authentication",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1539/"
+  ]
+}

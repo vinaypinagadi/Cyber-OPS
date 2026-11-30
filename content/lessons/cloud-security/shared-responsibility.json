@@ -1,0 +1,1132 @@
+{
+  "id": "cloud-shared-responsibility",
+  "route": "cloud-security/shared-responsibility",
+  "module": "cloud-security",
+  "title": "Cloud: Shared Responsibility Model",
+  "description": "Learn how security duties divide between the cloud provider and Orbit Bank across IaaS, PaaS, and SaaS deployments, and why customer misconfigurations remain the customer's responsibility.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's cloud migration across IaaS VMs, PaaS app hosting, and SaaS workspaces (orbitbank.lab)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank Moves Workloads to the Cloud",
+      "metrics": [
+        {
+          "label": "WORKLOADS",
+          "value": "3"
+        },
+        {
+          "label": "CLOUD MODELS",
+          "value": "IaaS/PaaS/SaaS"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-hq",
+          "label": "Orbit Bank Team · orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 290,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "provider-cloud",
+          "label": "Cloud Provider Region · Security OF vs IN",
+          "x": 360,
+          "y": 115,
+          "width": 395,
+          "height": 300,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "eng",
+          "kind": "user",
+          "label": "Cloud Engineer",
+          "sub": "admin@orbitbank.lab",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "iaas",
+          "kind": "server",
+          "label": "IaaS VM",
+          "sub": "10.20.10.15",
+          "x": 455,
+          "y": 185
+        },
+        {
+          "id": "paas",
+          "kind": "cloud",
+          "label": "PaaS App Host",
+          "sub": "managed runtime",
+          "x": 640,
+          "y": 265
+        },
+        {
+          "id": "saas",
+          "kind": "database",
+          "label": "SaaS Mail & Docs",
+          "sub": "orbitbank.internal",
+          "x": 455,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "eng",
+          "to": "iaas"
+        },
+        {
+          "from": "eng",
+          "to": "paas",
+          "dashed": true
+        },
+        {
+          "from": "eng",
+          "to": "saas",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "eng",
+          "duration": 2.2
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "eng",
+          "to": "iaas",
+          "pill": "IaaS VM",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.8,
+          "action": "flow",
+          "from": "eng",
+          "to": "paas",
+          "pill": "PaaS App",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ARCHITECTURE BRIEF",
+          "text": "Orbit Bank runs 3 cloud tiers:\nIaaS (VMs) | PaaS (Managed App) | SaaS (Suite)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Orbit Bank cloud readiness review opened for IaaS, PaaS, and SaaS tiers"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's cloud security lab. As the bank moves workloads from its own data centre into the cloud, a common myth appears: that the cloud provider now handles all security. In reality, Orbit Bank uses IaaS virtual machines, a PaaS app platform, and SaaS tools—and each tier draws the security boundary in a different place."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Security OF the Cloud vs IN the Cloud",
+      "metrics": [
+        {
+          "label": "PROVIDER DUTY",
+          "value": "OF CLOUD"
+        },
+        {
+          "label": "CUSTOMER DUTY",
+          "value": "IN CLOUD"
+        },
+        {
+          "label": "ALWAYS YOURS",
+          "value": "DATA + IAM"
+        }
+      ],
+      "zones": [
+        {
+          "id": "in-cloud",
+          "label": "Customer: Security IN the Cloud",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 287,
+          "tone": "green"
+        },
+        {
+          "id": "of-cloud",
+          "label": "Provider: Security OF the Cloud",
+          "x": 410,
+          "y": 115,
+          "width": 345,
+          "height": 300,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "iam",
+          "kind": "user",
+          "label": "Identities & Data",
+          "sub": "always Orbit Bank",
+          "x": 155,
+          "y": 215
+        },
+        {
+          "id": "config",
+          "kind": "firewall",
+          "label": "App & Firewall Rules",
+          "sub": "customer config",
+          "x": 275,
+          "y": 325
+        },
+        {
+          "id": "hypervisor",
+          "kind": "cloud",
+          "label": "Virtualisation Layer",
+          "sub": "hypervisor & network",
+          "x": 510,
+          "y": 215
+        },
+        {
+          "id": "dc",
+          "kind": "server",
+          "label": "Physical Data Centre",
+          "sub": "racks, power, guards",
+          "x": 640,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "iam",
+          "to": "config"
+        },
+        {
+          "from": "config",
+          "to": "hypervisor",
+          "dashed": true,
+          "label": "boundary"
+        },
+        {
+          "from": "hypervisor",
+          "to": "dc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "dc",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "iam",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "iam",
+          "to": "hypervisor",
+          "pill": "shared boundary",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "GOLDEN RULE",
+          "text": "Provider: Physical facilities, hardware, hypervisor\nCustomer: Data, accounts, access & configurations",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Shared responsibility matrix loaded: Data and IAM remain customer-owned across all models"
+        }
+      ],
+      "narration": {
+        "en": "Cloud providers summarise this split as Security of the Cloud versus Security in the Cloud. The provider always protects physical data centres, hardware, and the hypervisor layer. Orbit Bank is always accountable for its own data, user identities, and how it configures access—no matter which cloud service it picks."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "How the Boundary Shifts: IaaS vs PaaS vs SaaS",
+      "metrics": [
+        {
+          "label": "IAAS CONTROL",
+          "value": "HIGH"
+        },
+        {
+          "label": "PAAS OS PATCHING",
+          "value": "PROVIDER"
+        },
+        {
+          "label": "SAAS APP MGMT",
+          "value": "PROVIDER"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tier-zone",
+          "label": "Responsibility Shift by Service Model",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 287,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "iaas",
+          "kind": "server",
+          "label": "IaaS (VMs)",
+          "sub": "you patch guest OS",
+          "x": 160,
+          "y": 265
+        },
+        {
+          "id": "paas",
+          "kind": "cloud",
+          "label": "PaaS (Managed)",
+          "sub": "you secure app + data",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "saas",
+          "kind": "laptop",
+          "label": "SaaS (Turnkey)",
+          "sub": "you govern users + data",
+          "x": 640,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "iaas",
+          "to": "paas",
+          "label": "less OS burden"
+        },
+        {
+          "from": "paas",
+          "to": "saas",
+          "label": "less app burden"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "iaas",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "iaas",
+          "to": "paas",
+          "pill": "OS offloaded",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "paas",
+          "to": "saas",
+          "pill": "runtime offloaded",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAYER OWNERSHIP",
+          "text": "IaaS: Guest OS + Firewall + App + Data\nPaaS: App Code + Config + Data\nSaaS: Identities + MFA + Data Sharing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "IaaS tier flagged: Orbit Bank OS patch team owns guest kernel updates"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "10:02:12",
+          "source": "system",
+          "severity": "info",
+          "message": "SaaS tier flagged: Identity team owns MFA and external sharing rules"
+        }
+      ],
+      "narration": {
+        "en": "Watch how the boundary moves across the three tiers. With IaaS virtual machines, Orbit Bank gets full control but must patch the guest operating system and manage host firewalls. With PaaS, the provider patches the OS and runtime so Orbit Bank focuses on application code and data. With SaaS, the vendor runs the whole app, leaving Orbit Bank to govern user accounts, MFA, and data sharing."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "When Both Teams Assume the Other Patched IaaS",
+      "metrics": [
+        {
+          "label": "IAAS VM PATCHES",
+          "value": "STALE"
+        },
+        {
+          "label": "EXPOSED SERVICE",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-cloud",
+          "label": "Orbit Bank IaaS Subnet · 10.20.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "attacker",
+          "label": "External Probe",
+          "sub": "203.0.113.45",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "vm",
+          "kind": "server",
+          "label": "Unpatched IaaS VM",
+          "sub": "10.20.10.15 (guest OS)",
+          "x": 430,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Cloud SIEM",
+          "sub": "watches telemetry",
+          "x": 625,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "vm"
+        },
+        {
+          "from": "vm",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "vm",
+          "pill": "probe unpatched app",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "vm",
+          "pill": "guest OS gap",
+          "view": "attacker"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 1,
+          "value": "RISK",
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "SHARED GAP CHECK",
+          "text": "Tier: IaaS VM | Provider patches: Hypervisor\nCustomer gap: Guest OS & app unpatched",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "vm",
+          "to": "siem",
+          "pill": "anomalous HTTP 500",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "HOST=10.20.10.15 TIER=IaaS\nFINDING=Guest OS out-of-date + anomalous probe",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:04:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "Unusual probe from 203.0.113.45 targeting legacy service on 10.20.10.15"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:04:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "IaaS guest OS patch baseline overdue by 45 days on 10.20.10.15",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is how real cloud incidents start: a misunderstanding at the boundary. An Orbit Bank team spins up an IaaS virtual machine and assumes the cloud provider patches everything. The provider only patches the underlying host hypervisor, leaving the guest OS exposed. Switch to Defender View to see how cloud telemetry flags both the probe and the overdue patch state."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing Responsibility Gaps with Cloud Logs",
+      "metrics": [
+        {
+          "label": "IAAS GAPS",
+          "value": "1"
+        },
+        {
+          "label": "SAAS MFA",
+          "value": "CHECKED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-cloud",
+          "label": "Orbit Bank Cloud SOC · Audit & Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "vm",
+          "kind": "server",
+          "label": "IaaS Inventory",
+          "sub": "patch agent logs",
+          "x": 145,
+          "y": 215
+        },
+        {
+          "id": "saas",
+          "kind": "cloud",
+          "label": "SaaS Audit Log",
+          "sub": "sign-in & sharing",
+          "x": 145,
+          "y": 335
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Cloud SIEM",
+          "sub": "correlates tiers",
+          "x": 450,
+          "y": 265
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "assigns owner",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "vm",
+          "to": "siem"
+        },
+        {
+          "from": "saas",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "vm",
+          "to": "siem",
+          "pill": "OS patch drift",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "saas",
+          "to": "siem",
+          "pill": "public link alert",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "triage ticket",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "IaaS: Verify guest OS patch compliance\nSaaS: Audit external shares & MFA coverage",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:05:10",
+          "source": "system",
+          "severity": "warn",
+          "message": "Patch manager: 10.20.10.15 missing critical security updates"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:05:12",
+          "source": "auth",
+          "severity": "alert",
+          "message": "SaaS audit: User enabled external link sharing without MFA enforcement"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "10:05:14",
+          "source": "siem",
+          "severity": "info",
+          "message": "Assigned IaaS task to Infra Ops and SaaS policy review to Identity Team"
+        }
+      ],
+      "narration": {
+        "en": "Because the customer's duties change across tiers, Orbit Bank's SIEM ingests signals from each layer. For IaaS, it watches guest OS patch agents and host firewall logs. For SaaS, it monitors sign-in logs, MFA status, and external file sharing so nothing falls through an ownership crack."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Assigning Clear Owners and Guardrails",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "14"
+        },
+        {
+          "label": "OWNERSHIP MATRIX",
+          "value": "SIGNED"
+        },
+        {
+          "label": "MFA COVERAGE",
+          "value": "100%"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-cloud",
+          "label": "Orbit Bank Governed Cloud · Hardened",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "policy",
+          "kind": "firewall",
+          "label": "Cloud Guardrails",
+          "sub": "enforces baselines",
+          "x": 145,
+          "y": 265,
+          "progress": {
+            "label": "controls verified",
+            "value": 45
+          }
+        },
+        {
+          "id": "iaas",
+          "kind": "server",
+          "label": "Auto-Patched VM",
+          "sub": "or migrate to PaaS",
+          "x": 420,
+          "y": 205
+        },
+        {
+          "id": "saas",
+          "kind": "cloud",
+          "label": "MFA-Enforced SaaS",
+          "sub": "least-privilege shares",
+          "x": 645,
+          "y": 310
+        }
+      ],
+      "edges": [
+        {
+          "from": "policy",
+          "to": "iaas"
+        },
+        {
+          "from": "policy",
+          "to": "saas",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "policy",
+          "to": "iaas",
+          "pill": "enable auto-patch",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "policy",
+          "to": "saas",
+          "pill": "enforce MFA",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "policy",
+          "value": 100,
+          "label": "controls verified"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "RESPONSIBILITY CHECKLIST",
+          "tone": "defence",
+          "text": "1. Document RACI per cloud tier (IaaS/PaaS/SaaS)\n2. Automate IaaS guest patching or adopt PaaS\n3. Enforce MFA & data classification everywhere",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Automated OS patch schedule enabled for Orbit Bank IaaS fleet"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:06:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "Conditional access policy now requires MFA on all SaaS & cloud consoles"
+        }
+      ],
+      "narration": {
+        "en": "Preventing shared responsibility gaps starts with writing down who owns every layer before deployment. Orbit Bank automates OS patching on its remaining IaaS machines, shifts stateless apps to PaaS to shrink its maintenance surface, and enforces MFA and data classification across every tier."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Boundary Failures to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gap",
+          "kind": "attacker",
+          "label": "Unowned Layer",
+          "sub": "T1190 / T1078",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Cloud ATT&CK Map",
+          "sub": "detects initial access",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Cloud Defender",
+          "sub": "closes customer gap",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "gap",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gap",
+          "to": "siem",
+          "pill": "T1190 / T1078",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "ownership playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1190: Unpatched public app / IaaS exposure\nT1078: Compromised cloud or SaaS accounts",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped cloud boundary controls to MITRE ATT&CK T1190 and T1078"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, customer-side gaps map directly to Initial Access. Unpatched IaaS services or exposed web apps fall under T1190 Exploit Public-Facing Application, while weak account governance across any tier opens the door to T1078 Valid Accounts."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Know Your Side of the Line",
+      "metrics": [
+        {
+          "label": "TIERS MAPPED",
+          "value": "3/3"
+        },
+        {
+          "label": "ALWAYS YOURS",
+          "value": "DATA+IAM"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "GOVERNED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "provider",
+          "kind": "cloud",
+          "label": "Provider Duty",
+          "sub": "security OF cloud",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "customer",
+          "kind": "firewall",
+          "label": "Customer Duty",
+          "sub": "security IN cloud",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "audit",
+          "kind": "siem",
+          "label": "Continuous Audit",
+          "sub": "no blind spots",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "provider",
+          "to": "customer"
+        },
+        {
+          "from": "customer",
+          "to": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "provider",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "customer",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "audit",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Provider secures OF the cloud; you secure IN the cloud\n2. IaaS needs your OS patching; PaaS/SaaS shift more to provider\n3. Data, IAM, and configuration are ALWAYS yours",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Shared Responsibility Model review ready for quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: cloud security is a partnership, not a hand-off. The provider protects the physical facilities and hypervisors, while you own more or fewer upper layers depending on IaaS, PaaS, or SaaS. No matter the model, protecting data, identities, and configurations always stays with you."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In the Shared Responsibility Model, which responsibilities ALWAYS stay with the customer across IaaS, PaaS, and SaaS?",
+      "options": [
+        "Data classification, user identities/access management, and customer configurations",
+        "Physical data centre guards and cooling hardware",
+        "Hypervisor firmware patching on cloud host servers",
+        "Undersea fibre-optic cable maintenance"
+      ],
+      "answer": 0,
+      "why": "Across every cloud service model, the customer always remains accountable for protecting their data, managing user identities and access, and configuring their tenant securely."
+    },
+    {
+      "q": "Orbit Bank deploys an IaaS virtual machine. Who is responsible for patching the guest operating system inside that VM?",
+      "options": [
+        "The cloud provider automatically patches all guest OS kernels",
+        "Orbit Bank (the customer), because guest OS maintenance is part of IaaS",
+        "The internet service provider",
+        "Nobody, because virtualisation removes the need for OS patches"
+      ],
+      "answer": 1,
+      "why": "In IaaS, the cloud provider secures the physical hardware and hypervisor, while the customer is responsible for the guest operating system, middleware, applications, and firewall rules."
+    },
+    {
+      "q": "How does moving from IaaS to PaaS change the security workload for an Orbit Bank engineering team?",
+      "options": [
+        "It shifts operating system and runtime patching to the cloud provider while the team still secures its app code and data",
+        "It removes all customer responsibility for authentication and data privacy",
+        "It requires the team to manage physical server racks in the provider's facility",
+        "It disables encryption at rest by default"
+      ],
+      "answer": 0,
+      "why": "PaaS abstracts away underlying OS and runtime administration, allowing the customer to focus on application security, configuration, IAM, and data."
+    },
+    {
+      "q": "In a SaaS collaboration suite, which action is primarily Orbit Bank's responsibility?",
+      "options": [
+        "Replacing failed hard drives in the SaaS vendor's data centre",
+        "Patching the vendor's underlying web application framework",
+        "Enforcing MFA, least-privilege roles, and external file-sharing policies",
+        "Securing physical badges at the vendor's building"
+      ],
+      "answer": 2,
+      "why": "With SaaS, the provider operates the application and underlying infrastructure, while the customer governs user accounts, MFA, permissions, and data-sharing settings."
+    }
+  ],
+  "glossary": [
+    "Shared Responsibility Model",
+    "IaaS",
+    "PaaS",
+    "SaaS",
+    "MFA",
+    "SIEM",
+    "Least Privilege",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+    "https://cloud.google.com/docs/security",
+    "https://attack.mitre.org/techniques/T1190/"
+  ],
+  "sources": [
+    "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+    "https://cloud.google.com/docs/security",
+    "https://attack.mitre.org/techniques/T1190/"
+  ]
+}

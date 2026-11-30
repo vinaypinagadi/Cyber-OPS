@@ -1,0 +1,1109 @@
+{
+  "id": "linux-filesystem-layout",
+  "route": "linux/filesystem-layout",
+  "module": "linux",
+  "title": "Linux: Filesystem Layout & Sensitive Paths",
+  "description": "Explore the Linux Filesystem Hierarchy Standard inside Orbit Bank's lab servers, learn what lives in /etc, /var/log, /home, /tmp, and /usr/bin, and see how defenders protect sensitive paths.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's Linux application host web01.orbitbank.lab (10.10.30.40)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1083",
+      "techniqueName": "File and Directory Discovery",
+      "url": "https://attack.mitre.org/techniques/T1083/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1552",
+      "techniqueName": "Unsecured Credentials",
+      "url": "https://attack.mitre.org/techniques/T1552/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Inside Orbit Bank's Linux Host",
+      "metrics": [
+        {
+          "label": "HOST",
+          "value": "web01.lab"
+        },
+        {
+          "label": "KEY PATHS",
+          "value": "5"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-linux",
+          "label": "Orbit Bank App Zone · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Sysadmin Console",
+          "sub": "10.10.10.25",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "web01",
+          "kind": "server",
+          "label": "web01.orbitbank.lab",
+          "sub": "10.10.30.40",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.50.10",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "web01"
+        },
+        {
+          "from": "web01",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "web01",
+          "duration": 2.5
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Host: web01.orbitbank.lab (10.10.30.40)\nTask: Map FHS directories & safeguard sensitive paths",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "SSH lab session opened on web01.orbitbank.lab (10.10.30.40) for filesystem review"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's Linux lab. Whether you are administering a web server or investigating a security alert, knowing where Linux stores configuration files, logs, programs, and temporary data saves valuable time. Let's tour web01.orbitbank.lab and see how the filesystem is organised."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Single-Tree Filesystem Hierarchy",
+      "metrics": [
+        {
+          "label": "ROOT",
+          "value": "/"
+        },
+        {
+          "label": "STANDARD",
+          "value": "FHS"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "fhs-tree",
+          "label": "Linux Root Filesystem ( / ) · web01.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "root",
+          "kind": "server",
+          "label": "Root /",
+          "sub": "single directory tree",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "etc",
+          "kind": "database",
+          "label": "/etc & /usr/bin",
+          "sub": "config & user programs",
+          "x": 400,
+          "y": 195
+        },
+        {
+          "id": "var",
+          "kind": "siem",
+          "label": "/var/log & /home",
+          "sub": "logs & user profiles",
+          "x": 400,
+          "y": 325
+        },
+        {
+          "id": "tmp",
+          "kind": "laptop",
+          "label": "/tmp",
+          "sub": "shared scratch space",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "root",
+          "to": "etc"
+        },
+        {
+          "from": "root",
+          "to": "var"
+        },
+        {
+          "from": "etc",
+          "to": "tmp",
+          "dashed": true
+        },
+        {
+          "from": "var",
+          "to": "tmp",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "root",
+          "to": "etc",
+          "pill": "config & binaries",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "root",
+          "to": "var",
+          "pill": "logs & /home",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "FHS OVERVIEW",
+          "text": "/etc     -> host configuration\n/var/log -> system & auth logs\n/usr/bin -> standard user binaries\n/home    -> personal user files\n/tmp     -> short-lived temp files",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "ls / -> bin etc home lib opt root sbin tmp usr var"
+        }
+      ],
+      "narration": {
+        "en": "Unlike drive letters, Linux places every folder and mounted disk under a single root slash directory, guided by the Filesystem Hierarchy Standard. Configuration stays in /etc, everyday user programs live in /usr/bin, logs grow inside /var/log, personal workspaces sit under /home, and temporary scratch files go into /tmp."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Separating Code, Config, and Variable Data",
+      "metrics": [
+        {
+          "label": "CONFIG",
+          "value": "/etc"
+        },
+        {
+          "label": "LOGS",
+          "value": "/var/log"
+        },
+        {
+          "label": "SCRATCH",
+          "value": "/tmp"
+        }
+      ],
+      "zones": [
+        {
+          "id": "static-zone",
+          "label": "Admin-Controlled Paths",
+          "x": 45,
+          "y": 128,
+          "width": 345,
+          "height": 292,
+          "tone": "green"
+        },
+        {
+          "id": "dynamic-zone",
+          "label": "Runtime & Writable Paths",
+          "x": 415,
+          "y": 120,
+          "width": 340,
+          "height": 300,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "usrbin",
+          "kind": "server",
+          "label": "/usr/bin",
+          "sub": "read-only to normal users",
+          "x": 145,
+          "y": 210
+        },
+        {
+          "id": "etccfg",
+          "kind": "database",
+          "label": "/etc/passwd & shadow",
+          "sub": "accounts vs hashes",
+          "x": 285,
+          "y": 325
+        },
+        {
+          "id": "varlog",
+          "kind": "siem",
+          "label": "/var/log/auth.log",
+          "sub": "appends security events",
+          "x": 510,
+          "y": 210
+        },
+        {
+          "id": "tmpspace",
+          "kind": "laptop",
+          "label": "/tmp (1777)",
+          "sub": "sticky-bit scratch dir",
+          "x": 650,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "usrbin",
+          "to": "etccfg"
+        },
+        {
+          "from": "etccfg",
+          "to": "varlog",
+          "dashed": true
+        },
+        {
+          "from": "varlog",
+          "to": "tmpspace",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "usrbin",
+          "to": "etccfg",
+          "pill": "reads config",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "etccfg",
+          "to": "varlog",
+          "pill": "writes audit trail",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SENSITIVE FILES",
+          "text": "/etc/passwd -> readable user list (no hashes)\n/etc/shadow -> root/shadow only password hashes\n/tmp        -> world-writable + sticky bit",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:02:12",
+          "source": "auth",
+          "severity": "info",
+          "message": "sshd read /etc/ssh/sshd_config and logged session event to /var/log/auth.log"
+        }
+      ],
+      "narration": {
+        "en": "Separating these roles protects stability and security. Programs in /usr/bin read settings from /etc and write runtime records to /var/log, so fast-growing logs do not crowd system binaries. Even inside /etc, public account names live in /etc/passwd while password hashes stay locked inside /etc/shadow."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Hunting Sensitive Paths & Staging in /tmp",
+      "metrics": [
+        {
+          "label": "PATHS CHECKED",
+          "value": "1"
+        },
+        {
+          "label": "EXPOSED FILES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "host-scope",
+          "label": "Target Host · web01.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Unprivileged Shell",
+          "sub": "appuser (lab)",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "etc",
+          "kind": "database",
+          "label": "/etc & /home",
+          "sub": "config & keys check",
+          "x": 415,
+          "y": 210
+        },
+        {
+          "id": "tmp",
+          "kind": "server",
+          "label": "/tmp",
+          "sub": "staging check",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Host Audit & SIEM",
+          "sub": "watches sensitive paths",
+          "x": 585,
+          "y": 345,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "etc"
+        },
+        {
+          "from": "etc",
+          "to": "tmp",
+          "dashed": true
+        },
+        {
+          "from": "etc",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "etc",
+          "pill": "probe /etc/shadow",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "etc",
+          "to": "tmp",
+          "pill": "world-writable /tmp",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 0,
+          "value": "4",
+          "view": "attacker"
+        },
+        {
+          "at": 3.6,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "ENUMERATION CHECK",
+          "text": "ls -la /etc/shadow /etc/ssh /home/*/.ssh\n# Permission denied on /etc/shadow; /tmp writable",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "etc",
+          "to": "siem",
+          "pill": "EACCES on /etc/shadow",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "AUDIT TELEMETRY",
+          "tone": "alert",
+          "text": "AUDIT: uid=1001 denied read on /etc/shadow\nWARN: new executable file created under /tmp",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:03:11",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Read attempt on /etc/shadow by uid=1001 (appuser) denied (EACCES)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:03:14",
+          "source": "system",
+          "severity": "warn",
+          "message": "Unexpected file drop observed in /tmp by appuser",
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:03:15",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Host rule triggered: credential file discovery + /tmp staging",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When someone lands on a host with a basic account, they often search /etc, /home, and backups for readable credentials or SSH keys, and look at /tmp as a convenient place to stage files. Switch to Defender View to watch how Linux kernel auditing flags denied /etc/shadow reads and suspicious drops into /tmp."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing Sensitive Paths with auditd and SIEM",
+      "metrics": [
+        {
+          "label": "PATHS WATCHED",
+          "value": "6"
+        },
+        {
+          "label": "DENIED READS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "laptop",
+          "label": "appuser Session",
+          "sub": "uid=1001",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "auditd",
+          "kind": "firewall",
+          "label": "Linux auditd",
+          "sub": "watches /etc & /tmp",
+          "x": 385,
+          "y": 210
+        },
+        {
+          "id": "varlog",
+          "kind": "server",
+          "label": "/var/log/audit",
+          "sub": "tamper-evident logs",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates path access",
+          "x": 540,
+          "y": 340
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "auditd"
+        },
+        {
+          "from": "auditd",
+          "to": "varlog"
+        },
+        {
+          "from": "varlog",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog forward"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "auditd",
+          "pill": "openat /etc/shadow",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "varlog",
+          "to": "siem",
+          "pill": "audit event",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "3"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "AUDITD WATCH RULE",
+          "tone": "alert",
+          "text": "auditctl -w /etc/shadow -p rwa -k shadow_access\n# Logs every read, write, or attribute change",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:04:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "auditd key=shadow_access syscall=openat comm=cat success=no exit=-13"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:04:02",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Alert OB-201: Non-root user probed /etc/shadow on web01.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Defenders monitor sensitive paths using the Linux audit daemon, auditd, and forward logs off-host to the SIEM. Even when an access attempt fails, the audit trail records which user and program touched /etc/shadow, /etc/ssh, or /var/log—and remote shipping keeps attackers from hiding by editing local logs."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Hardening Sensitive Paths and Mount Options",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "74"
+        },
+        {
+          "label": "NOEXEC MOUNTS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-fs",
+          "label": "Hardened Filesystem · web01.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "unpriv",
+          "kind": "attacker",
+          "label": "Unapproved Exec",
+          "sub": "blocked in /tmp",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "mount",
+          "kind": "firewall",
+          "label": "Mount Policy",
+          "sub": "noexec,nosuid,nodev",
+          "x": 395,
+          "y": 240,
+          "progress": {
+            "label": "hardening controls",
+            "value": 35
+          }
+        },
+        {
+          "id": "secrets",
+          "kind": "database",
+          "label": "/etc & Keys",
+          "sub": "0640 / 0600 perms",
+          "x": 650,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "unpriv",
+          "to": "mount"
+        },
+        {
+          "from": "mount",
+          "to": "secrets",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "unpriv",
+          "to": "mount",
+          "pill": "exec from /tmp",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "mount"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "mount",
+          "value": 95,
+          "label": "hardening controls"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "16"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 1,
+          "value": "2"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "MOUNT & PERMISSION HARDENING",
+          "tone": "defence",
+          "text": "/etc/fstab: /tmp ext4 defaults,nodev,nosuid,noexec\nchmod 0640 /etc/shadow  # strict hash access\nchmod 0700 ~/.ssh       # private key folder",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:05:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "Kernel denied binary execution in /tmp (mounted with noexec,nosuid,nodev)"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:05:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Hardening check passed: /etc/shadow, /home/*/.ssh, and /tmp mount verified"
+        }
+      ],
+      "narration": {
+        "en": "Strong filesystem hygiene stops many problems before they escalate. Mounting /tmp and /var/tmp with noexec, nosuid, and nodev blocks programs from running out of scratch folders. Keep credentials out of world-readable config files, lock SSH private keys to owner-only access, and store secrets in dedicated vaults."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Path Access to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0006/7"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1083",
+          "techniqueName": "File and Directory Discovery",
+          "url": "https://attack.mitre.org/techniques/T1083/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1552",
+          "techniqueName": "Unsecured Credentials",
+          "url": "https://attack.mitre.org/techniques/T1552/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "disc",
+          "kind": "laptop",
+          "label": "Path Discovery",
+          "sub": "T1083 · Discovery",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1083 & T1552",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "triages file alerts",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "disc",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "disc",
+          "to": "siem",
+          "pill": "T1083 / T1552",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1083: Audit bursts of config/home enumeration\nT1552: Alert on reads of /etc/shadow or .env\nControl: Strict perms + centralised /var/log",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped host audit rules to MITRE ATT&CK T1083 (Discovery) & T1552 (Credential Access)"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, enumerating system folders maps to T1083 File and Directory Discovery, while searching configs or user directories for stored secrets maps to T1552 Unsecured Credentials. Pairing auditd watch rules with strict file permissions gives defenders clear visibility across both tactics."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Know Your Paths, Protect Your Secrets",
+      "metrics": [
+        {
+          "label": "CORE DIRS",
+          "value": "5"
+        },
+        {
+          "label": "ATT&CK MAPS",
+          "value": "T1083/T1552"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "fhs",
+          "kind": "server",
+          "label": "FHS Structure",
+          "sub": "/etc /var/log /usr/bin",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "hardening",
+          "kind": "firewall",
+          "label": "Path Hardening",
+          "sub": "noexec /tmp + perms",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Audit Visibility",
+          "sub": "remote /var/log",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "fhs",
+          "to": "hardening"
+        },
+        {
+          "from": "hardening",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "fhs",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "hardening",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.5
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. /etc holds config; /var/log holds runtime logs\n2. /tmp needs noexec,nosuid,nodev + sticky bit\n3. Watch sensitive paths with auditd & forward logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: the Linux Filesystem Hierarchy Standard keeps configuration in /etc, user programs in /usr/bin, logs in /var/log, user files in /home, and temporary files in /tmp. Lock down credential paths, harden /tmp mount options, and ship audit logs off-host so nothing goes unseen."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "According to the Linux Filesystem Hierarchy Standard, where should host-specific service configuration files be stored?",
+      "options": ["/tmp", "/etc", "/usr/bin", "/var/log"],
+      "answer": 1,
+      "why": "The /etc directory stores local system and service configuration files, whereas /usr/bin holds user binaries, /var/log holds logs, and /tmp holds short-lived temporary files."
+    },
+    {
+      "q": "Why does Linux store password hashes in /etc/shadow instead of /etc/passwd?",
+      "options": [
+        "Because /etc/passwd must remain readable by normal users to map UIDs to usernames, while /etc/shadow restricts hash reads to privileged accounts",
+        "Because /etc/passwd is cleared on every reboot",
+        "Because /etc/shadow stores only network firewall rules",
+        "Because normal users need write access to /etc/shadow"
+      ],
+      "answer": 0,
+      "why": "Many tools read /etc/passwd to display user names, so separating password hashes into /etc/shadow keeps hashes protected from unprivileged users."
+    },
+    {
+      "q": "Which mount option helps prevent binaries dropped into /tmp from being executed?",
+      "options": ["rw", "noexec", "async", "auto"],
+      "answer": 1,
+      "why": "Mounting /tmp with noexec (alongside nosuid and nodev) prevents the kernel from directly executing binaries stored in that temporary filesystem."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes adversaries searching configuration files and user directories for stored secrets?",
+      "options": [
+        "T1552 — Unsecured Credentials",
+        "T1498 — Network Denial of Service",
+        "T1046 — Network Service Discovery",
+        "T1669 — Wi-Fi Networks"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1552 covers locating plaintext or weakly protected credentials inside local files, configuration files, and keys."
+    }
+  ],
+  "glossary": [
+    "Filesystem Hierarchy Standard",
+    "/etc/shadow",
+    "Sticky Bit",
+    "auditd",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://man7.org/linux/man-pages/man7/hier.7.html",
+    "https://tldp.org/LDP/Linux-Filesystem-Hierarchy/html/",
+    "https://attack.mitre.org/techniques/T1083/",
+    "https://attack.mitre.org/techniques/T1552/001/"
+  ],
+  "sources": [
+    "https://man7.org/linux/man-pages/man7/hier.7.html",
+    "https://tldp.org/LDP/Linux-Filesystem-Hierarchy/html/",
+    "https://attack.mitre.org/techniques/T1083/",
+    "https://attack.mitre.org/techniques/T1552/001/"
+  ]
+}

@@ -1,0 +1,1128 @@
+{
+  "id": "cloud-misconfigurations",
+  "route": "cloud-security/misconfigurations",
+  "module": "cloud-security",
+  "title": "Cloud: Common Misconfigurations & CSPM",
+  "description": "Identify and fix high-impact cloud misconfigurations at Orbit Bank—public storage buckets, overly open 0.0.0.0/0 security groups, and IMDSv1 exposure—using IMDSv2 and continuous CSPM scanning.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's cloud staging VPC (10.20.0.0/16) and object storage bucket archive.orbitbank.lab",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1530",
+      "techniqueName": "Data from Cloud Storage",
+      "url": "https://attack.mitre.org/techniques/T1530/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1552.005",
+      "techniqueName": "Unsecured Credentials: Cloud Instance Metadata API",
+      "url": "https://attack.mitre.org/techniques/T1552/005/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Cloud Staging Drift",
+      "metrics": [
+        {
+          "label": "PUBLIC BUCKETS",
+          "value": "1"
+        },
+        {
+          "label": "OPEN 0.0.0.0/0",
+          "value": "2 RULES"
+        },
+        {
+          "label": "IMDS MODE",
+          "value": "v1 ALLOWED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-vpc",
+          "label": "Orbit Bank Staging VPC · 10.20.0.0/16",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sg",
+          "kind": "firewall",
+          "label": "Security Group",
+          "sub": "0.0.0.0/0 on :22",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Staging Web VM",
+          "sub": "10.20.4.25 · IMDSv1",
+          "x": 410,
+          "y": 205
+        },
+        {
+          "id": "bucket",
+          "kind": "database",
+          "label": "Statement Bucket",
+          "sub": "public-read ACL",
+          "x": 640,
+          "y": 205
+        },
+        {
+          "id": "imds",
+          "kind": "cloud",
+          "label": "Metadata Service",
+          "sub": "169.254.169.254",
+          "x": 410,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "sg",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "bucket",
+          "dashed": true
+        },
+        {
+          "from": "app",
+          "to": "imds"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "bucket",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "sg",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "imds",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "STAGING SNAPSHOT",
+          "text": "1. Storage bucket ACL set to public during test\n2. Security group allows 0.0.0.0/0 on admin port\n3. VM allows legacy IMDSv1 requests",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "Staging environment audit started for Orbit Bank VPC 10.20.0.0/16"
+        }
+      ],
+      "narration": {
+        "en": "Welcome back to Orbit Bank's cloud lab. During a rushed staging test, an engineer introduced three classic cloud misconfigurations: a storage bucket left public, a security group open to 0.0.0.0/0 on an admin port, and a virtual machine still accepting legacy IMDSv1 metadata queries. None of these are software bugs—every one is a preventable configuration mistake."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Big Three Cloud Misconfigurations",
+      "metrics": [
+        {
+          "label": "STORAGE RISK",
+          "value": "PUBLIC ACL"
+        },
+        {
+          "label": "NETWORK RISK",
+          "value": "0.0.0.0/0"
+        },
+        {
+          "label": "METADATA RISK",
+          "value": "NO TOKEN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "misconfig-zone",
+          "label": "Common Cloud Exposure Patterns",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bucket",
+          "kind": "database",
+          "label": "Public Bucket",
+          "sub": "Principal: * / public ACL",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "sg",
+          "kind": "firewall",
+          "label": "Open Security Group",
+          "sub": "0.0.0.0/0 -> SSH/RDP",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "imds",
+          "kind": "cloud",
+          "label": "IMDSv1 Endpoint",
+          "sub": "GET 169.254.169.254",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "bucket",
+          "to": "sg",
+          "dashed": true
+        },
+        {
+          "from": "sg",
+          "to": "imds",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "bucket",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "sg",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 3.6,
+          "action": "highlight",
+          "target": "imds",
+          "tone": "pink",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "WHY THEY MATTER",
+          "text": "Public Bucket -> Anyone can read/list files\n0.0.0.0/0 SG -> Entire internet reaches admin ports\nIMDSv1 -> Simple GET leaks VM role credentials",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Catalogued 3 high-severity cloud posture patterns for review"
+        }
+      ],
+      "narration": {
+        "en": "Let us break down why these three errors cause so many cloud breaches. First, a public bucket policy or ACL lets anonymous internet clients list and download files. Second, a security group rule using 0.0.0.0/0 opens management ports like SSH or RDP to every IPv4 address online. Third, IMDSv1 responds to plain GET requests on the local metadata address without requiring a session token."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "How IMDSv2 Closes the Metadata Gap",
+      "metrics": [
+        {
+          "label": "IMDSV1",
+          "value": "1-STEP GET"
+        },
+        {
+          "label": "IMDSV2",
+          "value": "PUT + TOKEN"
+        },
+        {
+          "label": "HOP LIMIT",
+          "value": "1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vm-boundary",
+          "label": "Inside VM · 10.20.4.25",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "App Process",
+          "sub": "requests token first",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "imds",
+          "kind": "cloud",
+          "label": "IMDSv2 Service",
+          "sub": "169.254.169.254",
+          "x": 420,
+          "y": 265
+        },
+        {
+          "id": "creds",
+          "kind": "user",
+          "label": "Role Session",
+          "sub": "temporary creds",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "imds"
+        },
+        {
+          "from": "imds",
+          "to": "creds",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "imds",
+          "pill": "PUT /latest/api/token",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "imds",
+          "to": "app",
+          "pill": "session token",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 4.0,
+          "action": "flow",
+          "from": "app",
+          "to": "imds",
+          "pill": "GET + Token Header",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "IMDSV2 HANDSHAKE",
+          "text": "Step 1: PUT /latest/api/token (TTL header)\nStep 2: GET with X-aws-ec2-metadata-token\n# Rejects X-Forwarded-For & simple GET probes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "IMDSv2 session token issued with TTL and hop limit 1"
+        }
+      ],
+      "narration": {
+        "en": "IMDSv2 transforms metadata access from a single unauthenticated GET into a two-step session. Code running on the VM must first send an HTTP PUT request to obtain a short-lived token, then include that token header on subsequent GET calls. Because IMDSv2 blocks forwarded proxy headers and enforces a default hop limit of 1, simple server-side request forgery paths cannot fetch role credentials."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Testing Exposure Before CSPM Blocks It",
+      "metrics": [
+        {
+          "label": "PUBLIC OBJECTS",
+          "value": "1"
+        },
+        {
+          "label": "EXPOSED PORTS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cloud-perim",
+          "label": "Orbit Bank Cloud Staging",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "External Scanner",
+          "sub": "198.51.100.77",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "sg",
+          "kind": "firewall",
+          "label": "Open SG (0.0.0.0/0)",
+          "sub": "allows port 22",
+          "x": 410,
+          "y": 205
+        },
+        {
+          "id": "bucket",
+          "kind": "database",
+          "label": "Public Bucket",
+          "sub": "archive.orbitbank.lab",
+          "x": 640,
+          "y": 205
+        },
+        {
+          "id": "cspm",
+          "kind": "siem",
+          "label": "CSPM & SIEM",
+          "sub": "flags config drift",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "sg"
+        },
+        {
+          "from": "tester",
+          "to": "bucket",
+          "dashed": true
+        },
+        {
+          "from": "sg",
+          "to": "cspm",
+          "dashed": true
+        },
+        {
+          "from": "bucket",
+          "to": "cspm",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "bucket",
+          "pill": "anonymous list check",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "tester",
+          "to": "sg",
+          "pill": "port 22 reachable",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 0,
+          "value": "EXPOSED",
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "EXPOSURE ASSESSMENT",
+          "text": "Bucket ACL: public-read detected\nSecurity Group: 0.0.0.0/0 -> TCP 22 open",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "cspm",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "bucket",
+          "to": "cspm",
+          "pill": "public ACL alert",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "cspm",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "CSPM TELEMETRY",
+          "tone": "alert",
+          "text": "CRITICAL: Bucket public access enabled\nHIGH: Security group 0.0.0.0/0 on port 22",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:04:01",
+          "source": "web",
+          "severity": "alert",
+          "message": "Anonymous GET request against archive.orbitbank.lab from 198.51.100.77"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "11:04:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Inbound TCP 22 traffic matched 0.0.0.0/0 staging security group rule"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:04:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "CSPM Finding: Public storage policy and unrestricted ingress detected",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When a staging bucket or 0.0.0.0/0 security group goes live, automated internet scanners spot it within minutes. From the tester perspective, public storage and open admin ports create immediate exposure. Switch to Defender View to watch Orbit Bank's CSPM engine detect the configuration drift and raise critical findings."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Continuous CSPM Scanning and Telemetry",
+      "metrics": [
+        {
+          "label": "CSPM FINDINGS",
+          "value": "3"
+        },
+        {
+          "label": "IMDSV1 METRIC",
+          "value": "MetadataNoToken"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cspm-zone",
+          "label": "Orbit Bank CSPM & Cloud Audit",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "config",
+          "kind": "cloud",
+          "label": "Config Recorder",
+          "sub": "tracks rule changes",
+          "x": 145,
+          "y": 215
+        },
+        {
+          "id": "cw",
+          "kind": "server",
+          "label": "VM Telemetry",
+          "sub": "MetadataNoToken > 0",
+          "x": 145,
+          "y": 335
+        },
+        {
+          "id": "cspm",
+          "kind": "siem",
+          "label": "CSPM Hub",
+          "sub": "CIS / Best Practices",
+          "x": 450,
+          "y": 265
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Cloud SecOps",
+          "sub": "triages findings",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "config",
+          "to": "cspm"
+        },
+        {
+          "from": "cw",
+          "to": "cspm"
+        },
+        {
+          "from": "cspm",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "config",
+          "to": "cspm",
+          "pill": "SG + Bucket drift",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "cw",
+          "to": "cspm",
+          "pill": "IMDSv1 calls seen",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "cspm"
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "cspm",
+          "to": "soc",
+          "pill": "3 high findings",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "CSPM RULE CHECKS",
+          "tone": "alert",
+          "text": "Check 1: S3 Block Public Access enabled?\nCheck 2: SG restricts 0.0.0.0/0 on 22, 3389?\nCheck 3: MetadataNoToken metric == 0?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:05:01",
+          "source": "system",
+          "severity": "alert",
+          "message": "Config rule failed: S3 bucket archive.orbitbank.lab allows public read"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "11:05:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Config rule failed: Security group allows 0.0.0.0/0 ingress on TCP 22"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "11:05:04",
+          "source": "siem",
+          "severity": "info",
+          "message": "VM metric MetadataNoToken = 12: legacy IMDSv1 callers identified before enforcement"
+        }
+      ],
+      "narration": {
+        "en": "Cloud Security Posture Management tools continuously evaluate resource settings against security benchmarks. Configuration recorders flag public buckets and 0.0.0.0/0 security groups as soon as they change, while metrics like MetadataNoToken show defenders whether any app still calls IMDSv1 before they turn it off."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Locking Down Storage, Ingress, and IMDSv2",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "8"
+        },
+        {
+          "label": "PUBLIC ACCESS",
+          "value": "BLOCKED"
+        },
+        {
+          "label": "IMDSV2",
+          "value": "REQUIRED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-vpc",
+          "label": "Hardened Orbit Bank VPC · 10.20.0.0/16",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "guard",
+          "kind": "firewall",
+          "label": "Account Guardrails",
+          "sub": "Block Public Access",
+          "x": 145,
+          "y": 265,
+          "progress": {
+            "label": "CSPM posture score",
+            "value": 35
+          }
+        },
+        {
+          "id": "sg",
+          "kind": "firewall",
+          "label": "Scoped SG",
+          "sub": "admin CIDR / SSM only",
+          "x": 415,
+          "y": 205
+        },
+        {
+          "id": "vm",
+          "kind": "server",
+          "label": "IMDSv2 VM",
+          "sub": "httpTokens=required",
+          "x": 645,
+          "y": 310
+        }
+      ],
+      "edges": [
+        {
+          "from": "guard",
+          "to": "sg"
+        },
+        {
+          "from": "sg",
+          "to": "vm"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "block",
+          "target": "guard",
+          "pill": "public ACL denied"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "guard",
+          "to": "sg",
+          "pill": "remove 0.0.0.0/0",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "guard",
+          "value": 98,
+          "label": "CSPM posture score"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "HARDENING CONTROLS",
+          "tone": "defence",
+          "text": "1. Enable account-level S3 Block Public Access\n2. Replace 0.0.0.0/0 with VPN/bastion or session mgr\n3. Enforce IMDSv2 (http-tokens=required)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:06:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Account-level Block Public Access enabled: all public bucket policies overridden"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:06:04",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Security group updated: removed 0.0.0.0/0 on port 22, restricted to 10.20.1.0/24"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "11:06:06",
+          "source": "system",
+          "severity": "info",
+          "message": "VM metadata updated: HttpTokens=required (IMDSv2 enforced)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank remediates all three findings with preventive guardrails. Account-level Block Public Access overrides accidental public bucket policies, security groups drop 0.0.0.0/0 in favour of private management paths, and setting HttpTokens to required turns off IMDSv1 permanently."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Cloud Misconfigurations to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0006/09"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1530",
+          "techniqueName": "Data from Cloud Storage",
+          "url": "https://attack.mitre.org/techniques/T1530/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1552.005",
+          "techniqueName": "Unsecured Credentials: Cloud Instance Metadata API",
+          "url": "https://attack.mitre.org/techniques/T1552/005/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "misconf",
+          "kind": "attacker",
+          "label": "Misconfigured Cloud",
+          "sub": "T1530 / T1552.005",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "cspm",
+          "kind": "siem",
+          "label": "CSPM + SIEM",
+          "sub": "detects drift & access",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Playbook",
+          "sub": "auto-remediates",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "misconf",
+          "to": "cspm"
+        },
+        {
+          "from": "cspm",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "misconf",
+          "to": "cspm",
+          "pill": "T1530 / T1552.005",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "cspm",
+          "to": "soc",
+          "pill": "remediate drift",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1530: Accessing exposed cloud storage objects\nT1552.005: Querying Cloud Instance Metadata API",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "CSPM controls mapped to MITRE ATT&CK T1530 (Collection) and T1552.005 (Credential Access)"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK tracks these risks clearly. Reading exposed cloud buckets maps to T1530 Data from Cloud Storage, while querying instance metadata for role tokens maps to T1552.005 Cloud Instance Metadata API. Continuous CSPM rules cut off both paths before an adversary reaches them."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Prevent Drift Before Exposure",
+      "metrics": [
+        {
+          "label": "BUCKETS",
+          "value": "PRIVATE"
+        },
+        {
+          "label": "INGRESS",
+          "value": "SCOPED"
+        },
+        {
+          "label": "METADATA",
+          "value": "IMDSv2"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bucket",
+          "kind": "database",
+          "label": "Private Storage",
+          "sub": "Block Public Access",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "sg",
+          "kind": "firewall",
+          "label": "Minimal Ingress",
+          "sub": "no 0.0.0.0/0 admin",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "cspm",
+          "kind": "siem",
+          "label": "IMDSv2 + CSPM",
+          "sub": "continuous checks",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "bucket",
+          "to": "sg"
+        },
+        {
+          "from": "sg",
+          "to": "cspm"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "bucket",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "sg",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "cspm",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Enforce Block Public Access at account level\n2. Never leave 0.0.0.0/0 open on SSH/RDP/DB ports\n3. Require IMDSv2 tokens & run continuous CSPM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Cloud Misconfigurations & CSPM quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: most cloud compromises stem from preventable configuration drift rather than zero-days. Turn on account-level Block Public Access, eliminate 0.0.0.0/0 rules on administrative ports, require IMDSv2 session tokens, and use continuous CSPM scanning to catch mistakes immediately."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why should Orbit Bank enable S3 Block Public Access at the account or organisation level rather than relying only on individual bucket checklists?",
+      "options": [
+        "It overrides accidental public ACLs and public bucket policies across existing and new buckets",
+        "It automatically compresses all files inside every bucket",
+        "It disables encryption so authorised users download faster",
+        "It opens port 22 to 0.0.0.0/0 for backups"
+      ],
+      "answer": 0,
+      "why": "Account-level Block Public Access acts as a centralised safety net that rejects or ignores public ACLs and policies even if an engineer misconfigures a single bucket."
+    },
+    {
+      "q": "What makes a security group rule allowing 0.0.0.0/0 on TCP port 22 or 3389 risky?",
+      "options": [
+        "0.0.0.0/0 blocks all outbound traffic from the server",
+        "0.0.0.0/0 permits any IPv4 host on the internet to reach sensitive administrative ports",
+        "0.0.0.0/0 forces IMDSv2 tokens to expire early",
+        "0.0.0.0/0 only works inside private VLANs"
+      ],
+      "answer": 1,
+      "why": "In CIDR notation, 0.0.0.0/0 matches every IPv4 address, exposing administrative interfaces directly to automated internet scanning and credential attacks."
+    },
+    {
+      "q": "How does IMDSv2 improve security over IMDSv1?",
+      "options": [
+        "It moves the metadata endpoint from 169.254.169.254 to a public DNS domain",
+        "It requires a PUT request to obtain a short-lived session token header before metadata GET calls succeed",
+        "It embeds permanent admin passwords in user data",
+        "It disables all IAM roles on virtual machines"
+      ],
+      "answer": 1,
+      "why": "IMDSv2 enforces session-oriented requests (PUT for a token, then GET with X-aws-ec2-metadata-token), blocking simple unauthenticated GET or forwarded-header SSRF paths."
+    },
+    {
+      "q": "What is the primary role of a Cloud Security Posture Management (CSPM) tool?",
+      "options": [
+        "Continuously inspecting cloud configurations against security baselines to detect drift and exposures",
+        "Replacing TLS encryption on web servers",
+        "Storing static user passwords in plaintext",
+        "Disabling audit logging to lower cloud bills"
+      ],
+      "answer": 0,
+      "why": "CSPM platforms continuously monitor cloud resources against standards like CIS benchmarks and flag misconfigurations such as public storage or overly permissive security groups."
+    }
+  ],
+  "glossary": [
+    "CSPM",
+    "Security Group",
+    "Block Public Access",
+    "IMDSv2",
+    "CIDR",
+    "Least Privilege",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+    "https://docs.aws.amazon.com/securityhub/latest/userguide/ec2-controls.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_SecurityGroups.html",
+    "https://cloud.google.com/docs/security-command-center",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1552/005/"
+  ],
+  "sources": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html",
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+    "https://docs.aws.amazon.com/securityhub/latest/userguide/ec2-controls.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_SecurityGroups.html",
+    "https://cloud.google.com/docs/security-command-center",
+    "https://attack.mitre.org/techniques/T1530/",
+    "https://attack.mitre.org/techniques/T1552/005/"
+  ]
+}

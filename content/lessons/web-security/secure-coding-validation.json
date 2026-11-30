@@ -1,0 +1,1135 @@
+{
+  "id": "web-secure-coding-validation",
+  "route": "web-security/secure-coding-validation",
+  "module": "web-security",
+  "title": "Web Security: Secure Coding & Input Validation",
+  "description": "Learn how Orbit Bank embeds allowlist schema validation, safe error handling, security response headers (CSP, HSTS, X-Content-Type-Options), and SDLC code review gates before code reaches production.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's profile API (api.orbitbank.lab, 10.10.30.88) and engineering SDLC pipeline (10.10.20.40)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Building Orbit Bank's Profile API Securely",
+      "metrics": [
+        {
+          "label": "SCHEMA CHECK",
+          "value": "PENDING"
+        },
+        {
+          "label": "SEC HEADERS",
+          "value": "MISSING",
+          "accent": "alert"
+        },
+        {
+          "label": "SDLC GATE",
+          "value": "ACTIVE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sdlc",
+          "label": "Engineering SDLC · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 310,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "prod",
+          "label": "Orbit Bank App Tier · 10.10.30.0/24",
+          "x": 375,
+          "y": 115,
+          "width": 375,
+          "height": 305,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dev",
+          "kind": "laptop",
+          "label": "Developer PR",
+          "sub": "new profile endpoint",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "review",
+          "kind": "server",
+          "label": "SDLC Review Gate",
+          "sub": "10.10.20.40",
+          "x": 285,
+          "y": 265
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Profile API",
+          "sub": "10.10.30.88",
+          "x": 470,
+          "y": 265
+        },
+        {
+          "id": "browser",
+          "kind": "user",
+          "label": "Customer Browser",
+          "sub": "203.0.113.50",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "dev",
+          "to": "review"
+        },
+        {
+          "from": "review",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "browser"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "review",
+          "duration": 2.2
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "api",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Pipeline: git.orbitbank.internal -> api.orbitbank.lab\nGoal: Validate inputs, hide internal errors & ship security headers",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:30:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Security code review started for Orbit Bank Profile API"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's secure coding lab. Fixing vulnerabilities in production is costly, so strong teams build safety checks right into their code and release pipeline. Today we follow a new Profile API from pull request to browser, adding allowlist validation, calm error handling, and browser security headers."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Defence in Depth: Validate, Contain, Instruct",
+      "metrics": [
+        {
+          "label": "INPUT RULE",
+          "value": "ALLOWLIST"
+        },
+        {
+          "label": "ERROR STYLE",
+          "value": "GENERIC"
+        },
+        {
+          "label": "HEADERS",
+          "value": "CSP+HSTS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "layers",
+          "label": "Three Layers of Secure Application Design",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "schema",
+          "kind": "firewall",
+          "label": "1. Input Schema",
+          "sub": "accepts known-good only",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "errors",
+          "kind": "server",
+          "label": "2. Safe Errors",
+          "sub": "generic reply + trace ID",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "headers",
+          "kind": "laptop",
+          "label": "3. Browser Headers",
+          "sub": "CSP, HSTS, nosniff",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "schema",
+          "to": "errors"
+        },
+        {
+          "from": "errors",
+          "to": "headers"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "schema",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "errors",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "headers",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE MODEL",
+          "text": "Validate inputs (allowlist) -> Handle failures safely\n-> Add HTTP headers -> Verify in SDLC code review",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:31:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Input validation complements—never replaces—parameterised queries & encoding"
+        }
+      ],
+      "narration": {
+        "en": "Secure coding works in layers. First, allowlist schema validation checks that incoming data has the exact type, length, and format expected. Second, safe error handling returns generic messages with a correlation ID while keeping diagnostics private. Third, HTTP response headers guide the browser to enforce strict rules."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Allowlist Schemas & Key HTTP Security Headers",
+      "metrics": [
+        {
+          "label": "CSP",
+          "value": "SCRIPT GUARD"
+        },
+        {
+          "label": "HSTS",
+          "value": "HTTPS ONLY"
+        },
+        {
+          "label": "NOSNIFF",
+          "value": "MIME LOCK"
+        }
+      ],
+      "zones": [
+        {
+          "id": "server-side",
+          "label": "Server Controls",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "browser-side",
+          "label": "Browser-Enforced Headers",
+          "x": 405,
+          "y": 115,
+          "width": 345,
+          "height": 305,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "validator",
+          "kind": "firewall",
+          "label": "JSON Schema",
+          "sub": "type, range & size limits",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "handler",
+          "kind": "server",
+          "label": "API Handler",
+          "sub": "correlation ID on error",
+          "x": 310,
+          "y": 265
+        },
+        {
+          "id": "csp",
+          "kind": "server",
+          "label": "Header Middleware",
+          "sub": "CSP + HSTS + nosniff",
+          "x": 490,
+          "y": 265
+        },
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Customer Browser",
+          "sub": "enforces policies",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "validator",
+          "to": "handler"
+        },
+        {
+          "from": "handler",
+          "to": "csp"
+        },
+        {
+          "from": "csp",
+          "to": "browser"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "validator",
+          "to": "handler",
+          "pill": "valid schema only",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "csp",
+          "to": "browser",
+          "pill": "CSP + HSTS + nosniff",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HEADER ROLES",
+          "text": "CSP: restricts allowed script & resource origins\nHSTS: forces HTTPS connections | X-Content-Type-Options: nosniff",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:32:08",
+          "source": "web",
+          "severity": "info",
+          "message": "X-Content-Type-Options: nosniff blocks browser MIME-type guessing on uploads"
+        }
+      ],
+      "narration": {
+        "en": "Let us see how each header helps. Content-Security-Policy tells the browser which script sources are trusted, reducing XSS impact. Strict-Transport-Security forces HTTPS so browsers refuse plaintext downgrades. And X-Content-Type-Options: nosniff stops browsers from guessing MIME types and treating uploaded files as scripts."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Testing Malformed Input & Missing Browser Headers",
+      "metrics": [
+        {
+          "label": "BAD INPUTS",
+          "value": "0",
+          "accent": "alert"
+        },
+        {
+          "label": "HEADER GAPS",
+          "value": "3",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "api-zone",
+          "label": "Orbit Bank API Zone · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "attacker",
+          "label": "Malformed Client",
+          "sub": "203.0.113.50",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Schema Validator",
+          "sub": "checks JSON & sizes",
+          "x": 370,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Profile API",
+          "sub": "10.10.30.88",
+          "x": 635,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "tracks 400s & CSP reports",
+          "x": 505,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "api"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "api",
+          "pill": "oversized field + bad type",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "api",
+          "to": "client",
+          "pill": "unhandled 500 + no CSP",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 0,
+          "value": "4",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "Missing allowlist check allowed unexpected field types\nResponse lacked CSP, HSTS, and nosniff headers",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "400 schema reject + CSP report",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "block",
+          "target": "gw",
+          "pill": "400 Bad Request",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "Validator rejected unexpected JSON schema (HTTP 400)\nBrowser sent CSP violation report; user saw generic error ID",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:33:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "Unexpected field type and oversized string sent to /api/profile"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "11:33:02",
+          "source": "web",
+          "severity": "alert",
+          "message": "Schema validator blocked malformed JSON with HTTP 400",
+          "view": "defender"
+        },
+        {
+          "at": 2.3,
+          "timestamp": "11:33:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "CSP report endpoint logged blocked inline script attempt",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is what happens when an API receives unexpected data types or oversized fields. In Tester View, an unvalidated endpoint crashes with noisy error details and leaves browsers unprotected without CSP or nosniff. Flip to Defender View to see strict schema validation reject the bad input with HTTP 400 while CSP reports any blocked script."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring Validation Rejections & CSP Reports",
+      "metrics": [
+        {
+          "label": "400 REJECTS",
+          "value": "19"
+        },
+        {
+          "label": "CSP REPORTS",
+          "value": "3",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2",
+          "accent": "alert"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc",
+          "label": "Orbit Bank Telemetry & Reporting",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "API Gateway",
+          "sub": "logs 400 & trace IDs",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "csp",
+          "kind": "laptop",
+          "label": "CSP Collector",
+          "sub": "receives browser reports",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates bursts",
+          "x": 640,
+          "y": 265
+        },
+        {
+          "id": "dev",
+          "kind": "user",
+          "label": "AppSec / Dev",
+          "sub": "reviews trace ID",
+          "x": 385,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "api",
+          "to": "siem"
+        },
+        {
+          "from": "csp",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "dev",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "400 validation failures",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "csp",
+          "to": "siem",
+          "pill": "CSP violation report",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "OBSERVABILITY",
+          "tone": "alert",
+          "text": "User sees: 'Request failed (Ref: OB-9412)'\nSIEM & Server Log: full diagnostic record linked to OB-9412",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "11:34:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "Schema reject burst on /api/profile (19 HTTP 400 replies in 30s)"
+        },
+        {
+          "at": 1.5,
+          "timestamp": "11:34:02",
+          "source": "web",
+          "severity": "alert",
+          "message": "CSP report-uri notified: blocked-uri=inline on portal.orbitbank.lab"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:34:04",
+          "source": "siem",
+          "severity": "info",
+          "message": "Correlation ID OB-9412 linked generic user error to backend stack log"
+        }
+      ],
+      "narration": {
+        "en": "Good error handling helps both users and defenders. The browser receives a polite generic message with a short reference number, while the full diagnostic details stay safely inside internal logs. Meanwhile, spikes in schema rejections and browser CSP violation reports give the SOC early warning of probing."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Allowlists, Security Headers & SDLC Code Review",
+      "metrics": [
+        {
+          "label": "VALIDATION",
+          "value": "ALLOWLIST",
+          "accent": "success"
+        },
+        {
+          "label": "HEADERS",
+          "value": "ENFORCED",
+          "accent": "success"
+        },
+        {
+          "label": "CODE REVIEW",
+          "value": "PASSED",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "SDLC + Runtime Defence Chain",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sdlc",
+          "kind": "laptop",
+          "label": "SDLC Code Review",
+          "sub": "SAST + peer checklist",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "schema",
+          "kind": "firewall",
+          "label": "Schema Gate",
+          "sub": "allowlist + size cap",
+          "x": 370,
+          "y": 235,
+          "progress": {
+            "label": "secure controls",
+            "value": 50
+          }
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Hardened API",
+          "sub": "parameterised + safe err",
+          "x": 545,
+          "y": 235
+        },
+        {
+          "id": "hdr",
+          "kind": "server",
+          "label": "Header Policy",
+          "sub": "CSP, HSTS, nosniff",
+          "x": 655,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "sdlc",
+          "to": "schema"
+        },
+        {
+          "from": "schema",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "hdr"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sdlc",
+          "to": "api",
+          "pill": "review + allowlist verified",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "schema",
+          "value": 100,
+          "label": "secure controls"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SECURE CODING BASELINE",
+          "tone": "defence",
+          "text": "Content-Security-Policy: default-src 'self'; object-src 'none'\nStrict-Transport-Security: max-age=63072000; includeSubDomains\nX-Content-Type-Options: nosniff",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:35:10",
+          "source": "system",
+          "severity": "info",
+          "message": "PR approved after SDLC security checklist and SAST pass"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:35:12",
+          "source": "web",
+          "severity": "info",
+          "message": "CSP, HSTS, X-Content-Type-Options: nosniff, and strict JSON allowlist active"
+        }
+      ],
+      "narration": {
+        "en": "Every pull request at Orbit Bank goes through SDLC code review using automated static analysis and a human checklist: confirm server-side allowlist schemas and size limits, verify parameterised queries and output encoding, return generic user errors, and emit CSP, HSTS, and X-Content-Type-Options: nosniff on every response."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Breaking Application Exploitation Early",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/02"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Public API",
+          "sub": "T1190 · Initial Access",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Controls",
+          "sub": "T1190 & T1059",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "CSP & Allowlist",
+          "sub": "blocks T1059 script",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "browser",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "siem",
+          "pill": "T1190 / T1059",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "browser",
+          "pill": "schema + CSP",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1190 -> Blocked by allowlists, safe parsing & SDLC review\nT1059 -> Script execution constrained by CSP & output encoding",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:36:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Secure coding & header defences mapped to MITRE ATT&CK T1190 and T1059"
+        }
+      ],
+      "narration": {
+        "en": "Mapped to MITRE ATT&CK, strict input validation and SDLC code review directly reduce T1190 Exploit Public-Facing Application risk. Meanwhile, pairing output encoding with Content-Security-Policy limits browser script execution under T1059 Command and Scripting Interpreter."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Secure by Design from PR to Browser",
+      "metrics": [
+        {
+          "label": "INPUTS",
+          "value": "ALLOWLIST",
+          "accent": "success"
+        },
+        {
+          "label": "HEADERS",
+          "value": "CSP+HSTS",
+          "accent": "success"
+        },
+        {
+          "label": "SDLC",
+          "value": "REVIEWED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "validate",
+          "kind": "firewall",
+          "label": "Allowlist Schema",
+          "sub": "type, range & length",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "headers",
+          "kind": "server",
+          "label": "Headers & Safe Errors",
+          "sub": "CSP, HSTS, nosniff",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "sdlc",
+          "kind": "laptop",
+          "label": "SDLC Review",
+          "sub": "SAST + peer checks",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "validate",
+          "to": "headers"
+        },
+        {
+          "from": "headers",
+          "to": "sdlc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "validate",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "headers",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "sdlc",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Validate inputs on the server with positive allowlists\n2. Return generic errors; send CSP, HSTS & nosniff headers\n3. Catch gaps early with SDLC code reviews & SAST",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:37:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Secure Coding & Input Validation quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: validate every input on the server against an allowlist schema, pair it with parameterised queries and output encoding, serve generic user errors, enforce CSP, HSTS, and X-Content-Type-Options: nosniff, and catch mistakes early during SDLC code review. Ready for the final quiz?"
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does OWASP recommend allowlist validation over denylist validation for user input?",
+      "options": [
+        "Allowlists define exact accepted types, lengths, and patterns and reject everything else, whereas denylists miss unexpected encodings and edge cases",
+        "Denylists cannot run on HTTPS servers",
+        "Allowlists eliminate the need for parameterised SQL queries",
+        "Denylists disable browser HSTS policies"
+      ],
+      "answer": 0,
+      "why": "Positive allowlisting explicitly defines valid syntax and business semantics rather than trying to guess every possible bad character sequence; it still complements parameterised queries and output encoding."
+    },
+    {
+      "q": "What is the security purpose of the X-Content-Type-Options: nosniff response header?",
+      "options": [
+        "It forces browsers to remember HTTPS for two years",
+        "It stops browsers from MIME-sniffing files and interpreting non-script uploads as executable JavaScript or CSS",
+        "It encrypts JSON request bodies automatically",
+        "It hides 404 errors from web server logs"
+      ],
+      "answer": 1,
+      "why": "Setting X-Content-Type-Options: nosniff instructs browsers to strictly honour the declared Content-Type rather than guessing executable file types."
+    },
+    {
+      "q": "How should a secure API handle an unexpected server-side exception?",
+      "options": [
+        "Print the database query and stack trace in the HTTP response body",
+        "Return a generic error message (with an opaque correlation ID) to the client while logging full details securely on the server",
+        "Disable all error logging so disk space stays free",
+        "Return HTTP 200 OK with empty data"
+      ],
+      "answer": 1,
+      "why": "Generic client responses prevent internal architecture leaks, while correlation IDs let engineers trace the full failure inside protected backend logs."
+    },
+    {
+      "q": "Which pair of headers enforces HTTPS-only browser connections and restricts script loading sources?",
+      "options": [
+        "Strict-Transport-Security (HSTS) and Content-Security-Policy (CSP)",
+        "X-Powered-By and Server",
+        "Access-Control-Allow-Origin: * and ETag",
+        "Accept-Language and User-Agent"
+      ],
+      "answer": 0,
+      "why": "HSTS enforces encrypted HTTPS connections against protocol downgrades, and CSP restricts allowed script and resource origins as defence-in-depth against XSS."
+    }
+  ],
+  "glossary": [
+    "Input Validation",
+    "Allowlist",
+    "Content Security Policy",
+    "HSTS",
+    "X-Content-Type-Options",
+    "Safe Error Handling",
+    "SDLC",
+    "Parameterised Query"
+  ],
+  "references": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "sources": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ]
+}

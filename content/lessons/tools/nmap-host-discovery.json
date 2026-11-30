@@ -1,0 +1,1110 @@
+{
+  "id": "nmap-host-discovery",
+  "route": "tools/nmap/host-discovery",
+  "module": "tools",
+  "submodule": "nmap",
+  "title": "Nmap: Host Discovery",
+  "description": "Learn how Nmap discovers active hosts and open ports inside Orbit Bank's isolated lab network, and how defenders spot and limit scan probes.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's lab network, 192.168.56.0/24",
+  "estimatedMinutes": 6,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1046",
+      "techniqueName": "Network Service Discovery"
+    },
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1018",
+      "techniqueName": "Remote System Discovery"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Mapping Orbit Bank's Lab Subnet",
+      "metrics": [
+        {
+          "label": "HOSTS FOUND",
+          "value": "0"
+        },
+        {
+          "label": "PORTS OPEN",
+          "value": "-"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank Lab · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Lab Admin",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Lab Switch",
+          "sub": "VLAN 56",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Test Portal",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Mock Vault",
+          "sub": "192.168.56.20",
+          "x": 650,
+          "y": 340
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "portal"
+        },
+        {
+          "from": "sw",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "tester",
+          "duration": 2.5
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Scope: 192.168.56.0/24\nAuthorised VirtualBox host-only lab",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Authorised lab inventory window started for 192.168.56.0/24"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's isolated training lab. Before a security team can protect a subnet, they must know which machines are actually online. Today you will verify which lab servers are active inside 192.168.56.0/24."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · What Nmap Is",
+      "title": "What the Scanner Does",
+      "metrics": [
+        {
+          "label": "HOSTS FOUND",
+          "value": "0"
+        },
+        {
+          "label": "PORTS OPEN",
+          "value": "-"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank Lab · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Nmap Host",
+          "sub": "192.168.56.15",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Lab Switch",
+          "sub": "192.168.56.0/24",
+          "x": 400,
+          "y": 230
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Test Portal",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "portal",
+          "pill": "ARP who-has?",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "portal",
+          "to": "tester",
+          "pill": "ARP reply",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 4.4,
+          "action": "metric",
+          "index": 0,
+          "value": "1"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "COMMAND",
+          "text": "nmap -sn 192.168.56.0/24\n# -sn: host discovery only (no port scan)",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:01:02",
+          "source": "system",
+          "severity": "info",
+          "message": "ARP Request: Who has 192.168.56.10? Tell 192.168.56.15"
+        },
+        {
+          "at": 3.0,
+          "timestamp": "09:01:02",
+          "source": "system",
+          "severity": "info",
+          "message": "ARP Reply: 192.168.56.10 is at 08:00:27:4b:11:9a"
+        }
+      ],
+      "narration": {
+        "en": "Nmap stands for Network Mapper, a free tool used by network engineers and defenders to discover hosts and services. With the minus s n flag, Nmap asks which devices are alive without scanning any ports yet. On a local subnet, it sends quick ARP requests and listens for replies."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Local ARP vs Routed Probes",
+      "metrics": [
+        {
+          "label": "HOSTS FOUND",
+          "value": "1"
+        },
+        {
+          "label": "PORTS OPEN",
+          "value": "-"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "local-net",
+          "label": "Local Subnet · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 355,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "remote-net",
+          "label": "Core Segment · 10.10.30.0/24",
+          "x": 425,
+          "y": 120,
+          "width": 330,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Nmap Host",
+          "sub": "192.168.56.15",
+          "x": 140,
+          "y": 270
+        },
+        {
+          "id": "rtr",
+          "kind": "router",
+          "label": "Lab Router",
+          "sub": "192.168.56.1",
+          "x": 320,
+          "y": 270
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Firewall",
+          "sub": "filters ICMP",
+          "x": 500,
+          "y": 270
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Ledger API",
+          "sub": "10.10.30.80",
+          "x": 670,
+          "y": 270
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "rtr"
+        },
+        {
+          "from": "rtr",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "api",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "api",
+          "pill": "ICMP + SYN 443",
+          "tone": "blue",
+          "duration": 2.4
+        },
+        {
+          "at": 2.6,
+          "action": "flow",
+          "from": "api",
+          "to": "tester",
+          "pill": "SYN-ACK 443",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 4.8,
+          "action": "metric",
+          "index": 0,
+          "value": "2"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PROBE LOGIC",
+          "text": "Same LAN -> ARP who-has\nAcross router -> ICMP Echo + TCP 80/443",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:02:10",
+          "source": "firewall",
+          "severity": "info",
+          "message": "ICMP echo-request dropped by policy; TCP 443 probe forwarded to 10.10.30.80"
+        }
+      ],
+      "narration": {
+        "en": "ARP only works inside one local subnet because routers do not forward ARP broadcasts. When checking another segment like 10.10.30.0/24, Nmap switches to ICMP ping requests and quiet TCP probes to ports 80 and 443. Even if a firewall drops ping, a TCP reply still reveals the host is up."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Tester View",
+      "title": "Scanning Ports: Open, Closed, Filtered",
+      "metrics": [
+        {
+          "label": "HOSTS FOUND",
+          "value": "2"
+        },
+        {
+          "label": "PORTS OPEN",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dmz",
+          "label": "Target Subnet · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Tester",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Lab Firewall",
+          "sub": "inspects SYN",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Test Portal",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Lab SIEM",
+          "sub": "collects logs",
+          "x": 540,
+          "y": 345,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "portal",
+          "pill": "SYN :22,80,443",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "portal",
+          "to": "tester",
+          "pill": "SYN-ACK :80,443",
+          "tone": "green",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "2",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "COMMAND",
+          "text": "nmap -sS -p 22,80,443 192.168.56.10\n# 80/tcp open | 443/tcp open | 22/tcp filtered",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: port sweep",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=192.168.56.15 DST=192.168.56.10\nFLAG=SYN PORTS=22,80,443 ACTION=LOGGED",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "09:03:11",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "SYN probe 192.168.56.15 -> 192.168.56.10:22 DROPPED (filtered)"
+        },
+        {
+          "at": 1.2,
+          "timestamp": "09:03:11",
+          "source": "firewall",
+          "severity": "info",
+          "message": "SYN 192.168.56.15 -> 192.168.56.10:80 ALLOWED"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:03:12",
+          "source": "ids",
+          "severity": "alert",
+          "message": "ET SCAN Nmap SYN sweep signature from 192.168.56.15",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Next, a SYN scan sends the first packet of a TCP handshake to ports 22, 80, and 443. A SYN-ACK means the port is open, a reset means closed, and silence means a firewall filtered it. Flip to Defender View to see the exact moment the firewall forwards this sweep to the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "What the Firewall and IDS Log",
+      "metrics": [
+        {
+          "label": "HOSTS FOUND",
+          "value": "2"
+        },
+        {
+          "label": "PORTS OPEN",
+          "value": "2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 315,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Source Host",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Firewall",
+          "sub": "logs half-open SYN",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Test Portal",
+          "sub": "192.168.56.10",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates bursts",
+          "x": 540,
+          "y": 345
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "alert stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "fw",
+          "pill": "SYN burst",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "14"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "ALERT: >20 distinct destination ports in 3s\nSource: 192.168.56.15 -> Severity: MEDIUM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "09:03:14",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Half-open TCP SYN without final ACK from 192.168.56.15"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "09:03:15",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Rule 2009515: Port sweep threshold exceeded (24 ports / 2s)"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:03:16",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-104 opened: Verify if scan matches change ticket"
+        }
+      ],
+      "narration": {
+        "en": "Even a fast scan leaves noisy footprints. Firewalls record dropped probes, and intrusion detection sensors spot one source touching many ports within seconds. In Orbit Bank's SIEM, the analyst checks whether this burst matches an approved maintenance ticket or an intruder."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Slowing and Containing Unauthorised Scans",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "72"
+        },
+        {
+          "label": "BLOCKED PROBES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "14"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Segmented Server Zone · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Unapproved Host",
+          "sub": "rate-limited",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Hardened Firewall",
+          "sub": "allowlist + rate limit",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "firewall rules hit",
+            "value": 40
+          }
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Test Portal",
+          "sub": "only 443 exposed",
+          "x": 650,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "fw",
+          "pill": "scan :22,3306",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 92,
+          "label": "firewall rules hit"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "18"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 1,
+          "value": "120"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "ufw limit 22/tcp\nufw default deny incoming\n# Expose only required ports + segment DBs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:05:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Rate-limit triggered: dropping excess SYN packets on port 22 and 3306"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:05:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Auto-containment: temporary block rule applied at perimeter"
+        }
+      ],
+      "narration": {
+        "en": "Defenders break reconnaissance early with three layers. Close unnecessary ports so scanners find nothing extra, enforce firewall rate limits to slow automated sweeps, and place sensitive databases behind strict VLAN segmentation."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Discovery to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0007"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1018",
+          "techniqueName": "Remote System Discovery"
+        },
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1046",
+          "techniqueName": "Network Service Discovery"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "laptop",
+          "label": "Host Sweep",
+          "sub": "T1018 · Discovery",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1018 & T1046",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "verifies ticket",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "siem",
+          "pill": "T1018 / T1046",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1018: Watch ARP/ICMP sweeps\nT1046: Watch multi-port SYN bursts\nMitigation: M1030 Network Segmentation",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped detection rule to MITRE ATT&CK T1018 & T1046 (Discovery)"
+        }
+      ],
+      "narration": {
+        "en": "Teams label these behaviours using the MITRE ATT&CK framework. Host discovery maps to T1018 Remote System Discovery, and port scanning maps to T1046 Network Service Discovery. Tagging alerts this way helps SOC analysts connect early probes to the right containment playbook."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Visibility Beats Guesswork",
+      "metrics": [
+        {
+          "label": "HOSTS FOUND",
+          "value": "2"
+        },
+        {
+          "label": "ATTACK COVERAGE",
+          "value": "T1046"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Authorised Lab",
+          "sub": "192.168.56.15",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Least Exposure",
+          "sub": "rate limits + VLANs",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Alert Visibility",
+          "sub": "SIEM + ATT&CK",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "tester",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.5
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. nmap -sn maps live hosts (ARP/ICMP)\n2. Scans trigger firewall & IDS telemetry\n3. Minimise open ports & stay in lab scope",
+          "x": 45,
+          "y": 16
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Nmap host discovery uses ARP on local networks and ICMP or TCP probes across routers to verify what is alive. Because scans leave clear firewall and IDS trails, good defenders combine minimal open ports, rate limits, and SIEM alerts. Remember to run discovery only inside authorised labs."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does Nmap use ARP requests when discovering hosts on the same local subnet like 192.168.56.0/24?",
+      "options": [
+        "ARP works at Layer 2 on the local LAN and cannot be blocked by host ICMP ping rules",
+        "ARP encrypts every packet automatically",
+        "ARP bypasses routers across the public internet",
+        "ARP replaces DNS hostname lookups globally"
+      ],
+      "answer": 0,
+      "why": "Devices on the same local broadcast domain must answer ARP requests to communicate over Ethernet, making ARP host discovery fast and reliable locally."
+    },
+    {
+      "q": "What does a TCP SYN-ACK reply indicate during a port check?",
+      "options": [
+        "A firewall silently dropped the packet (filtered)",
+        "The destination port is open and accepting connections",
+        "The host is powered off",
+        "The MAC address has expired"
+      ],
+      "answer": 1,
+      "why": "In the TCP three-way handshake, a listening service replies with SYN-ACK, confirming the port is open."
+    },
+    {
+      "q": "Which combination best slows down and detects unexpected port sweeps in Orbit Bank's network?",
+      "options": [
+        "Disabling firewall logs to save disk space",
+        "Exposing database port 3306 publicly",
+        "Closing unused ports, applying rate limits, and alerting in the SIEM",
+        "Using static ARP entries on public Wi-Fi"
+      ],
+      "answer": 2,
+      "why": "Minimising exposed ports shrinks the attack surface, rate limits slow scanning, and SIEM correlation alerts defenders immediately."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes scanning targets to identify open ports and services?",
+      "options": [
+        "T1046 — Network Service Discovery",
+        "T1486 — Data Encrypted for Impact",
+        "T1078 — Valid Accounts",
+        "T1566 — Phishing"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1046 covers discovering services running on remote hosts and ports."
+    }
+  ],
+  "glossary": ["ARP", "CIDR", "ICMP", "SYN", "SYN-ACK", "SIEM", "IDS", "MITRE ATT&CK"],
+  "references": [
+    "https://nmap.org/book/man-host-discovery.html",
+    "https://attack.mitre.org/techniques/T1046/"
+  ]
+}

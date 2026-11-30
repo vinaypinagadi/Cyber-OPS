@@ -1,0 +1,92 @@
+{
+  "id": "metasploit",
+  "title": "Metasploit Concepts & Defender Cheat Sheet",
+  "module": "tools",
+  "tags": ["tool", "defence", "architecture"],
+  "summary": "Reference for navigating Metasploit modules safely in a lab and pairing exposure checks with defender hardening.",
+  "whenToUse": "Use when studying modular framework architecture, validating patch status safely, or planning endpoint and network defences.",
+  "labWarning": "Run Metasploit commands only against isolated lab hosts you own (such as 192.168.56.20) with explicit authorisation.",
+  "groups": [
+    {
+      "name": "Framework navigation & module lookup",
+      "commands": [
+        {
+          "cmd": "msfconsole -q",
+          "explain": "Launch the Metasploit console quietly without the banner inside your lab workstation.",
+          "output": "msf6 >",
+          "defenderSees": "Ruby process startup logged in host endpoint monitoring."
+        },
+        {
+          "cmd": "search type:auxiliary name:http_version",
+          "explain": "Query the local module index for read-only discovery and version-checking auxiliary modules.",
+          "output": "0  auxiliary/scanner/http/http_version  normal  HTTP Version Detection"
+        },
+        {
+          "cmd": "info auxiliary/scanner/http/http_version",
+          "explain": "Inspect module scope, references, and safety notes before loading any parameters."
+        }
+      ]
+    },
+    {
+      "name": "Configuration & safe version check",
+      "commands": [
+        {
+          "cmd": "use auxiliary/scanner/http/http_version",
+          "explain": "Select a non-intrusive auxiliary scanner to examine configuration options.",
+          "output": "msf6 auxiliary(scanner/http/http_version) >"
+        },
+        {
+          "cmd": "show options",
+          "explain": "Review required parameters like target IP (RHOSTS) and port (RPORT) before checking a lab host.",
+          "output": "Name     Current Setting  Required  Description\nRHOSTS                    yes       The target host(s)\nRPORT    80               yes       The target port"
+        },
+        {
+          "cmd": "set RHOSTS 192.168.56.20",
+          "explain": "Constrain target scope strictly to your designated private lab host."
+        },
+        {
+          "cmd": "check",
+          "explain": "Verify whether a target reports a vulnerable version without executing an exploit.",
+          "output": "[*] 192.168.56.20:80 - The target appears to be patched.",
+          "defenderSees": "Targeted banner probe or version query recorded in web server and IDS logs."
+        }
+      ]
+    },
+    {
+      "name": "Defender telemetry & hardening checks",
+      "commands": [
+        {
+          "cmd": "ss -tulpn",
+          "explain": "Audit active listening ports on a lab server to close unpatched or unneeded services.",
+          "output": "tcp  LISTEN  0  128  192.168.56.20:80  0.0.0.0:*",
+          "defenderSees": "Routine local socket check performed by defenders during host hardening."
+        },
+        {
+          "cmd": "journalctl -u nginx --since '1 hour ago'",
+          "explain": "Review service logs for unexpected probe paths, version checks, or crash restarts."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Assuming the check command is invisible when target service and IDS logs still record probes",
+    "Forgetting to verify RHOSTS scope before running an auxiliary check",
+    "Relying on perimeter firewalls alone while leaving internal subnets unsegmented"
+  ],
+  "defence": [
+    "Patch internet-facing and internal services promptly and disable unused listening ports",
+    "Segment networks with strict internal firewall ACLs to block lateral movement",
+    "Deploy EDR and SIEM alerting on abnormal process trees and unexpected outbound connections"
+  ],
+  "relatedLessons": [
+    "metasploit-framework-architecture",
+    "metasploit-exploit-lifecycle-defences",
+    "metasploit-post-exploitation-response"
+  ],
+  "sources": [
+    "https://docs.metasploit.com/",
+    "https://docs.metasploit.com/docs/using-metasploit/basics",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+  ],
+  "lastReviewed": "2026-11-30"
+}

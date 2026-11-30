@@ -1,0 +1,1081 @@
+{
+  "id": "linux-hardening-checklist",
+  "route": "linux/hardening-checklist",
+  "module": "linux",
+  "title": "Linux: Firewalls (ufw/iptables) & Hardening",
+  "description": "Apply defense-in-depth to Orbit Bank's Linux web host using UFW and iptables host firewalls, disabling unused services, tuning kernel sysctl parameters, and following the CIS Linux checklist.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's newly provisioned web host web03.orbitbank.lab (10.10.30.50)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1562",
+      "techniqueName": "Impair Defenses",
+      "url": "https://attack.mitre.org/techniques/T1562/"
+    },
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1046",
+      "techniqueName": "Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Hardening Orbit Bank's New Server Before Go-Live",
+      "metrics": [
+        {
+          "label": "OPEN PORTS",
+          "value": "5"
+        },
+        {
+          "label": "HOST FIREWALL",
+          "value": "OFF",
+          "accent": "alert"
+        },
+        {
+          "label": "CIS BASELINE",
+          "value": "35%"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-zone",
+          "label": "Staging VLAN · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Platform Admin",
+          "sub": "10.10.10.25",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "web03",
+          "kind": "server",
+          "label": "web03.orbitbank.lab",
+          "sub": "10.10.30.50 (unhardened)",
+          "x": 410,
+          "y": 235
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.40.10",
+          "x": 645,
+          "y": 285
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "web03"
+        },
+        {
+          "from": "web03",
+          "to": "siem",
+          "dashed": true,
+          "label": "baseline telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "web03",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PRE-FLIGHT CHECKLIST",
+          "text": "Host: web03.orbitbank.lab (10.10.30.50)\nRequired ports: 443/tcp (HTTPS) + 22/tcp (Admin VLAN only)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Pre-production hardening started for web03.orbitbank.lab (10.10.30.50)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's hardening lab. A freshly installed Linux server often ships with extra services enabled and no host firewall active. Before web03.orbitbank.lab joins production, you will lock down its network filter, trim unnecessary daemons, tune kernel parameters, and verify against the CIS Linux checklist."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Host Firewalls & Surface Minimisation",
+      "metrics": [
+        {
+          "label": "FILTER ENGINE",
+          "value": "NETFILTER"
+        },
+        {
+          "label": "FRONTEND",
+          "value": "UFW / IPTABLES"
+        },
+        {
+          "label": "POLICY",
+          "value": "DEFAULT DENY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "host-layers",
+          "label": "Host Defense-in-Depth Stack",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "nic",
+          "kind": "router",
+          "label": "Network Traffic",
+          "sub": "incoming packets",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "ufw",
+          "kind": "firewall",
+          "label": "Host Firewall",
+          "sub": "ufw / iptables (netfilter)",
+          "x": 405,
+          "y": 265,
+          "tone": "teal"
+        },
+        {
+          "id": "services",
+          "kind": "server",
+          "label": "Minimal Services",
+          "sub": "nginx + sshd only",
+          "x": 645,
+          "y": 265,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "nic",
+          "to": "ufw"
+        },
+        {
+          "from": "ufw",
+          "to": "services"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "nic",
+          "to": "ufw",
+          "pill": "443/tcp, 22/tcp, 3306",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "ufw",
+          "to": "services",
+          "pill": "allow 443 + admin 22",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HOST FIREWALL GOAL",
+          "text": "1. Perimeter firewall protects the subnet\n2. Host firewall (ufw/iptables) stops lateral east-west probes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:01:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Kernel netfilter hooks inspect packets before reaching user-space sockets"
+        }
+      ],
+      "narration": {
+        "en": "Even behind a corporate perimeter firewall, every Linux host needs its own firewall so lateral movement inside a VLAN is blocked. On Linux, tools like ufw and iptables program the kernel's netfilter engine. Combined with disabling unneeded services, this shrinks the host's attack surface dramatically."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "UFW Rules, iptables Chains & sysctl Controls",
+      "metrics": [
+        {
+          "label": "CHAIN",
+          "value": "INPUT"
+        },
+        {
+          "label": "STATEFUL",
+          "value": "ESTABLISHED"
+        },
+        {
+          "label": "SYSCTL",
+          "value": "HARDENED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "kernel-flow",
+          "label": "Linux Kernel Packet & Sysctl Path",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pkt",
+          "kind": "laptop",
+          "label": "Inbound Packet",
+          "sub": "to 10.10.30.50",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "sysctl",
+          "kind": "firewall",
+          "label": "Kernel sysctl",
+          "sub": "rp_filter · syncookies",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "chains",
+          "kind": "firewall",
+          "label": "iptables INPUT",
+          "sub": "managed by ufw",
+          "x": 385,
+          "y": 325
+        },
+        {
+          "id": "nginx",
+          "kind": "server",
+          "label": "HTTPS Service",
+          "sub": "port 443/tcp",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "pkt",
+          "to": "sysctl"
+        },
+        {
+          "from": "sysctl",
+          "to": "chains"
+        },
+        {
+          "from": "chains",
+          "to": "nginx"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pkt",
+          "to": "sysctl",
+          "pill": "check spoofing/SYN",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "sysctl",
+          "to": "chains",
+          "pill": "match INPUT rules",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "chains",
+          "to": "nginx",
+          "pill": "ACCEPT 443/tcp",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.1,
+          "action": "code",
+          "header": "UFW TO IPTABLES",
+          "text": "sudo ufw allow from 10.10.10.0/24 to any port 22 proto tcp\nsudo ufw allow 443/tcp && sudo ufw default deny incoming",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "11:02:12",
+          "source": "firewall",
+          "severity": "info",
+          "message": "UFW compiled default-deny INPUT policy with stateful ESTABLISHED,RELATED rule"
+        }
+      ],
+      "narration": {
+        "en": "When a packet arrives, kernel sysctl settings first validate basics like reverse-path filtering to catch spoofed source IPs and SYN cookies to resist flood exhaustion. Next, iptables evaluates the INPUT chain—which ufw writes for you in clean syntax—accepting approved ports like 443 and dropping everything else."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Exposed Legacy Services & Firewall Tampering Risk",
+      "metrics": [
+        {
+          "label": "PROBE SOURCE",
+          "value": "192.0.2.88",
+          "accent": "alert"
+        },
+        {
+          "label": "EXPOSED PORTS",
+          "value": "3"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-dmz",
+          "label": "Host Perimeter · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "attacker",
+          "label": "External Scanner",
+          "sub": "192.0.2.88",
+          "x": 135,
+          "y": 260,
+          "tone": "threat"
+        },
+        {
+          "id": "ufw",
+          "kind": "firewall",
+          "label": "Host Firewall",
+          "sub": "ufw / iptables",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "web03",
+          "kind": "server",
+          "label": "web03.orbitbank.lab",
+          "sub": "10.10.30.50",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "monitors firewall state",
+          "x": 540,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "ufw"
+        },
+        {
+          "from": "ufw",
+          "to": "web03"
+        },
+        {
+          "from": "ufw",
+          "to": "siem",
+          "dashed": true,
+          "label": "ufw + auditd"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "ufw",
+          "pill": "probe :23, :3306, :9100",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "ufw",
+          "to": "web03",
+          "pill": "reaches open daemon",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "3",
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "UNHARDENED EXPOSURE",
+          "tone": "alert",
+          "text": "Default packages expose unused daemons or metrics ports\nDisabling host firewall removes last local barrier",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "ufw",
+          "pill": "UFW DROP",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "ufw",
+          "to": "siem",
+          "pill": "[UFW BLOCK] + audit",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "kernel: [UFW BLOCK] SRC=192.0.2.88 DPT=3306\nauditd: Alert if ufw disable or iptables -F is ever run",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:04:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "[UFW BLOCK] IN=eth0 SRC=192.0.2.88 DST=10.10.30.50 PROTO=TCP DPT=3306"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:04:05",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Policy check: alert immediately if host firewall rules are flushed or disabled",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Without host hardening, extra services left listening on 0.0.0.0 invite discovery probes from addresses like 192.0.2.88—and an intruder who gains privileges may try to disable the local firewall to evade defences. Flip to Defender View to see UFW blocking unwanted ports while SIEM rules watch for firewall tampering."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing Sockets, Enabled Units & Firewall Rules",
+      "metrics": [
+        {
+          "label": "LISTENING SOCKETS",
+          "value": "2"
+        },
+        {
+          "label": "UNUSED UNITS",
+          "value": "3",
+          "accent": "alert"
+        },
+        {
+          "label": "UFW LOGS",
+          "value": "STREAMING",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "audit-host",
+          "label": "Defender Audit · web03.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Security Engineer",
+          "sub": "10.10.10.25",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "web03",
+          "kind": "server",
+          "label": "web03 Sockets & Units",
+          "sub": "ss -tulpn + systemctl",
+          "x": 395,
+          "y": 225
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "ufw.log + auditd",
+          "x": 645,
+          "y": 285
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "web03"
+        },
+        {
+          "from": "web03",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "admin",
+          "to": "web03",
+          "pill": "ss -tulpn",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "web03",
+          "to": "siem",
+          "pill": "unused services found",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 0,
+          "value": "5"
+        },
+        {
+          "at": 1.3,
+          "action": "code",
+          "header": "HOST AUDIT COMMANDS",
+          "tone": "alert",
+          "text": "ss -tulpn\nsystemctl list-unit-files --type=service --state=enabled\nsudo ufw status numbered && sysctl -a | grep rp_filter",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "11:06:10",
+          "source": "system",
+          "severity": "warn",
+          "message": "ss -tulpn found avahi-daemon (5353/udp) and cupsd (631/tcp) listening locally"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:06:18",
+          "source": "firewall",
+          "severity": "info",
+          "message": "ufw logging set to low; dropped packets forwarded to SIEM"
+        }
+      ],
+      "narration": {
+        "en": "Before locking a server down, verify what is actually running. Use ss -tulpn to list every listening TCP and UDP socket, systemctl list-unit-files --state=enabled to spot unnecessary startup daemons like avahi-daemon or cups, and ufw status numbered to review every active firewall rule."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Applying the CIS Linux Hardening Checklist",
+      "metrics": [
+        {
+          "label": "OPEN PORTS",
+          "value": "2",
+          "accent": "success"
+        },
+        {
+          "label": "CIS COMPLIANCE",
+          "value": "98%",
+          "accent": "success"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "11",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cis-zone",
+          "label": "CIS-Hardened Server · web03.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "baseline",
+          "kind": "laptop",
+          "label": "CIS Checklist",
+          "sub": "services + sysctl + ssh",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "ufw",
+          "kind": "firewall",
+          "label": "UFW Default-Deny",
+          "sub": "only 443 & admin 22",
+          "x": 395,
+          "y": 235,
+          "progress": {
+            "label": "CIS hardening progress",
+            "value": 45
+          }
+        },
+        {
+          "id": "web03",
+          "kind": "server",
+          "label": "Hardened web03",
+          "sub": "10.10.30.50",
+          "x": 645,
+          "y": 235,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "baseline",
+          "to": "ufw"
+        },
+        {
+          "from": "ufw",
+          "to": "web03"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "baseline",
+          "to": "ufw",
+          "pill": "apply CIS profile",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "progress",
+          "target": "ufw",
+          "value": 100,
+          "label": "CIS hardening progress"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "ufw",
+          "to": "web03",
+          "pill": "verified compliant",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CIS HARDENING STEPS",
+          "tone": "defence",
+          "text": "sudo systemctl disable --now avahi-daemon cups\nsudo ufw default deny incoming && sudo ufw enable\n# /etc/sysctl.d/99-cis.conf: rp_filter=1, tcp_syncookies=1",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:08:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Disabled unused services (avahi-daemon, cups) and applied /etc/sysctl.d/99-cis.conf"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:08:15",
+          "source": "firewall",
+          "severity": "info",
+          "message": "UFW enabled with default deny incoming; only 443/tcp and Admin VLAN 22/tcp allowed"
+        }
+      ],
+      "narration": {
+        "en": "Applying the CIS Linux checklist brings all four layers together. Disable unused services with systemctl disable --now, turn on UFW with default deny incoming after allowing SSH and HTTPS, harden sshd_config to key-only non-root access, and persist kernel protections like tcp_syncookies and rp_filter under /etc/sysctl.d/."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Firewall & Hardening Defences to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0005/07"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1562",
+          "techniqueName": "Impair Defenses",
+          "url": "https://attack.mitre.org/techniques/T1562/"
+        },
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1046",
+          "techniqueName": "Network Service Discovery",
+          "url": "https://attack.mitre.org/techniques/T1046/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "server",
+          "label": "Host Telemetry",
+          "sub": "T1562 & T1046",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Correlation",
+          "sub": "firewall + service alerts",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC & Platform",
+          "sub": "restores CIS state",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "siem",
+          "pill": "T1562 / T1046",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "enforce baseline",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1562: Alert on ufw disable, iptables -F, or auditd stop\nT1046: Minimise ports & log blocked probes via UFW",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:10:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped host hardening controls to MITRE ATT&CK T1562 and T1046"
+        }
+      ],
+      "narration": {
+        "en": "Mapped to MITRE ATT&CK, minimising listening services and enabling default-deny UFW directly reduce T1046 Network Service Discovery exposure. Meanwhile, auditing firewall and service state changes catches T1562 Impair Defenses before a control can be quietly turned off."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: The CIS Linux Server Hardening Loop",
+      "metrics": [
+        {
+          "label": "FIREWALL",
+          "value": "DEFAULT DENY",
+          "accent": "success"
+        },
+        {
+          "label": "SERVICES",
+          "value": "MINIMAL",
+          "accent": "success"
+        },
+        {
+          "label": "BASELINE",
+          "value": "CIS READY",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "UFW / iptables",
+          "sub": "default deny incoming",
+          "x": 165,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "trim",
+          "kind": "server",
+          "label": "Minimal Daemons",
+          "sub": "ss + sysctl + sshd",
+          "x": 415,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "cis",
+          "kind": "siem",
+          "label": "CIS & SIEM",
+          "sub": "continuous checks",
+          "x": 655,
+          "y": 255,
+          "tone": "blue"
+        }
+      ],
+      "edges": [
+        {
+          "from": "fw",
+          "to": "trim"
+        },
+        {
+          "from": "trim",
+          "to": "cis"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "trim",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "cis",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Allow SSH first, then enable ufw default deny incoming\n2. Audit sockets (ss -tulpn) & disable unused services\n3. Apply sysctl + SSH hardening & watch for T1562 tampering",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:12:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Linux Hardening knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: host hardening is not one single setting—it is a repeatable checklist. Allow administrative SSH before enabling a default-deny UFW policy, turn off every unused service you find with ss and systemctl, apply kernel sysctl and SSH protections, and monitor the firewall itself for tampering."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why should you always run `sudo ufw allow OpenSSH` (or allow your SSH port) BEFORE running `sudo ufw enable` with a default-deny incoming policy?",
+      "options": [
+        "Because UFW only reads SSH rules after rebooting twice",
+        "To avoid locking yourself out of your active remote administrative session",
+        "Because OpenSSH automatically deletes /etc/iptables on enable",
+        "To allow all unauthenticated root logins from every subnet"
+      ],
+      "answer": 1,
+      "why": "Enabling a default-deny incoming policy without an explicit SSH allow rule can immediately sever remote SSH access to the server."
+    },
+    {
+      "q": "Which command shows active listening TCP and UDP ports along with the owning processes on a Linux host?",
+      "options": ["ss -tulpn", "cat /etc/crontab", "ssh-keygen -t ed25519", "chmod 600 /etc/hosts"],
+      "answer": 0,
+      "why": "ss -tulpn lists TCP (-t) and UDP (-u) listening (-l) sockets with process names (-p) and numeric ports (-n)."
+    },
+    {
+      "q": "What is the purpose of setting `net.ipv4.tcp_syncookies = 1` and `net.ipv4.conf.all.rp_filter = 1` via sysctl?",
+      "options": [
+        "To disable all TLS encryption on HTTPS servers",
+        "To mitigate TCP SYN floods and drop packets arriving with spoofed source addresses",
+        "To install automatic cron jobs for every user",
+        "To forward all internal traffic to public DNS resolvers"
+      ],
+      "answer": 1,
+      "why": "CIS Linux benchmarks recommend tcp_syncookies to resist SYN flood exhaustion and rp_filter (reverse-path filtering) to block IP-spoofed packets."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes an adversary disabling UFW or flushing iptables rules to bypass host controls?",
+      "options": [
+        "T1562 — Impair Defenses",
+        "T1053 — Scheduled Task/Job",
+        "T1110 — Brute Force",
+        "T1083 — File and Directory Discovery"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1562 (Impair Defenses) covers modifying or disabling security tools such as host firewalls (sub-technique T1562.004)."
+    }
+  ],
+  "glossary": [
+    "UFW",
+    "iptables",
+    "netfilter",
+    "sysctl",
+    "CIS Benchmark",
+    "Attack Surface",
+    "Default Deny",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://ubuntu.com/server/docs/firewalls",
+    "https://man7.org/linux/man-pages/man8/iptables.8.html",
+    "https://www.cisecurity.org/cis-benchmarks",
+    "https://attack.mitre.org/techniques/T1562/"
+  ],
+  "sources": [
+    "https://ubuntu.com/server/docs/firewalls",
+    "https://man7.org/linux/man-pages/man8/iptables.8.html",
+    "https://www.cisecurity.org/cis-benchmarks",
+    "https://attack.mitre.org/techniques/T1562/"
+  ]
+}

@@ -1,0 +1,1120 @@
+{
+  "id": "ir-forensics-chain-of-custody",
+  "route": "incident-response/forensics-chain-of-custody",
+  "module": "incident-response",
+  "title": "Forensics: Evidence & Chain of Custody",
+  "description": "Acquire digital evidence safely at Orbit Bank using the order of volatility, write blockers, SHA-256 verification, and auditable chain of custody logs.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank digital forensics acquisition from flagged host 10.10.20.42 to forensic vault 10.10.90.10",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1070",
+      "techniqueName": "Indicator Removal",
+      "url": "https://attack.mitre.org/techniques/T1070/"
+    },
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1005",
+      "techniqueName": "Data from Local System",
+      "url": "https://attack.mitre.org/techniques/T1005/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Handling Evidence Without Contaminating It",
+      "metrics": [
+        {
+          "label": "TARGET HOST",
+          "value": "10.10.20.42"
+        },
+        {
+          "label": "VAULT",
+          "value": "10.10.90.10"
+        },
+        {
+          "label": "CUSTODY LOG",
+          "value": "OPEN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "forensics-lab",
+          "label": "Orbit Bank Forensics Lab · 10.10.90.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws42",
+          "kind": "laptop",
+          "label": "Flagged Host 42",
+          "sub": "10.10.20.42 (isolated)",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "Forensic Examiner",
+          "sub": "logs UTC handoff",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Evidence Vault",
+          "sub": "10.10.90.10",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws42",
+          "to": "analyst"
+        },
+        {
+          "from": "analyst",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws42",
+          "to": "analyst",
+          "pill": "acquire carefully",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "analyst",
+          "to": "vault",
+          "pill": "seal + SHA-256",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "GOLDEN RULE OF FORENSICS",
+          "text": "Never examine original evidence directly.\nAcquire -> Hash -> Lock original -> Analyse copy.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:00:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Forensic intake initiated for ws-42.orbitbank.internal (Case #OB-FR-09)"
+        }
+      ],
+      "narration": {
+        "en": "When an Orbit Bank incident may reach regulators or court, guessing is not enough—evidence must stay untouched and provable. Clicking around on the live drive alters timestamps and breaks trust. Today you will see how examiners capture data in volatility order and protect its chain of custody."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Order of Volatility (RFC 3227 & NIST SP 800-86)",
+      "metrics": [
+        {
+          "label": "STEP 1",
+          "value": "RAM / NET"
+        },
+        {
+          "label": "STEP 2",
+          "value": "DISK IMAGE"
+        },
+        {
+          "label": "STEP 3",
+          "value": "LOGS / ARCHIVE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "volatility-zone",
+          "label": "Most Volatile (Vanishes First)  --->  Least Volatile (Persistent)",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ram",
+          "kind": "laptop",
+          "label": "1. Cache & RAM",
+          "sub": "processes, sockets, keys",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "tmp",
+          "kind": "server",
+          "label": "2. Swap & Disk",
+          "sub": "pagefile, local storage",
+          "x": 395,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "3. Remote Logs",
+          "sub": "SIEM & firewall trails",
+          "x": 395,
+          "y": 325
+        },
+        {
+          "id": "arch",
+          "kind": "database",
+          "label": "4. Backups & Media",
+          "sub": "offline archive copies",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ram",
+          "to": "tmp"
+        },
+        {
+          "from": "tmp",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "arch"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ram",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ram",
+          "to": "tmp",
+          "pill": "memory captured first",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "tmp",
+          "to": "arch",
+          "pill": "then disk, logs, archive",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ORDER OF VOLATILITY",
+          "text": "1. CPU registers / cache -> 2. RAM & routing/ARP/procs\n3. Swap & temp files -> 4. Disk storage\n5. Remote SIEM logs -> 6. Offline archival backups",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "13:01:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Collection plan ordered per RFC 3227 & NIST SP 800-86: volatile RAM before disk"
+        }
+      ],
+      "narration": {
+        "en": "The Order of Volatility teaches us to grab fragile evidence before sturdy evidence. CPU state and RAM vanish the moment power drops, taking running processes, network tables, and in-memory keys with them. Capture RAM first, then swap and disk images, then remote logs and archival backups."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Write Blockers, Bitstream Copies & SHA-256",
+      "metrics": [
+        {
+          "label": "WRITE BLOCKER",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "HASH ALG",
+          "value": "SHA-256"
+        },
+        {
+          "label": "WORKING COPY",
+          "value": "VERIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "imaging-zone",
+          "label": "Read-Only Forensic Acquisition Pipeline",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "src",
+          "kind": "laptop",
+          "label": "Original Media",
+          "sub": "sealed after imaging",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "wb",
+          "kind": "firewall",
+          "label": "Write Blocker",
+          "sub": "drops write commands",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "img",
+          "kind": "database",
+          "label": "Bitstream Image",
+          "sub": "SHA-256 recorded",
+          "x": 385,
+          "y": 325
+        },
+        {
+          "id": "lab",
+          "kind": "server",
+          "label": "Working Copy",
+          "sub": "analysis workstation",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "src",
+          "to": "wb"
+        },
+        {
+          "from": "wb",
+          "to": "img"
+        },
+        {
+          "from": "img",
+          "to": "lab",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "src",
+          "to": "wb",
+          "pill": "read-only sectors",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.5,
+          "action": "block",
+          "target": "wb",
+          "pill": "writes blocked"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "wb",
+          "to": "img",
+          "pill": "bit-for-bit + hash",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.6,
+          "action": "flow",
+          "from": "img",
+          "to": "lab",
+          "pill": "verified copy",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HASH VERIFICATION",
+          "text": "sha256sum ws42-disk.raw\n# Source hash == Master image == Working copy\n# Even 1 flipped bit changes the SHA-256 completely",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "13:05:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Hardware write blocker prevented OS mount writes on source drive"
+        },
+        {
+          "at": 3.0,
+          "timestamp": "13:18:44",
+          "source": "system",
+          "severity": "info",
+          "message": "SHA-256 verified identical across bitstream image and analysis copy"
+        }
+      ],
+      "narration": {
+        "en": "To image a disk without changing a single byte, examiners place a write blocker between the original drive and the imaging machine. The write blocker lets reads pass and drops any write requests. Next, SHA-256 hashing creates a unique digital fingerprint so anyone can prove the working copy matches the original bit for bit."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Tampering Risks & Indicator Removal",
+      "metrics": [
+        {
+          "label": "LOCAL LOGS",
+          "value": "CLEARED"
+        },
+        {
+          "label": "HASH MATCH",
+          "value": "AT RISK"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "evidence-risk",
+          "label": "Evidence Integrity Challenge · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Anti-Forensics Action",
+          "sub": "clears local trail",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "ws42",
+          "kind": "laptop",
+          "label": "Flagged Host 42",
+          "sub": "10.10.20.42",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "disk",
+          "kind": "database",
+          "label": "Unblocked Mount",
+          "sub": "timestamps altered",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Remote SIEM Archive",
+          "sub": "append-only logs",
+          "x": 510,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "ws42"
+        },
+        {
+          "from": "ws42",
+          "to": "disk"
+        },
+        {
+          "from": "ws42",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "ws42",
+          "pill": "clear local log (T1070)",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ws42",
+          "to": "disk",
+          "pill": "metadata modified",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "MISMATCH",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "EVIDENCE LOSS",
+          "tone": "alert",
+          "text": "Threat: Local log wipe (T1070)\nMistake: Mounting evidence read-write breaks hash",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "ws42",
+          "to": "siem",
+          "pill": "log-clear event preserved",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "REMOTE SIEM SAVE",
+          "tone": "alert",
+          "text": "Remote SIEM already stored pre-wipe logs\nAlert: Event log cleared on 10.10.20.42",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "11:01:02",
+          "source": "system",
+          "severity": "alert",
+          "message": "Local audit log clear command observed on 10.10.20.42"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:01:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Off-host SIEM retained prior events and flagged T1070 log clearing",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Evidence faces two threats: attackers trying to wipe local logs under T1070, and hasty responders mounting drives read-write by mistake. Switch to Defender View to see why real-time forwarding to an append-only SIEM defeats local log clearing."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Maintaining an Unbroken Chain of Custody",
+      "metrics": [
+        {
+          "label": "SHA-256",
+          "value": "MATCH"
+        },
+        {
+          "label": "HANDOFFS",
+          "value": "3 LOGGED"
+        },
+        {
+          "label": "CLOCKS",
+          "value": "UTC SYNC"
+        }
+      ],
+      "zones": [
+        {
+          "id": "custody-zone",
+          "label": "Auditable Chain of Custody Trail",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "collector",
+          "kind": "user",
+          "label": "1. Collector",
+          "sub": "records seal + hash",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "2. Evidence Locker",
+          "sub": "10.10.90.10 (access logged)",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "examiner",
+          "kind": "server",
+          "label": "3. Lead Examiner",
+          "sub": "re-verifies SHA-256",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "collector",
+          "to": "vault"
+        },
+        {
+          "from": "vault",
+          "to": "examiner"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "collector",
+          "to": "vault",
+          "pill": "tag #EV-42 + SHA-256",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "vault",
+          "to": "examiner",
+          "pill": "signed transfer",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "examiner",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CHAIN OF CUSTODY FIELDS",
+          "tone": "alert",
+          "text": "Item ID | Case # | SHA-256 Digest\nWho collected/transferred | Purpose | UTC Time",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:20:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Custody #1: Analyst A acquired RAM + disk via write blocker -> vault 10.10.90.10"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "13:35:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Custody #2: Examiner B verified SHA-256 match on working copy before analysis"
+        }
+      ],
+      "narration": {
+        "en": "A chain of custody log answers five questions at every step: what the item is, what its SHA-256 hash is, who touched it, why they accessed it, and the exact UTC timestamp. Whenever evidence changes hands or moves to the vault, both parties sign the transfer."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Forensic Readiness Across Orbit Bank",
+      "metrics": [
+        {
+          "label": "NTP SYNC",
+          "value": "STRICT"
+        },
+        {
+          "label": "OFF-HOST LOGS",
+          "value": "IMMUTABLE"
+        },
+        {
+          "label": "TOOLKIT",
+          "value": "PRE-TESTED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "readiness",
+          "label": "Forensic Readiness Controls",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ntp",
+          "kind": "router",
+          "label": "NTP Time Sync",
+          "sub": "aligned UTC clocks",
+          "x": 150,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Append-Only SIEM",
+          "sub": "off-host retention",
+          "x": 150,
+          "y": 325
+        },
+        {
+          "id": "kit",
+          "kind": "server",
+          "label": "Validated IR Kit",
+          "sub": "write blockers + hashers",
+          "x": 410,
+          "y": 255,
+          "progress": {
+            "label": "readiness checks",
+            "value": 50
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Encrypted Vault",
+          "sub": "RBAC + audit trail",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ntp",
+          "to": "kit"
+        },
+        {
+          "from": "siem",
+          "to": "kit"
+        },
+        {
+          "from": "kit",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ntp",
+          "to": "kit",
+          "pill": "UTC sync verified",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "flow",
+          "from": "siem",
+          "to": "kit",
+          "pill": "immutable log trail",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "kit",
+          "value": 100,
+          "label": "readiness checks"
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "kit",
+          "to": "vault",
+          "pill": "audit-ready store",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "FORENSIC READINESS",
+          "tone": "defence",
+          "text": "1. Enforce NTP UTC timestamps everywhere\n2. Stream logs to write-once central SIEM\n3. Pre-validate imaging tools & store custody forms",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:40:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Forensic readiness audit passed: NTP, off-host SIEM, and write blockers verified"
+        }
+      ],
+      "narration": {
+        "en": "Forensic readiness prepares evidence systems before trouble arrives. Orbit Bank enforces UTC time sync with NTP so timelines line up, streams logs off-host to append-only storage, and keeps pre-tested write blockers and custody logs ready to deploy."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Countering Indicator Removal & Local Collection",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1070",
+          "techniqueName": "Indicator Removal",
+          "url": "https://attack.mitre.org/techniques/T1070/"
+        },
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1005",
+          "techniqueName": "Data from Local System",
+          "url": "https://attack.mitre.org/techniques/T1005/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "evade",
+          "kind": "attacker",
+          "label": "T1070 & T1005",
+          "sub": "log wipe + local staging",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Off-Host SIEM & RAM",
+          "sub": "preserves artifacts",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "SHA-256 Vault",
+          "sub": "chain of custody",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "evade",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "vault",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "evade",
+          "to": "siem",
+          "pill": "T1070 / T1005",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "vault",
+          "pill": "verified evidence",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK FORENSIC MAP",
+          "tone": "defence",
+          "text": "T1070 Indicator Removal -> off-host SIEM + alerts\nT1005 Local Collection -> RAM capture + disk slack analysis",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:45:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Forensic controls mapped to ATT&CK T1070 and T1005 detection needs"
+        }
+      ],
+      "narration": {
+        "en": "Mapped to MITRE ATT&CK, real-time off-host logging counters T1070 Indicator Removal by copying events before local deletion. Meanwhile, RAM capture and verified disk images reveal traces of T1005 local staging even after temporary files vanish."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Volatility First, Hash Always, Log Handoffs",
+      "metrics": [
+        {
+          "label": "ORDER",
+          "value": "RAM -> DISK"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "SHA-256"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "vol",
+          "kind": "laptop",
+          "label": "1. Volatility Order",
+          "sub": "RAM before disk",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "hash",
+          "kind": "firewall",
+          "label": "2. Write Block & Hash",
+          "sub": "SHA-256 + copy",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "coc",
+          "kind": "database",
+          "label": "3. Chain of Custody",
+          "sub": "logged UTC handoffs",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "vol",
+          "to": "hash"
+        },
+        {
+          "from": "hash",
+          "to": "coc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "vol",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "hash",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "coc",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Acquire most volatile data first (RAM -> disk -> archive)\n2. Use write blockers, SHA-256 hashes & working copies\n3. Record every collection and handoff in Chain of Custody",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:50:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Digital forensics and chain of custody verified"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: protect evidence from the very first minute. Capture volatile RAM before disk, use write blockers and SHA-256 hashes so you analyse only verified copies, and maintain an unbroken chain of custody log with UTC timestamps."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "According to the Order of Volatility, which evidence source should Orbit Bank collect FIRST from an isolated running host?",
+      "options": [
+        "Offline archival backup tapes",
+        "System memory (RAM), active network connections, and running process tables",
+        "Printer paper trays",
+        "Long-term cold storage snapshots"
+      ],
+      "answer": 1,
+      "why": "Volatile data in RAM and network state disappears immediately upon power loss and must be captured before persistent storage."
+    },
+    {
+      "q": "What is the purpose of a forensic write blocker during disk acquisition?",
+      "options": [
+        "To compress files so they take less vault space",
+        "To allow read access while blocking any write operations that could modify timestamps or bytes on the original media",
+        "To decrypt user passwords automatically",
+        "To stream RAM directly to public cloud storage"
+      ],
+      "answer": 1,
+      "why": "Write blockers protect source media integrity by preventing the operating system from writing metadata or filesystem updates during imaging."
+    },
+    {
+      "q": "Why do examiners compute a SHA-256 hash immediately upon acquisition and again on the working copy?",
+      "options": [
+        "To prove mathematically that the analysed working copy is bit-for-bit identical to the acquired image",
+        "To speed up NTFS directory indexing",
+        "To remove MITRE ATT&CK indicators automatically",
+        "To replace the need for a chain of custody log"
+      ],
+      "answer": 0,
+      "why": "Cryptographic hashing verifies integrity: any modification, even a single bit, produces a completely different SHA-256 digest."
+    },
+    {
+      "q": "What information must an auditable Chain of Custody record capture?",
+      "options": [
+        "Only the analyst's first name",
+        "Only the size of the hard drive in gigabytes",
+        "Unique item ID, cryptographic hash, who held/transferred the evidence, purpose, storage location, and UTC timestamps",
+        "Only the attacker's guessed country"
+      ],
+      "answer": 2,
+      "why": "A complete chain of custody tracks continuous accountability for every person, transfer, and action involving an evidence item."
+    }
+  ],
+  "glossary": [
+    "Order of Volatility",
+    "Chain of Custody",
+    "Write Blocker",
+    "SHA-256",
+    "Forensic Image",
+    "Integrity",
+    "NTP",
+    "Log Integrity Validation"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/86/final",
+    "https://datatracker.ietf.org/doc/html/rfc3227",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://attack.mitre.org/techniques/T1070/",
+    "https://attack.mitre.org/techniques/T1005/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/86/final",
+    "https://datatracker.ietf.org/doc/html/rfc3227",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://attack.mitre.org/techniques/T1070/",
+    "https://attack.mitre.org/techniques/T1005/"
+  ]
+}

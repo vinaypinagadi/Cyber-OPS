@@ -1,0 +1,1137 @@
+{
+  "id": "cloud-logging-and-monitoring",
+  "route": "cloud-security/logging-and-monitoring",
+  "module": "cloud-security",
+  "title": "Cloud: Audit Logging & Telemetry",
+  "description": "Build end-to-end cloud visibility at Orbit Bank by combining control-plane audit trails (CloudTrail and Activity Logs) with VPC flow logs, log integrity validation, and SIEM alert routing.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's cloud control plane, VPC 10.60.0.0/16, and security log archive (logs.orbitbank.internal)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1562.008",
+      "techniqueName": "Impair Defenses: Disable or Modify Cloud Logs",
+      "url": "https://attack.mitre.org/techniques/T1562/008/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1530",
+      "techniqueName": "Data from Cloud Storage",
+      "url": "https://attack.mitre.org/techniques/T1530/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Flying Blind in Orbit Bank's Cloud VPC",
+      "metrics": [
+        {
+          "label": "AUDIT TRAIL",
+          "value": "LOCAL ONLY",
+          "accent": "alert"
+        },
+        {
+          "label": "FLOW LOGS",
+          "value": "OFF"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "blind-vpc",
+          "label": "Orbit Bank Cloud Account · 10.60.0.0/16",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ctrl",
+          "kind": "cloud",
+          "label": "Cloud Control Plane",
+          "sub": "API calls unstreamed",
+          "x": 150,
+          "y": 260
+        },
+        {
+          "id": "vpc",
+          "kind": "router",
+          "label": "VPC Network",
+          "sub": "10.60.0.0/16 · no flow logs",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "soc",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "no cloud telemetry",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "ctrl",
+          "to": "vpc"
+        },
+        {
+          "from": "vpc",
+          "to": "soc",
+          "dashed": true,
+          "label": "no stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ctrl",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "vpc",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "soc",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "VISIBILITY GAP",
+          "tone": "alert",
+          "text": "Question: Who opened port 22 at 02:14 UTC?\nQuestion: Which IP pulled 4 GB from archive?\nWithout audit & flow logs, SOC has zero answers",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "15:00:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "Regional audit export and VPC flow logs not yet forwarded to Orbit Bank SIEM"
+        }
+      ],
+      "narration": {
+        "en": "Imagine an unexpected firewall change happens inside Orbit Bank's cloud account at two in the morning. Without centralised audit and network logs, your security team cannot tell who changed the rule or what data left the network. Visibility is the foundation of cloud defence."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Control-Plane Audit Logs vs VPC Flow Logs",
+      "metrics": [
+        {
+          "label": "CONTROL PLANE",
+          "value": "WHO + API"
+        },
+        {
+          "label": "DATA PLANE",
+          "value": "IP FLOWS"
+        },
+        {
+          "label": "COMBINED",
+          "value": "FULL STORY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ctrl-zone",
+          "label": "Control Plane · API Activity",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "blue"
+        },
+        {
+          "id": "net-zone",
+          "label": "Network Plane · VPC 10.60.0.0/16",
+          "x": 410,
+          "y": 115,
+          "width": 345,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "api",
+          "kind": "cloud",
+          "label": "CloudTrail / Activity",
+          "sub": "records IAM & API calls",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Unified SIEM",
+          "sub": "correlates API + packets",
+          "x": 385,
+          "y": 260
+        },
+        {
+          "id": "flow",
+          "kind": "router",
+          "label": "VPC Flow Logs",
+          "sub": "records src/dst/port/bytes",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "api",
+          "to": "siem"
+        },
+        {
+          "from": "flow",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "PutBucketPolicy (IAM)",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "flow",
+          "to": "siem",
+          "pill": "10.60.20.15:443 ACCEPT",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TWO COMPLEMENTARY LOGS",
+          "text": "Control-Plane Audit (CloudTrail / Activity Log):\n  -> WHO called WHICH API, from WHERE, and outcome\nVPC Flow Logs:\n  -> Packet metadata (src, dst, port, bytes, ACCEPT/REJECT)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "15:01:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "Audit Log: role/deploy-bot called AuthorizeSecurityGroupIngress from 10.60.5.12"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "15:01:04",
+          "source": "firewall",
+          "severity": "info",
+          "message": "VPC Flow: 10.60.20.15 -> 10.60.30.80:443 tcp 4820 bytes ACCEPT"
+        }
+      ],
+      "narration": {
+        "en": "Cloud teams pair two distinct telemetry layers. Control-plane audit logs, such as CloudTrail or Azure Activity Logs, record every management API call and who made it. VPC flow logs capture IP traffic metadata—source, destination, port, bytes, and accept or reject decisions—without recording encrypted payload contents."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Immutable Log Pipelines & Integrity Digests",
+      "metrics": [
+        {
+          "label": "ARCHIVE",
+          "value": "WORM LOCK"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "SHA-256"
+        },
+        {
+          "label": "SIEM STREAM",
+          "value": "REAL-TIME"
+        }
+      ],
+      "zones": [
+        {
+          "id": "log-pipe",
+          "label": "Central Security Log Account · logs.orbitbank.internal",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sources",
+          "kind": "cloud",
+          "label": "Multi-Region Sources",
+          "sub": "Audit + VPC Flow Logs",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "bus",
+          "kind": "switch",
+          "label": "Event Bus & Digest",
+          "sub": "signs log batches",
+          "x": 385,
+          "y": 260
+        },
+        {
+          "id": "archive",
+          "kind": "database",
+          "label": "Locked Log Bucket",
+          "sub": "KMS + Object Lock",
+          "x": 640,
+          "y": 195
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "detections & triage",
+          "x": 640,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "sources",
+          "to": "bus"
+        },
+        {
+          "from": "bus",
+          "to": "archive"
+        },
+        {
+          "from": "bus",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sources",
+          "to": "bus",
+          "pill": "signed API + flow batch",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "bus",
+          "to": "archive",
+          "pill": "WORM archive + hash",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "bus",
+          "to": "siem",
+          "pill": "live detection feed",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LOG PIPELINE DESIGN",
+          "text": "1. Collect across ALL regions & accounts automatically\n2. Write to an isolated, WORM-locked security bucket\n3. Enable Log Integrity Validation (signed digest hashes)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "15:02:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Log Integrity Validation: signed SHA-256 digest written alongside CloudTrail batch"
+        }
+      ],
+      "narration": {
+        "en": "Logs are useless if an attacker can erase them. Good cloud pipelines forward events from every region into a separate security account protected with write-once retention locks. Cryptographic digest files verify log integrity, while an event bus streams suspicious actions straight to the SIEM."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Trying to Disable Trails Before Reading Data",
+      "metrics": [
+        {
+          "label": "CALLER IP",
+          "value": "198.51.100.44"
+        },
+        {
+          "label": "TRAIL STATUS",
+          "value": "TARGETED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "prod-cloud",
+          "label": "Orbit Bank Cloud Control & Storage · orbitbank-prod.internal",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Stolen Session",
+          "sub": "198.51.100.44",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "trail",
+          "kind": "cloud",
+          "label": "Audit Trail API",
+          "sub": "StopLogging request",
+          "x": 410,
+          "y": 205
+        },
+        {
+          "id": "bucket",
+          "kind": "database",
+          "label": "Data Bucket",
+          "sub": "GetObject target",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "watches log tampering",
+          "x": 530,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "trail"
+        },
+        {
+          "from": "trail",
+          "to": "bucket"
+        },
+        {
+          "from": "trail",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "trail",
+          "pill": "StopLogging / DeleteFlowLogs",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "trail",
+          "to": "bucket",
+          "pill": "bulk GetObject attempt",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "EVADING",
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DEFENCE EVASION PATTERN",
+          "text": "Goal: silence CloudTrail / VPC Flow Logs first\nThen pull storage objects without leaving local trail",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "trail",
+          "to": "siem",
+          "pill": "CRITICAL: StopLogging",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "6",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SIEM TAMPER ALERT",
+          "tone": "alert",
+          "text": "EVENT=StopLogging CALLER=198.51.100.44\nCORRELATION: +240 GetObject calls -> HIGH PRIORITY",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "15:04:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Audit event StopLogging attempted from unfamiliar IP 198.51.100.44"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "15:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "High-severity correlation: Cloud logging modification followed by storage GetObject spike",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When attackers compromise a cloud account, they often try to blind defenders first by calling StopLogging or deleting VPC flow logs before reading data buckets. Flip to Defender View to see how that very StopLogging call fires a critical alert in the SIEM immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Correlating API Anomalies & Flow Spikes",
+      "metrics": [
+        {
+          "label": "CORRELATION",
+          "value": "API + FLOW"
+        },
+        {
+          "label": "TAMPER EVENTS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "6"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-telemetry",
+          "label": "Orbit Bank Cloud SOC · SIEM Pipeline",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "audit",
+          "kind": "cloud",
+          "label": "Audit Log Stream",
+          "sub": "StopLogging + GetObject",
+          "x": 150,
+          "y": 200
+        },
+        {
+          "id": "flow",
+          "kind": "router",
+          "label": "VPC Flow Stream",
+          "sub": "bytes out -> 198.51.100.44",
+          "x": 150,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "alerts & pages on-call",
+          "x": 440,
+          "y": 260
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "revokes session",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "audit",
+          "to": "siem"
+        },
+        {
+          "from": "flow",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "audit",
+          "to": "siem",
+          "pill": "StopLogging + GetObject",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "flow",
+          "to": "siem",
+          "pill": "unusual outbound spike",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "contain session",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SIEM DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "Rule 1: Any StopLogging / DeleteTrail / DeleteFlowLogs\nRule 2: Unusual ASN or burst of Describe* / List* calls\nRule 3: High outbound bytes in VPC Flow Logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "15:05:01",
+          "source": "auth",
+          "severity": "critical",
+          "message": "CloudTrail event: StopLogging attempted by user-ops-test from 198.51.100.44"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "15:05:03",
+          "source": "firewall",
+          "severity": "alert",
+          "message": "VPC Flow: 10.60.20.15 -> 198.51.100.44:443 anomalous outbound byte spike"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "15:05:05",
+          "source": "siem",
+          "severity": "info",
+          "message": "SOC Alert routed to P1 queue: revoke active STS session and lock account"
+        }
+      ],
+      "narration": {
+        "en": "In Defender View, combining two streams turns weak clues into certainty. The control-plane audit log catches the StopLogging attempt and storage API burst, while VPC flow logs show an unusual spike of outbound bytes to an external address. The SIEM routes one high-confidence incident straight to the analyst."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Tamper-Proof Org Trails & Alert Routing",
+      "metrics": [
+        {
+          "label": "ORG TRAIL",
+          "value": "LOCKED",
+          "accent": "success"
+        },
+        {
+          "label": "LOG INTEGRITY",
+          "value": "VERIFIED"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "ALL REGIONS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-logs",
+          "label": "Locked Telemetry Architecture · logs.orbitbank.internal",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Compromised Role",
+          "sub": "attempts StopLogging",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "scp",
+          "kind": "firewall",
+          "label": "Org Guardrail (SCP)",
+          "sub": "explicit Deny log edits",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "telemetry coverage",
+            "value": 45
+          }
+        },
+        {
+          "id": "archive",
+          "kind": "database",
+          "label": "WORM Log Archive",
+          "sub": "separate security acct",
+          "x": 640,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "scp"
+        },
+        {
+          "from": "scp",
+          "to": "archive",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "scp",
+          "pill": "StopLogging",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "scp",
+          "pill": "SCP Explicit Deny"
+        },
+        {
+          "at": 2.2,
+          "action": "progress",
+          "target": "scp",
+          "value": 100,
+          "label": "telemetry coverage"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "LOGGING HARDENING",
+          "tone": "defence",
+          "text": "1. Multi-region Organisation Trail + VPC Flow Logs on\n2. Explicit Deny guardrail against modifying trails/logs\n3. Central WORM bucket + real-time SIEM alert routing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "15:06:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Org Service Control Policy explicitly denied StopLogging request from member account"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "15:06:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Multi-region logging and Object Lock retention verified across 100% of accounts"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank locks down telemetry so even a compromised admin in an app account cannot erase evidence. An organisation-wide guardrail explicitly denies any StopLogging or flow-log deletion calls. Logs flow continuously from every region into a locked security archive and trigger real-time SIEM alerts."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Cloud Telemetry Threats to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "3"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1562.008",
+          "techniqueName": "Impair Defenses: Disable or Modify Cloud Logs",
+          "url": "https://attack.mitre.org/techniques/T1562/008/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1530",
+          "techniqueName": "Data from Cloud Storage",
+          "url": "https://attack.mitre.org/techniques/T1530/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threats",
+          "kind": "attacker",
+          "label": "Telemetry Threats",
+          "sub": "T1562.008 / T1078 / T1530",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Cloud Rulebook",
+          "sub": "audit + VPC flows",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Defender",
+          "sub": "alerts & WORM archive",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threats",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threats",
+          "to": "siem",
+          "pill": "T1562.008 / T1530",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "block + page",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK TELEMETRY MAP",
+          "tone": "defence",
+          "text": "T1562.008: Block & alert on StopLogging / log deletion\nT1078: Spot unusual caller IPs & API spikes\nT1530: Correlate GetObject bursts with VPC egress",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "15:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped cloud audit & flow detections to MITRE ATT&CK T1562.008, T1078, and T1530"
+        }
+      ],
+      "narration": {
+        "en": "Disabling or altering cloud logging maps directly to MITRE ATT&CK T1562.008. Abuse of stolen credentials maps to T1078, and pulling sensitive files from object storage maps to T1530. Combining immutable audit trails, VPC flow logs, and instant SIEM rules detects all three stages."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Central, Immutable Cloud Telemetry",
+      "metrics": [
+        {
+          "label": "AUDIT + FLOWS",
+          "value": "ENABLED",
+          "accent": "success"
+        },
+        {
+          "label": "ARCHIVE",
+          "value": "IMMUTABLE"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "MONITORED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "audit",
+          "kind": "cloud",
+          "label": "Control-Plane Logs",
+          "sub": "CloudTrail / Activity",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "flow",
+          "kind": "router",
+          "label": "VPC Flow Logs",
+          "sub": "network metadata",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Locked SIEM Feed",
+          "sub": "WORM + live alerts",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "audit",
+          "to": "flow"
+        },
+        {
+          "from": "flow",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "audit",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "flow",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Pair control-plane audit logs with VPC flow logs\n2. Lock log archives in a separate account with digests\n3. Alert instantly on StopLogging & anomalous API/flow spikes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "15:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Cloud Audit Logging & Telemetry quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: strong cloud monitoring pairs who-did-what audit trails with VPC network flow logs. Forward both across all regions into an immutable security account with integrity validation, and configure your SIEM to page immediately on any attempt to disable logging."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What key question do control-plane audit logs (such as AWS CloudTrail or Azure Activity Logs) answer that VPC flow logs alone cannot?",
+      "options": [
+        "Which IAM identity called a cloud management API (like StopLogging or PutBucketPolicy) and from what source IP",
+        "The MAC address of an on-premises printer",
+        "The plaintext contents of encrypted TLS application packets",
+        "CPU fan speed inside the cloud provider's physical rack"
+      ],
+      "answer": 0,
+      "why": "Control-plane audit logs record management API calls, caller identity, parameters, and response status, whereas VPC flow logs capture network IP/port/byte metadata."
+    },
+    {
+      "q": "Why should cloud audit logs be forwarded to a separate security account with write-once (Object Lock) retention and Log Integrity Validation?",
+      "options": [
+        "So an intruder who compromises an application account cannot delete or silently tamper with historical evidence",
+        "To let developers edit old log timestamps manually",
+        "To disable multi-region logging automatically",
+        "To replace IAM policies completely"
+      ],
+      "answer": 0,
+      "why": "Isolating logs in a locked security account with signed integrity digests prevents attackers from erasing tracks or modifying files after delivery."
+    },
+    {
+      "q": "Which combination of events in the SIEM strongly suggests someone is trying to hide data collection inside Orbit Bank's cloud?",
+      "options": [
+        "Scheduled automated backup succeeding inside the maintenance window",
+        "A StopLogging or DeleteFlowLogs API call followed by bulk GetObject reads and a spike in outbound VPC flow bytes",
+        "A developer running a read-only local help command",
+        "Routine TLS certificate renewal on the load balancer"
+      ],
+      "answer": 1,
+      "why": "Pairing logging impairment attempts with unusual storage reads and outbound flow spikes correlates Defense Evasion with Collection and potential exfiltration."
+    },
+    {
+      "q": "Which MITRE ATT&CK sub-technique describes an adversary attempting to turn off CloudTrail, Activity Logs, or VPC flow logs to avoid detection?",
+      "options": [
+        "T1562.008 — Impair Defenses: Disable or Modify Cloud Logs",
+        "T1555 — Credentials from Password Stores",
+        "T1046 — Network Service Discovery",
+        "T1021 — Remote Services"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1562.008 specifically tracks adversaries disabling, modifying, or deleting cloud audit and diagnostic logging."
+    }
+  ],
+  "glossary": [
+    "Control Plane Audit Log",
+    "VPC Flow Logs",
+    "Log Integrity Validation",
+    "Telemetry",
+    "SIEM",
+    "IDS",
+    "IAM",
+    "Least Privilege",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html",
+    "https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/activity-log",
+    "https://cloud.google.com/logging/docs/audit",
+    "https://attack.mitre.org/techniques/T1562/008/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1530/"
+  ],
+  "sources": [
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+    "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html",
+    "https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/activity-log",
+    "https://cloud.google.com/logging/docs/audit",
+    "https://attack.mitre.org/techniques/T1562/008/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1530/"
+  ]
+}

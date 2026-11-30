@@ -1,0 +1,1053 @@
+{
+  "id": "ir-postmortems",
+  "route": "incident-response/postmortems",
+  "module": "incident-response",
+  "title": "Incident Response: Blameless Postmortems",
+  "description": "Conduct blameless post-incident reviews at Orbit Bank using factual UTC timelines, systemic root cause analysis, and tracked corrective detections.",
+  "level": "beginner",
+  "scenario": "Orbit Bank post-incident review following resolved phish-to-token incident in 10.10.20.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1566",
+      "techniqueName": "Phishing",
+      "url": "https://attack.mitre.org/techniques/T1566/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Fixing Broken Systems Instead of Blaming People",
+      "metrics": [
+        {
+          "label": "INCIDENT",
+          "value": "RESOLVED"
+        },
+        {
+          "label": "DETECTION LAG",
+          "value": "40 MIN"
+        },
+        {
+          "label": "POSTMORTEM",
+          "value": "BLAMELESS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "review-room",
+          "label": "Orbit Bank Post-Incident Review",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "user",
+          "label": "Staff & Analyst",
+          "sub": "acted with info available",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Missing Guardrail",
+          "sub": "40m visibility gap",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "eng",
+          "kind": "server",
+          "label": "Systemic Fix",
+          "sub": "prevents repeat",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "eng",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staff",
+          "to": "siem",
+          "pill": "open honest facts",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "eng",
+          "pill": "close 40m blind spot",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "POSTMORTEM PRINCIPLE",
+          "text": "Punishing one employee hides the real flaw.\nAsk 'Why did our controls let this happen?'",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:00:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Blameless review opened for resolved Case #IR-201 (40-minute detection gap identified)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank contained yesterday's phish-to-token incident safely, yet a 40-minute gap passed before alerts fired. If leaders ask who made a mistake and punish them, future responders stay silent. A blameless postmortem focuses on fixing missing technical guardrails."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "What Makes a Postmortem Blameless",
+      "metrics": [
+        {
+          "label": "FOCUS",
+          "value": "SYSTEMS"
+        },
+        {
+          "label": "TONE",
+          "value": "FACTUAL"
+        },
+        {
+          "label": "OUTCOME",
+          "value": "OWNERSHIP"
+        }
+      ],
+      "zones": [
+        {
+          "id": "culture-zone",
+          "label": "Blameless vs Blame-Driven Reviews",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "blame",
+          "kind": "attacker",
+          "label": "Blame Mindset",
+          "sub": "hides errors + slows reporting",
+          "x": 155,
+          "y": 200,
+          "tone": "threat"
+        },
+        {
+          "id": "blameless",
+          "kind": "user",
+          "label": "Blameless Review",
+          "sub": "psychological safety + truth",
+          "x": 155,
+          "y": 325,
+          "tone": "green"
+        },
+        {
+          "id": "rca",
+          "kind": "siem",
+          "label": "Contributing Factors",
+          "sub": "tools, rules, design",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "prep",
+          "kind": "server",
+          "label": "Stronger Defences",
+          "sub": "shared across teams",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "blame",
+          "to": "rca",
+          "dashed": true
+        },
+        {
+          "from": "blameless",
+          "to": "rca"
+        },
+        {
+          "from": "rca",
+          "to": "prep"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "blameless",
+          "to": "rca",
+          "pill": "honest context",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "rca",
+          "to": "prep",
+          "pill": "engineering fixes",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE PREMISE",
+          "text": "Assume responders acted rationally with what they saw.\nBlameless != zero accountability; owners still fix systems.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "14:05:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Review charter: inspect system design, alert tuning, and playbook clarity without scapegoating"
+        }
+      ],
+      "narration": {
+        "en": "Blameless does not mean ignoring accountability. It means assuming people acted reasonably given the signals in front of them, and putting accountability on improving the system. When engineers feel safe sharing near-misses, the team finds real architectural flaws fast."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Timeline Reconstruction & Root Cause Analysis",
+      "metrics": [
+        {
+          "label": "TIMEBASE",
+          "value": "UTC"
+        },
+        {
+          "label": "MTTD",
+          "value": "40 MIN"
+        },
+        {
+          "label": "MTTR",
+          "value": "50 MIN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "timeline-zone",
+          "label": "Reconstructing One Shared UTC Timeline",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "logs",
+          "kind": "siem",
+          "label": "1. Merge UTC Logs",
+          "sub": "IdP + mail + EDR + chat",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "gaps",
+          "kind": "database",
+          "label": "2. Measure MTTD/MTTR",
+          "sub": "spot delays & friction",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "whys",
+          "kind": "server",
+          "label": "3. Root Causes",
+          "sub": "multiple systemic factors",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "logs",
+          "to": "gaps"
+        },
+        {
+          "from": "gaps",
+          "to": "whys"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "logs",
+          "to": "gaps",
+          "pill": "02:00 entry -> 02:40 alert",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "gaps",
+          "to": "whys",
+          "pill": "5 Whys analysis",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TIMELINE + RCA",
+          "text": "02:00 UTC: Phish clicked -> 02:40 UTC: Alert fired (MTTD 40m)\n03:30 UTC: Eradication & restore complete (MTTR 50m)\nRoot factors: weak MFA + missing token-reuse rule",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:10:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "UTC timeline assembled across mail gateway, IdP, EDR, and incident chat"
+        }
+      ],
+      "narration": {
+        "en": "Next, the team reconstructs one factual UTC timeline across email, identity, EDR, and responder chat logs. Measuring Mean Time to Detect and Mean Time to Respond shows exactly where seconds or minutes slipped away, revealing multiple contributing factors rather than a single villain."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Replaying Where Visibility Fell Behind",
+      "metrics": [
+        {
+          "label": "PHISH",
+          "value": "02:00 UTC"
+        },
+        {
+          "label": "BLIND SPOT",
+          "value": "40 MIN"
+        },
+        {
+          "label": "DETECTIONS",
+          "value": "1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "replay-zone",
+          "label": "Post-Incident Path Replay · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "phish",
+          "kind": "attacker",
+          "label": "Phish Replay",
+          "sub": "02:00 UTC (T1566)",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Identity Provider",
+          "sub": "token reused (T1078)",
+          "x": 385,
+          "y": 200
+        },
+        {
+          "id": "app",
+          "kind": "database",
+          "label": "Internal Ledger",
+          "sub": "late alert at 02:40",
+          "x": 645,
+          "y": 200
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM Audit",
+          "sub": "missed IdP signal",
+          "x": 510,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "phish",
+          "to": "idp"
+        },
+        {
+          "from": "idp",
+          "to": "app"
+        },
+        {
+          "from": "idp",
+          "to": "siem",
+          "dashed": true,
+          "label": "gap identified"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "phish",
+          "to": "idp",
+          "pill": "token captured",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "idp",
+          "to": "app",
+          "pill": "40m unalerted access",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "40 MIN GAP",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "WHAT HAPPENED",
+          "tone": "alert",
+          "text": "02:00 Phish bypassed link filter (T1566)\n02:02 Token replayed from new IP (T1078)\n02:40 Share alert finally triggered",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "idp",
+          "to": "siem",
+          "pill": "rule missing at 02:02",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2 GAPS",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TIMELINE DISCOVERY",
+          "tone": "alert",
+          "text": "Gap 1: IdP IP-mismatch log wasn't alerted\nGap 2: Playbook lacked quick token-revoke step",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "02:02:10",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Session token reused from mismatched subnet (logged at info level, no rule fired)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "14:15:00",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Postmortem identified 38-minute telemetry gap between IdP event and SIEM alert",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Replaying the timeline shows why detection lagged. In Threat View, the session token was reused at 02:02 UTC, long before the 02:40 file alert. Flip to Defender View to see the exact systemic gap: the IdP recorded the IP mismatch, but no SIEM rule converted it into an alert."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Converting Gaps Into Corrective Detections",
+      "metrics": [
+        {
+          "label": "NEW RULES",
+          "value": "2 SIGMA"
+        },
+        {
+          "label": "TARGET MTTD",
+          "value": "<2 MIN"
+        },
+        {
+          "label": "TESTS",
+          "value": "PASSING"
+        }
+      ],
+      "zones": [
+        {
+          "id": "det-eng",
+          "label": "Postmortem -> Detection Engineering Pipeline",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "timeline",
+          "kind": "user",
+          "label": "Postmortem Finding",
+          "sub": "IdP token mismatch gap",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "sigma",
+          "kind": "server",
+          "label": "New Sigma Rule",
+          "sub": "alerts on IP/ASN hop",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "tested with replay log",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "timeline",
+          "to": "sigma"
+        },
+        {
+          "from": "sigma",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "timeline",
+          "to": "sigma",
+          "pill": "author detection rule",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "sigma",
+          "to": "siem",
+          "pill": "unit test -> deploy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CORRECTIVE DETECTION",
+          "tone": "alert",
+          "text": "Rule: Alert when session token IP/ASN changes mid-session\nReplay test: Fires at 02:02 UTC (cuts MTTD 40m -> <2m)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:25:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "New Sigma detection for mid-session IP change tested against Case #IR-201 logs"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "14:27:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Replay verification passed: projected MTTD reduced from 40m to under 2m"
+        }
+      ],
+      "narration": {
+        "en": "Every postmortem should turn painful surprises into fast future alerts. Orbit Bank's detection engineers write a Sigma rule for mid-session token IP changes and replay yesterday's raw logs to prove the rule now triggers within two minutes instead of forty."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Tracking Corrective Actions to Closure",
+      "metrics": [
+        {
+          "label": "ACTION ITEMS",
+          "value": "3 TRACKED"
+        },
+        {
+          "label": "OWNERS",
+          "value": "ASSIGNED"
+        },
+        {
+          "label": "CLOSURE",
+          "value": "VERIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tracking-zone",
+          "label": "Postmortem Action Tracking & Preventive Hardening",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "doc",
+          "kind": "user",
+          "label": "Postmortem Doc",
+          "sub": "agreed fixes + SLAs",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "backlog",
+          "kind": "server",
+          "label": "Tracked Backlog",
+          "sub": "FIDO2 + Sigma + Playbook",
+          "x": 405,
+          "y": 255,
+          "progress": {
+            "label": "actions completed",
+            "value": 33
+          }
+        },
+        {
+          "id": "prep",
+          "kind": "siem",
+          "label": "Updated Readiness",
+          "sub": "feeds Preparation",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "doc",
+          "to": "backlog"
+        },
+        {
+          "from": "backlog",
+          "to": "prep"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "doc",
+          "to": "backlog",
+          "pill": "owner + due date",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "progress",
+          "target": "backlog",
+          "value": 100,
+          "label": "actions completed"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "backlog",
+          "to": "prep",
+          "pill": "FIDO2 + rule live",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TRACKED ACTION ITEMS",
+          "tone": "defence",
+          "text": "1. Enforce FIDO2 MFA (Identity Team, 14d)\n2. Deploy token-IP Sigma rule (SOC, 3d)\n3. Update token-revoke playbook step (IR, 2d)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:40:00",
+          "source": "system",
+          "severity": "info",
+          "message": "3 corrective actions logged with named owners, due dates, and verification checks"
+        }
+      ],
+      "narration": {
+        "en": "A postmortem fails if its report gathers dust in a shared drive. Every corrective action—enforcing FIDO2 MFA, shipping the new Sigma rule, and updating the playbook—gets a named owner, a realistic due date, and verification before closing."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Closing ATT&CK Coverage Gaps After Review",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "IMPROVED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1566",
+          "techniqueName": "Phishing",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gap",
+          "kind": "attacker",
+          "label": "T1566 & T1078",
+          "sub": "reviewed path",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Heatmap",
+          "sub": "tracks closed gaps",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Security Program",
+          "sub": "continuous learning",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "gap",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gap",
+          "to": "siem",
+          "pill": "T1566 / T1078",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "FIDO2 + Sigma closed gap",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "POSTMORTEM ATT&CK MAP",
+          "tone": "defence",
+          "text": "T1566 Phishing -> FIDO2 blocks token replay\nT1078 Valid Accounts -> Sigma rule flags IP mismatch",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:45:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "MITRE ATT&CK coverage updated: T1566 and T1078 detection gaps closed"
+        }
+      ],
+      "narration": {
+        "en": "Tagging postmortem findings with MITRE ATT&CK updates the SOC's coverage map over time. Instead of hoping the same incident never happens again, Orbit Bank proves that T1566 phishing-resistant MFA and T1078 token-mismatch detections now close that exact path."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Fix Systems, Not Scapegoats",
+      "metrics": [
+        {
+          "label": "CULTURE",
+          "value": "BLAMELESS"
+        },
+        {
+          "label": "TIMELINE",
+          "value": "UTC FACTS"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tl",
+          "kind": "siem",
+          "label": "1. UTC Timeline",
+          "sub": "factual events + lags",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "sys",
+          "kind": "user",
+          "label": "2. Systemic RCA",
+          "sub": "no scapegoating",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "act",
+          "kind": "server",
+          "label": "3. Tracked Fixes",
+          "sub": "rules + owners + dates",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "tl",
+          "to": "sys"
+        },
+        {
+          "from": "sys",
+          "to": "act"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "tl",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "sys",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "act",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Keep reviews blameless so facts surface openly\n2. Reconstruct a UTC timeline & systemic root causes\n3. Ship corrective detections with owners & due dates",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "14:50:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Blameless postmortem workflow reviewed"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: blameless postmortems make Orbit Bank stronger after every incident. Build an honest UTC timeline, look for systemic root causes instead of scapegoats, and track new detections and architectural fixes all the way to verified completion."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do mature incident response teams run blameless postmortems instead of punishing individuals who clicked a link or missed an alert?",
+      "options": [
+        "Because blame discourages honest reporting and hides systemic tool, alert, or process flaws that need fixing",
+        "Because postmortems skip documenting timelines",
+        "Because no one is assigned to fix technical issues",
+        "Because security controls never fail on their own"
+      ],
+      "answer": 0,
+      "why": "Psychological safety surfaces accurate facts and focuses engineering effort on systemic guardrails that prevent repeat incidents."
+    },
+    {
+      "q": "What is the purpose of reconstructing a single UTC timeline across IdP, email, EDR, and responder logs?",
+      "options": [
+        "To convert all logs into local browser timezones",
+        "To establish exact event sequence, identify detection/containment lags (MTTD/MTTR), and expose blind spots",
+        "To delete low-severity log entries",
+        "To skip root cause analysis"
+      ],
+      "answer": 1,
+      "why": "An aligned UTC timeline reveals what happened in order and pinpoints where telemetry or alerts lagged behind."
+    },
+    {
+      "q": "Which postmortem output best prevents a 40-minute detection gap from happening again?",
+      "options": [
+        "Telling analysts to refresh their dashboard faster",
+        "Shipping a tested Sigma detection rule and validating it against replayed incident logs with an assigned owner and due date",
+        "Hiding the incident report from engineering teams",
+        "Disabling authentication logs during off hours"
+      ],
+      "answer": 1,
+      "why": "Corrective detections tested against real incident telemetry turn lessons learned into automated early warnings."
+    },
+    {
+      "q": "What does 'tracking action items to closure' require in a postmortem program?",
+      "options": [
+        "Listing vague wishes with no owners",
+        "Assigning each fix a named owner, priority, due date, and verification check before marking it done",
+        "Waiting until the next breach to review notes",
+        "Turning off MFA to simplify logins"
+      ],
+      "answer": 1,
+      "why": "Named owners, deadlines, and verification ensure postmortem lessons actually harden the environment."
+    }
+  ],
+  "glossary": [
+    "Blameless Postmortem",
+    "Timeline Reconstruction",
+    "Root Cause Analysis",
+    "MTTD",
+    "MTTR",
+    "Incident Response",
+    "Detection Engineering",
+    "Sigma Rule"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+    "https://www.sans.org/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+    "https://www.sans.org/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://attack.mitre.org/techniques/T1078/"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "linux-processes-logs",
+  "title": "Linux Processes, Services & Logs Cheat Sheet",
+  "module": "linux",
+  "tags": ["linux", "logs", "triage"],
+  "summary": "Essential triage commands to inspect active processes, map listening network sockets, check systemd services, and filter host logs with journalctl, grep, awk, and sed.",
+  "whenToUse": "Use during service troubleshooting or host incident triage to check what binaries are running, which ports are open, and what authentication logs show.",
+  "labWarning": "Inspect services and log files only on lab VMs or authorised hosts; system logs may contain usernames, source IPs, and session details.",
+  "groups": [
+    {
+      "name": "Process & socket inspection",
+      "commands": [
+        {
+          "cmd": "ps aux --sort=-%cpu | head -n 10",
+          "explain": "List running processes across all users with PID, resource usage, and full command lines sorted by CPU usage.",
+          "output": "USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND\nroot         412  0.4  0.8 168420 16210 ?        Ss   09:00   0:03 /usr/sbin/sshd -D\nwww-data    1088  0.2  1.1 215400 22900 ?        S    09:05   0:01 nginx: worker process",
+          "defenderSees": "Routine administrative check; unexpected process-listing bursts from service accounts can signal host enumeration."
+        },
+        {
+          "cmd": "ps -eo pid,ppid,user,stat,cmd --forest",
+          "explain": "Print a parent-child process tree to spot unusual child shells spawned by web services or scheduled jobs."
+        },
+        {
+          "cmd": "sudo ss -tulpn",
+          "explain": "Display listening TCP (-t) and UDP (-u) sockets (-l) with numeric ports (-n) and owning processes (-p).",
+          "output": "Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process\ntcp   LISTEN 0      128      127.0.0.1:5432      0.0.0.0:*     users:((\"postgres\",pid=910,fd=5))\ntcp   LISTEN 0      128        0.0.0.0:22        0.0.0.0:*     users:((\"sshd\",pid=412,fd=3))",
+          "defenderSees": "Queries kernel netlink socket tables locally without sending network packets."
+        }
+      ]
+    },
+    {
+      "name": "Systemd services & journalctl logs",
+      "commands": [
+        {
+          "cmd": "systemctl list-units --type=service --state=running",
+          "explain": "List currently active systemd services so administrators can confirm only approved daemons are running."
+        },
+        {
+          "cmd": "sudo systemctl status ssh --no-pager",
+          "explain": "Check whether the SSH daemon is active, see its main PID, and view the latest unit log entries."
+        },
+        {
+          "cmd": "sudo journalctl -u ssh --since \"2 hours ago\" -p info --no-pager",
+          "explain": "Filter systemd journal records for the SSH unit over the last two hours at info priority or higher.",
+          "output": "Nov 30 09:41:12 web01.corp.lab sshd[2410]: Accepted publickey for analyst from 192.168.56.20 port 51822 ssh2",
+          "defenderSees": "Privileged log query logged under sudo session activity."
+        }
+      ]
+    },
+    {
+      "name": "Log triage with grep, awk & sed",
+      "commands": [
+        {
+          "cmd": "grep -E \"Failed password|Invalid user\" /var/log/auth.log | tail -n 20",
+          "explain": "Search authentication logs with extended regex to review the most recent failed SSH login attempts.",
+          "output": "Nov 30 09:38:04 web01.corp.lab sshd[2398]: Failed password for invalid user admin from 192.168.56.99 port 44120 ssh2"
+        },
+        {
+          "cmd": "awk '/Failed password/ {for (i=1;i<=NF;i++) if ($i==\"from\") print $(i+1)}' /var/log/auth.log | sort | uniq -c | sort -nr",
+          "explain": "Extract the source IP after 'from' in failed login lines and rank the top offending addresses by attempt count.",
+          "output": "     14 192.168.56.99\n      2 10.10.20.44"
+        },
+        {
+          "cmd": "sed -n '/Nov 30 09:30/,/Nov 30 10:00/p' /var/log/syslog",
+          "explain": "Print only the log lines falling between two timestamps to focus triage around a specific incident window."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Running ss -tulpn without sudo and missing the Process column that identifies which binary owns a port",
+    "Leaving internal services bound to 0.0.0.0 instead of 127.0.0.1 when only local access is needed",
+    "Modifying live log files during triage instead of querying read-only logs or preserving evidence copies"
+  ],
+  "defence": [
+    "Bind local databases and internal tools to 127.0.0.1 or isolated management interfaces",
+    "Ship /var/log/auth.log and systemd journal logs off-host to a central SIEM to preserve tamper-resistant history",
+    "Disable unnecessary daemons with systemctl disable --now and re-verify open sockets after updates"
+  ],
+  "relatedLessons": [
+    "linux-processes-and-services",
+    "linux-text-tools",
+    "linux-logs-and-journalctl"
+  ],
+  "sources": [
+    "https://man7.org/linux/man-pages/man1/ps.1.html",
+    "https://man7.org/linux/man-pages/man8/ss.8.html",
+    "https://man7.org/linux/man-pages/man1/systemctl.1.html",
+    "https://man7.org/linux/man-pages/man1/journalctl.1.html",
+    "https://man7.org/linux/man-pages/man1/grep.1.html",
+    "https://man7.org/linux/man-pages/man1/gawk.1.html",
+    "https://man7.org/linux/man-pages/man1/sed.1.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

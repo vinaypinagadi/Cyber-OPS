@@ -1,0 +1,97 @@
+{
+  "id": "cloud-security",
+  "title": "Cloud Security & Zero Trust Cheat Sheet",
+  "module": "cloud-security",
+  "tags": ["cloud", "zero-trust"],
+  "summary": "Cloud security combines the provider-customer shared responsibility model, automated CSPM posture checks, Zero Trust workload identity, and continuous audit logging.",
+  "whenToUse": "Use when reviewing cloud accounts for misconfigurations, verifying Zero Trust service-to-service access, or auditing CloudTrail and VPC flow logs in a lab account.",
+  "labWarning": "Run posture checks and CLI queries only against your own sandbox cloud account or local cloud emulator (such as LocalStack in your .lab environment) with read-only audit credentials.",
+  "groups": [
+    {
+      "name": "Shared responsibility & CSPM checks",
+      "commands": [
+        {
+          "cmd": "aws s3api get-public-access-block --bucket app-artifacts.internal",
+          "explain": "Verify that Block Public Access is enabled at the bucket level (a customer responsibility in IaaS/storage).",
+          "output": "{\n  \"PublicAccessBlockConfiguration\": {\n    \"BlockPublicAcls\": true,\n    \"IgnorePublicAcls\": true,\n    \"BlockPublicPolicy\": true,\n    \"RestrictPublicBuckets\": true\n  }\n}",
+          "defenderSees": "CloudTrail records a read-only GetBucketPublicAccessBlock API call under the auditor IAM principal."
+        },
+        {
+          "cmd": "aws ec2 describe-instances --filters Name=instance-state-name,Values=running --query \"Reservations[].Instances[].[InstanceId,MetadataOptions.HttpTokens]\"",
+          "explain": "CSPM baseline check confirming EC2 instances require IMDSv2 session tokens ('required') instead of unprotected IMDSv1.",
+          "output": "[\n  [\"i-0a1b2c3d4e5f60001\", \"required\"]\n]",
+          "defenderSees": "CloudTrail logs DescribeInstances API activity; CSPM scanners trigger periodic read-only inventory spikes."
+        },
+        {
+          "cmd": "az security assessment list --query \"[].{Name:displayName,Status:status.code}\"",
+          "explain": "Inspect Microsoft Defender for Cloud posture assessments to spot unhealthy storage, network, or encryption controls.",
+          "defenderSees": "Azure Activity Log records read access to Microsoft.Security/assessments."
+        }
+      ]
+    },
+    {
+      "name": "Zero Trust service identity",
+      "commands": [
+        {
+          "cmd": "aws sts get-caller-identity",
+          "explain": "Confirm which short-lived IAM role or federated OIDC session is active before running any cloud operation.",
+          "output": "{\n  \"UserId\": \"AROALABEXAMPLE123456:ci-deploy.lab\",\n  \"Account\": \"123456789012\",\n  \"Arn\": \"arn:aws:sts::123456789012:assumed-role/lab-ci-role/ci-deploy.lab\"\n}",
+          "defenderSees": "STS logs GetCallerIdentity in CloudTrail with source IP (for example 198.51.100.14) and user agent."
+        },
+        {
+          "cmd": "az account get-access-token --resource https://vault.azure.net --query \"{expiresOn:expiresOn,tokenType:tokenType}\"",
+          "explain": "Verify that a workload receives a short-lived Managed Identity token rather than relying on static API keys or IP allowlists.",
+          "defenderSees": "Microsoft Entra ID logs managed identity token issuance with device/workload context and token lifetime."
+        },
+        {
+          "cmd": "openssl s_client -connect service-api.internal:8443 -cert client.crt -key client.key -CAfile mesh-ca.crt </dev/null",
+          "explain": "Test mutual TLS (mTLS) between microservices so both client and server cryptographically verify identity per NIST SP 800-207.",
+          "output": "Verification: OK\nVerify return code: 0 (ok)",
+          "defenderSees": "Service mesh Envoy/proxy access logs record TLS handshake status and verified SPIFFE/SAN client identity."
+        }
+      ]
+    },
+    {
+      "name": "CloudTrail & flow log auditing",
+      "commands": [
+        {
+          "cmd": "aws cloudtrail get-trail-status --name org-baseline-trail",
+          "explain": "Confirm CloudTrail is actively logging control-plane events and delivering records without errors.",
+          "output": "{\n  \"IsLogging\": true,\n  \"LatestDeliveryTime\": \"2026-11-30T04:55:00+00:00\"\n}",
+          "defenderSees": "CloudTrail records GetTrailStatus as an audit read; disabling trails triggers a high-severity CloudWatch/EventBridge alert."
+        },
+        {
+          "cmd": "aws logs filter-log-events --log-group-name /vpc/lab-flowlogs --filter-pattern \"[version, account, eni, srcaddr, dstaddr, srcport, dstport=22, protocol=6, packets, bytes, start, end, action=REJECT, logstatus]\"",
+          "explain": "Query VPC Flow Logs for rejected SSH attempts targeting internal lab subnets (such as 10.10.20.0/24) to validate network segmentation.",
+          "output": "2 123456789012 eni-01ab 203.0.113.45 10.10.20.12 51822 22 6 4 240 1796014000 1796014060 REJECT OK",
+          "defenderSees": "CloudWatch Logs records FilterLogEvents audit access; repeated REJECT bursts indicate boundary scanning against closed ports."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Assuming the cloud provider configures S3 public access blocks, security groups, or OS patches on your IaaS workloads",
+    "Allowing EC2 or container workloads to use IMDSv1 instead of enforcing IMDSv2 session tokens",
+    "Trusting private VPC IP ranges (such as 10.10.0.0/16) alone without per-request workload identity and mTLS",
+    "Enabling CloudTrail only in one region while attackers or misconfigurations touch unused regions"
+  ],
+  "defence": [
+    "Enforce account-wide Block Public Access, IMDSv2, and automated CSPM guardrails via Service Control Policies or Azure Policy",
+    "Adopt NIST SP 800-207 Zero Trust principles: authenticate every workload with short-lived federated tokens or mTLS certificates",
+    "Enable multi-region CloudTrail with log file integrity validation and centralise VPC Flow Logs into an immutable audit account",
+    "Alert immediately on control-plane tampering such as StopLogging, DeleteTrail, or opening 0.0.0.0/0 on admin ports"
+  ],
+  "relatedLessons": [
+    "cloud-shared-responsibility",
+    "cloud-misconfigurations",
+    "cloud-zero-trust",
+    "cloud-logging-and-monitoring"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/207/final",
+    "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html",
+    "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

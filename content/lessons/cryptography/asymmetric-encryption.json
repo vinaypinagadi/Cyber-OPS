@@ -1,0 +1,1091 @@
+{
+  "id": "crypto-asymmetric-encryption",
+  "route": "cryptography/asymmetric-encryption",
+  "module": "cryptography",
+  "submodule": "",
+  "title": "Cryptography: Asymmetric Encryption & Key Exchange",
+  "description": "Learn how public and private key pairs solve key distribution, how RSA, ECC, and Diffie-Hellman exchange secrets over untrusted links, and how Orbit Bank APIs combine them into hybrid encryption.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's mobile API gateway, 10.10.20.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Connecting to Orbit Bank Without a Pre-Shared Key",
+      "metrics": [
+        {
+          "label": "SHARED KEY",
+          "value": "None Yet"
+        },
+        {
+          "label": "LINK TRUST",
+          "value": "Untrusted"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "api-edge",
+          "label": "Orbit Bank API Edge · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Mobile Client",
+          "sub": "192.168.56.25",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "path",
+          "kind": "router",
+          "label": "Open Network",
+          "sub": "observable transit",
+          "x": 400,
+          "y": 225
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "api.orbitbank.lab",
+          "sub": "10.10.20.10:443",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "path"
+        },
+        {
+          "from": "path",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "api",
+          "pill": "Hello: need private session",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "KEY DISTRIBUTION PROBLEM",
+          "text": "Client: 192.168.56.25 | API: 10.10.20.10\nProblem: They have never met before!\nHow do they agree on a secret over open links?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:10:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Mobile client 192.168.56.25 initiating session with api.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Imagine a customer's mobile app connecting to api.orbitbank.lab for the first time. The app and the server cannot meet in person to trade an AES secret key beforehand. They need a way to establish a secret over an observable network."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Public vs Private Keys: RSA and ECC",
+      "metrics": [
+        {
+          "label": "KEY PAIR",
+          "value": "Public + Private"
+        },
+        {
+          "label": "RSA SIZE",
+          "value": "2048-3072 bit"
+        },
+        {
+          "label": "ECC SIZE",
+          "value": "256 bit"
+        }
+      ],
+      "zones": [
+        {
+          "id": "asym-zone",
+          "label": "Asymmetric Key Pair Model",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Mobile Client",
+          "sub": "has API Public Key",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "pubkey",
+          "kind": "cloud",
+          "label": "Public Key",
+          "sub": "safe to share",
+          "x": 400,
+          "y": 205,
+          "tone": "beige"
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Orbit Bank API",
+          "sub": "guards Private Key",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "api",
+          "to": "pubkey",
+          "dashed": true,
+          "label": "publishes"
+        },
+        {
+          "from": "client",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "pubkey",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "client",
+          "to": "api",
+          "pill": "Locked with Public Key",
+          "tone": "green",
+          "duration": 2.4
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "RSA vs ECC",
+          "text": "Public Key: shared openly (locks data)\nPrivate Key: kept secret (unlocks data)\nECC 256-bit matches RSA 3072-bit strength",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:11:05",
+          "source": "web",
+          "severity": "info",
+          "message": "Server advertised ECDSA/X25519 public key material in TLS certificate"
+        }
+      ],
+      "narration": {
+        "en": "Asymmetric cryptography solves key sharing using a matched key pair. Anyone can use the public key to lock a secret, while only the matching private key can unlock it. Classic RSA relies on large prime factoring, while modern ECC achieves equal strength with much smaller, faster 256-bit keys."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Diffie-Hellman & Hybrid Encryption in Orbit APIs",
+      "metrics": [
+        {
+          "label": "HANDSHAKE",
+          "value": "ECDHE (X25519)"
+        },
+        {
+          "label": "DATA CIPHER",
+          "value": "AES-256-GCM"
+        },
+        {
+          "label": "FORWARD SECRECY",
+          "value": "Enabled"
+        }
+      ],
+      "zones": [
+        {
+          "id": "kex-zone",
+          "label": "Step 1: Ephemeral Key Exchange",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "data-zone",
+          "label": "Step 2: Fast Symmetric Session",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Mobile Client",
+          "sub": "secret share a",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "kex",
+          "kind": "cloud",
+          "label": "ECDHE + HKDF",
+          "sub": "shared secret -> DEK",
+          "x": 325,
+          "y": 265
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Orbit Bank API",
+          "sub": "secret share b",
+          "x": 635,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "kex"
+        },
+        {
+          "from": "kex",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "api",
+          "pill": "Public Share A",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "api",
+          "to": "client",
+          "pill": "Public Share B + Cert",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.7,
+          "action": "flow",
+          "from": "client",
+          "to": "api",
+          "pill": "API JSON (AES-GCM)",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HYBRID ENCRYPTION (TLS 1.3)",
+          "text": "1. ECDHE agrees on shared secret without sending it\n2. HKDF derives fast AES-256-GCM session keys\n3. Bulk API traffic runs at symmetric speed",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.0,
+          "timestamp": "09:12:08",
+          "source": "web",
+          "severity": "info",
+          "message": "TLS 1.3 handshake complete: X25519 ECDHE + AES_256_GCM_SHA384"
+        }
+      ],
+      "narration": {
+        "en": "Asymmetric math is too slow for full API streams, so Orbit Bank uses hybrid encryption. During TLS 1.3 setup, client and API run Ephemeral Diffie-Hellman to derive the exact same secret independently without transmitting it. Both sides then switch immediately to fast AES-GCM for every API call."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Unauthenticated Key Exchange & AitM Interception",
+      "metrics": [
+        {
+          "label": "CERT CHECK",
+          "value": "Bypassed"
+        },
+        {
+          "label": "SESSION KEYS",
+          "value": "Split"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "api-zone",
+          "label": "Orbit Bank API Edge · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Mobile Client",
+          "sub": "192.168.56.25",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "aitm",
+          "kind": "attacker",
+          "label": "Rogue Proxy",
+          "sub": "192.168.56.99",
+          "x": 385,
+          "y": 195
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Orbit Bank API",
+          "sub": "10.10.20.10",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "TLS telemetry",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "aitm"
+        },
+        {
+          "from": "aitm",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "aitm",
+          "pill": "DH Share A",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "aitm",
+          "to": "api",
+          "pill": "Swapped Share M",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 2.4,
+          "action": "highlight",
+          "target": "aitm",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 1,
+          "value": "Key-A & Key-B",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "UNAUTHENTICATED DH RISK",
+          "tone": "alert",
+          "text": "Plain Diffie-Hellman proves math, NOT identity!\nWithout cert verification, a proxy negotiates\nseparate keys with client and server.",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "alert: untrusted cert",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: TLS Handshake Failure Spike\nReason: Unknown CA / pinned key mismatch\nClient aborted connection to 192.168.56.99",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:13:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "TLS handshake reset: client rejected self-signed certificate"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:13:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Suspected AitM proxy on 192.168.56.99 flagged via certificate mismatch",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Plain Diffie-Hellman hides traffic from passive listeners, but it cannot prove who is on the other end. If an app skips certificate checks, an active Adversary-in-the-Middle can swap key shares and sit in the middle. Switch to Defender View to watch the SIEM spot that handshake anomaly."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting TLS Downgrades & Cert Anomalies",
+      "metrics": [
+        {
+          "label": "FAILED TLS",
+          "value": "6"
+        },
+        {
+          "label": "WEAK CIPHERS",
+          "value": "Blocked"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Mobile Client",
+          "sub": "192.168.56.25",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Proxy",
+          "sub": "logs TLS metadata",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Orbit Bank API",
+          "sub": "10.10.20.10",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "TLS & CT alerts",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "api"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "fw",
+          "pill": "TLS_RSA / bad cert",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "handshake alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "7"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TLS TELEMETRY",
+          "tone": "alert",
+          "text": "Monitor handshake metadata:\n- Legacy TLS 1.0/1.1 or static RSA attempts\n- Unexpected Certificate Transparency issuers",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:14:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Deprecated static RSA key-exchange suite offered from 192.168.56.25"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:14:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Correlation alert: repeated TLS alert code 42 (bad_certificate)"
+        }
+      ],
+      "narration": {
+        "en": "Even without decrypting payloads, defenders inspect TLS handshake headers and client error telemetry. Edge proxies flag legacy static-RSA offers that lack forward secrecy, while Certificate Transparency logs warn if an unauthorized certificate appears for api.orbitbank.lab."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "TLS 1.3, Forward Secrecy & Cert Validation",
+      "metrics": [
+        {
+          "label": "PROTOCOL",
+          "value": "TLS 1.3"
+        },
+        {
+          "label": "FORWARD SECRECY",
+          "value": "ECDHE"
+        },
+        {
+          "label": "TRUST CHECK",
+          "value": "X.509 + Pin"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Authenticated Hybrid TLS 1.3 Channel",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Mobile Client",
+          "sub": "verifies CA + pin",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Hardened TLS Edge",
+          "sub": "TLS 1.3 + X25519",
+          "x": 385,
+          "y": 225,
+          "progress": {
+            "label": "tls hardening",
+            "value": 40
+          }
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Orbit Bank API",
+          "sub": "X.509 + HSM key",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "gw",
+          "pill": "TLS 1.3 ECDHE",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "gw",
+          "pill": "deny static RSA"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "gw",
+          "value": 100,
+          "label": "tls hardening"
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "gw",
+          "to": "api",
+          "pill": "verified AES-GCM",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Enforce TLS 1.3 (RFC 8446) with ECDHE\n2. Authenticate server with valid X.509 cert\n3. Drop static RSA for Forward Secrecy",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:15:02",
+          "source": "web",
+          "severity": "info",
+          "message": "TLS 1.3 enforced on api.orbitbank.lab; static RSA key transport disabled"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "09:15:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "Client verified X.509 certificate chain and established ECDHE session"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank secures its APIs by pairing asymmetric authentication with ephemeral key exchange. Enforcing TLS 1.3 mandates ECDHE so every session gets fresh keys and Forward Secrecy. Strict X.509 certificate validation ensures only the genuine Orbit Bank API can complete the handshake."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Key-Exchange Threats to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "AitM / Sniffer",
+          "sub": "T1557 · T1040",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1557 & T1040",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "checks cert alerts",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1557 / T1040",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "investigate proxy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1557 AitM -> Defeat with Cert Validation\nT1040 Sniffing -> Defeat with ECDHE Forward Secrecy",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped TLS and key-exchange detections to ATT&CK T1557 & T1040"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, proxy interception during key exchange maps to T1557 Adversary-in-the-Middle, while passive traffic capture maps to T1040 Network Sniffing. Verified certificates stop active impersonation, and ephemeral ECDHE protects recorded traffic against future key compromise."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Asymmetric Setup, Symmetric Speed",
+      "metrics": [
+        {
+          "label": "KEY EXCHANGE",
+          "value": "ECDHE"
+        },
+        {
+          "label": "IDENTITY",
+          "value": "X.509 Cert"
+        },
+        {
+          "label": "BULK CRYPTO",
+          "value": "AES-GCM"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Verify Identity",
+          "sub": "X.509 public key",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "kex",
+          "kind": "cloud",
+          "label": "ECDHE Secret",
+          "sub": "forward secrecy",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "AES-GCM Session",
+          "sub": "fast hybrid API",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "kex"
+        },
+        {
+          "from": "kex",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "client",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "kex",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "api",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Public/Private keys remove pre-shared secret pain\n2. ECDHE creates fresh session keys safely\n3. Hybrid TLS pairs ECDHE auth with AES-GCM speed",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for asymmetric encryption quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: asymmetric keys let strangers verify identity and agree on a secret without meeting first. Diffie-Hellman derives session keys safely, while certificates block impersonation. Real APIs like Orbit Bank combine both worlds into hybrid encryption for speed and trust."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why do Orbit Bank's APIs use hybrid encryption instead of encrypting all API responses directly with RSA?",
+      "options": [
+        "Asymmetric algorithms are much slower and size-limited, so they establish a fast symmetric key for bulk data",
+        "RSA keys expire after a single HTTP packet",
+        "Symmetric encryption cannot use keys longer than 64 bits",
+        "Browsers do not support asymmetric cryptography"
+      ],
+      "answer": 0,
+      "why": "Hybrid encryption uses asymmetric key exchange (ECDHE) and certificates for setup, then switches to symmetric AEAD (AES-GCM) for high-throughput API payloads."
+    },
+    {
+      "q": "What does ephemeral Diffie-Hellman (ECDHE) let two endpoints do over an observable network?",
+      "options": [
+        "Bypass X.509 certificates permanently",
+        "Derive the same shared secret independently without transmitting the secret itself",
+        "Encrypt files using a fixed password hash",
+        "Replace TCP handshakes with ARP broadcasts"
+      ],
+      "answer": 1,
+      "why": "Diffie-Hellman allows client and server to combine ephemeral secret shares with public parameters so both arrive at an identical shared secret."
+    },
+    {
+      "q": "Why is unauthenticated Diffie-Hellman vulnerable to an Adversary-in-the-Middle (T1557)?",
+      "options": [
+        "Diffie-Hellman uses symmetric keys only",
+        "Without certificate or signature verification, an active interceptor can establish separate keys with each party",
+        "Diffie-Hellman sends private keys in plaintext headers",
+        "Attackers can always factor 256-bit ECC curves in milliseconds"
+      ],
+      "answer": 1,
+      "why": "DH alone does not prove who holds the peer share; server authentication via signed X.509 certificates prevents key-substitution proxies."
+    },
+    {
+      "q": "Which property guarantees past captured TLS sessions remain unreadable even if Orbit Bank's server private key leaks later?",
+      "options": ["Forward Secrecy", "ECB Block Mode", "Deterministic Hashing", "Static ARP"],
+      "answer": 0,
+      "why": "Forward Secrecy (provided by ephemeral ECDHE in TLS 1.3) discards per-session key shares after the handshake, isolating past traffic."
+    }
+  ],
+  "glossary": [
+    "Asymmetric Encryption",
+    "Public Key",
+    "Private Key",
+    "Diffie-Hellman",
+    "ECDHE",
+    "Hybrid Encryption",
+    "RSA",
+    "ECC",
+    "Forward Secrecy",
+    "X.509 Certificate"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://csrc.nist.gov/pubs/sp/800/56/a/r3/final",
+    "https://datatracker.ietf.org/doc/html/rfc8017",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://csrc.nist.gov/pubs/sp/800/56/a/r3/final",
+    "https://datatracker.ietf.org/doc/html/rfc8017",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ]
+}

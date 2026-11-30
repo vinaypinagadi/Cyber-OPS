@@ -1,0 +1,1185 @@
+{
+  "id": "web-csrf-and-ssrf",
+  "route": "web-security/csrf-and-ssrf",
+  "module": "web-security",
+  "title": "Web Security: CSRF & SSRF Defences",
+  "description": "Contrast Cross-Site Request Forgery (CSRF) and Server-Side Request Forgery (SSRF) in Orbit Bank's lab, and learn how anti-CSRF tokens, SameSite cookies, egress URL allowlists, and IMDSv2 close both trust boundaries.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank customer portal (portal.orbitbank.lab, 10.10.20.10) and cloud webhook fetcher (10.10.30.25)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1189",
+      "techniqueName": "Drive-by Compromise",
+      "url": "https://attack.mitre.org/techniques/T1189/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1552",
+      "techniqueName": "Unsecured Credentials",
+      "url": "https://attack.mitre.org/techniques/T1552/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Two Trust Boundaries at Orbit Bank",
+      "metrics": [
+        {
+          "label": "TRUST BOUNDARIES",
+          "value": "2"
+        },
+        {
+          "label": "FORGED REQUESTS",
+          "value": "0"
+        },
+        {
+          "label": "DEFENCE LAYERS",
+          "value": "READY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "client-zone",
+          "label": "Customer Browser · 198.51.100.14",
+          "x": 45,
+          "y": 128,
+          "width": 230,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "orbit-cloud",
+          "label": "Orbit Bank VPC · 10.10.30.0/24",
+          "x": 300,
+          "y": 120,
+          "width": 450,
+          "height": 295,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "customer",
+          "kind": "user",
+          "label": "Logged-In User",
+          "sub": "session cookie active",
+          "x": 160,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.20.10",
+          "x": 420,
+          "y": 215
+        },
+        {
+          "id": "fetcher",
+          "kind": "server",
+          "label": "Avatar Fetcher",
+          "sub": "10.10.30.25",
+          "x": 420,
+          "y": 325
+        },
+        {
+          "id": "metadata",
+          "kind": "cloud",
+          "label": "Metadata API",
+          "sub": "169.254.169.254",
+          "x": 640,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "customer",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "fetcher",
+          "dashed": true
+        },
+        {
+          "from": "fetcher",
+          "to": "metadata",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "customer",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fetcher",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ARCHITECTURE SCOPE",
+          "text": "Browser -> Portal (CSRF boundary)\nServer -> Internal VPC (SSRF boundary)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Orbit Bank lab active: portal.orbitbank.lab and VPC 10.10.30.0/24 online"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's web security lab. Modern web apps cross two very different trust boundaries: the browser sending requests on behalf of a logged-in customer, and the backend server fetching external resources on behalf of the app. Weak checks on the first lead to CSRF, while weak checks on the second lead to SSRF."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "CSRF vs SSRF: Who Makes the Request?",
+      "metrics": [
+        {
+          "label": "CSRF SENDER",
+          "value": "Browser"
+        },
+        {
+          "label": "SSRF SENDER",
+          "value": "Server"
+        },
+        {
+          "label": "CONFUSED DEPUTY",
+          "value": "YES"
+        }
+      ],
+      "zones": [
+        {
+          "id": "csrf-side",
+          "label": "CSRF · Abuses Browser Cookies",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 287,
+          "tone": "pink"
+        },
+        {
+          "id": "ssrf-side",
+          "label": "SSRF · Abuses Server Reach",
+          "x": 405,
+          "y": 120,
+          "width": 345,
+          "height": 295,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "User Browser",
+          "sub": "auto-sends cookies",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "trusts session cookie",
+          "x": 310,
+          "y": 265
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Backend App",
+          "sub": "10.10.30.25",
+          "x": 490,
+          "y": 265
+        },
+        {
+          "id": "internal",
+          "kind": "database",
+          "label": "Internal Service",
+          "sub": "10.10.30.90",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "portal"
+        },
+        {
+          "from": "app",
+          "to": "internal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "browser",
+          "to": "portal",
+          "pill": "cross-site + cookie",
+          "tone": "pink",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "app",
+          "to": "internal",
+          "pill": "server fetches URL",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CORE DISTINCTION",
+          "text": "CSRF: Tricks victim's browser into acting\nSSRF: Tricks backend server into fetching",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "CSRF targets client-side ambient credentials; SSRF targets server-side network position"
+        }
+      ],
+      "narration": {
+        "en": "Both bugs are confused-deputy problems, meaning a trusted component is tricked into misusing its authority. In Cross-Site Request Forgery, the deputy is the victim's browser, which automatically attaches session cookies to cross-site requests. In Server-Side Request Forgery, the deputy is the application server itself, which can reach private internal addresses."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Why Ambient Cookies and Open URLs Fail",
+      "metrics": [
+        {
+          "label": "COOKIE ATTACHED",
+          "value": "AUTO"
+        },
+        {
+          "label": "TARGET REACH",
+          "value": "INTERNAL"
+        },
+        {
+          "label": "VALIDATION",
+          "value": "MISSING"
+        }
+      ],
+      "zones": [
+        {
+          "id": "web-zone",
+          "label": "Request Mechanics · Missing Verification",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 287,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "thirdparty",
+          "kind": "cloud",
+          "label": "External Page",
+          "sub": "promo.partner-demo.lab",
+          "x": 145,
+          "y": 205
+        },
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Customer Browser",
+          "sub": "holds session cookie",
+          "x": 325,
+          "y": 205
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "no CSRF token check",
+          "x": 515,
+          "y": 205
+        },
+        {
+          "id": "metadata",
+          "kind": "cloud",
+          "label": "Instance Metadata",
+          "sub": "169.254.169.254",
+          "x": 655,
+          "y": 320
+        },
+        {
+          "id": "fetcher",
+          "kind": "server",
+          "label": "URL Previewer",
+          "sub": "no URL allowlist",
+          "x": 455,
+          "y": 320
+        }
+      ],
+      "edges": [
+        {
+          "from": "thirdparty",
+          "to": "browser"
+        },
+        {
+          "from": "browser",
+          "to": "portal"
+        },
+        {
+          "from": "fetcher",
+          "to": "metadata",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "thirdparty",
+          "to": "browser",
+          "pill": "auto-submit form",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "browser",
+          "to": "portal",
+          "pill": "POST + Cookie",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "flow",
+          "from": "fetcher",
+          "to": "metadata",
+          "pill": "GET /latest/meta-data",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ROOT CAUSES",
+          "text": "CSRF: State change relies solely on cookies\nSSRF: User controls outbound fetch destination",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "10:02:10",
+          "source": "web",
+          "severity": "warn",
+          "message": "POST /account/email accepted without anti-CSRF token or Origin verification"
+        },
+        {
+          "at": 3.8,
+          "timestamp": "10:02:12",
+          "source": "web",
+          "severity": "warn",
+          "message": "URL preview endpoint accepted unvalidated destination string"
+        }
+      ],
+      "narration": {
+        "en": "CSRF works whenever a state-changing endpoint relies only on a session cookie for proof of intent, because browsers attach that cookie even if another website submits the form. SSRF works when an endpoint takes a user-supplied URL—such as a profile avatar or webhook—and fetches it without checking whether the resolved IP is private or link-local."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Testing Cross-Site Forgery and Metadata Reach",
+      "metrics": [
+        {
+          "label": "CSRF CHECK",
+          "value": "VULNERABLE"
+        },
+        {
+          "label": "SSRF TARGET",
+          "value": "IMDSv1"
+        },
+        {
+          "label": "SIEM ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-vpc",
+          "label": "Orbit Bank Environment · 10.10.20.0/24 & 10.10.30.0/24",
+          "x": 298,
+          "y": 120,
+          "width": 452,
+          "height": 300,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "External Origin",
+          "sub": "203.0.113.45",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Edge WAF",
+          "sub": "inspects headers",
+          "x": 355,
+          "y": 205
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.20.10",
+          "x": 545,
+          "y": 205
+        },
+        {
+          "id": "metadata",
+          "kind": "cloud",
+          "label": "Metadata API",
+          "sub": "169.254.169.254",
+          "x": 660,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates egress",
+          "x": 415,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "metadata",
+          "dashed": true
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "portal",
+          "pill": "forged POST + fetch URL",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "portal",
+          "to": "metadata",
+          "pill": "GET 169.254.169.254",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "REACHED",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "1. Cross-origin POST accepted (no CSRF token)\n2. Server fetched link-local metadata endpoint",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "Origin mismatch + IMDS probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "Origin: untrusted-lab.test != portal.orbitbank.lab\nEgress: app-svc -> 169.254.169.254 (alert)",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:03:20",
+          "source": "web",
+          "severity": "warn",
+          "message": "POST /api/transfer received with mismatched Origin header and missing X-CSRF-Token"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:03:21",
+          "source": "firewall",
+          "severity": "alert",
+          "message": "Outbound HTTP GET from 10.10.20.10 toward 169.254.169.254 flagged",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "10:03:22",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Correlation rule triggered: potential SSRF probing cloud metadata service",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In an authorised test against Orbit Bank's staging portal, two findings stand out. A cross-origin POST completes because the server ignores the missing anti-CSRF token, and the URL preview feature lets the server reach 169.254.169.254. Switch to Defender View to see the Origin mismatch and link-local egress alert appear in the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Forged Origins and Internal Egress",
+      "metrics": [
+        {
+          "label": "ORIGIN MISMATCH",
+          "value": "FLAGGED"
+        },
+        {
+          "label": "IMDS PROBES",
+          "value": "3"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "10.10.20.10",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Egress Proxy",
+          "sub": "logs outbound HTTP",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates anomalies",
+          "x": 635,
+          "y": 215
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "triages alert",
+          "x": 520,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "portal",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "portal",
+          "to": "proxy",
+          "pill": "169.254.169.254",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "proxy",
+          "to": "siem",
+          "pill": "egress alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SIEM DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "CSRF: Sec-Fetch-Site: cross-site on POST\nSSRF: App server querying RFC 1918 / 169.254",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:04:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "HTTP log: Sec-Fetch-Site=cross-site with missing CSRF header on state-changing route"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "10:04:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Egress anomaly: web tier attempted connection to link-local 169.254.169.254"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "10:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Incident #OB-205 created: Review egress proxy logs and metadata IAM role usage"
+        }
+      ],
+      "narration": {
+        "en": "Defenders catch both flaws early by watching request metadata and outbound traffic. Modern browsers send Origin and Sec-Fetch-Site headers that reveal cross-site POST attempts, while egress proxies and host firewalls immediately flag web servers trying to contact private subnets or the link-local metadata address."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Tokens, SameSite, Allowlists, and IMDSv2",
+      "metrics": [
+        {
+          "label": "CSRF DEFENCE",
+          "value": "TOKEN + LAX"
+        },
+        {
+          "label": "SSRF DEFENCE",
+          "value": "ALLOWLIST"
+        },
+        {
+          "label": "METADATA",
+          "value": "IMDSv2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Orbit Bank Stack",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Browser",
+          "sub": "SameSite=Strict cookie",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Orbit Portal",
+          "sub": "verifies CSRF token",
+          "x": 360,
+          "y": 205,
+          "progress": {
+            "label": "controls active",
+            "value": 50
+          }
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Filter",
+          "sub": "blocks 169.254 & RFC1918",
+          "x": 360,
+          "y": 325
+        },
+        {
+          "id": "metadata",
+          "kind": "cloud",
+          "label": "IMDSv2 Service",
+          "sub": "requires PUT token",
+          "x": 635,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "metadata",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "browser",
+          "to": "portal",
+          "pill": "POST + X-CSRF-Token",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "fw",
+          "pill": "deny 169.254"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "portal",
+          "value": 100,
+          "label": "controls active"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "HARDENING CHECKLIST",
+          "tone": "defence",
+          "text": "CSRF: Synchronizer Token + SameSite=Lax/Strict\nSSRF: Domain/IP allowlist + no redirects\nCloud: Enforce IMDSv2 (http-tokens=required)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:05:01",
+          "source": "web",
+          "severity": "info",
+          "message": "CSRF middleware rejected forged request lacking valid synchronizer token"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:05:02",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Egress filter denied outbound request to private/link-local IP; IMDSv2 enforced"
+        }
+      ],
+      "narration": {
+        "en": "To stop CSRF, combine unpredictable server-validated synchronizer tokens with SameSite cookies, and never use GET for state changes. To stop SSRF, map user selections to safe IDs or strict domain allowlists, disable HTTP redirects, block private and link-local ranges at the firewall, and require IMDSv2 session tokens for cloud metadata."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Web Request Forgery to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/06"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1189",
+          "techniqueName": "Drive-by Compromise",
+          "url": "https://attack.mitre.org/techniques/T1189/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1552",
+          "techniqueName": "Unsecured Credentials",
+          "url": "https://attack.mitre.org/techniques/T1552/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "Web App",
+          "sub": "T1189 / T1190",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detection",
+          "sub": "maps T1190 & T1552",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "AppSec & SOC",
+          "sub": "validates controls",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "web",
+          "to": "siem",
+          "pill": "T1189 / T1190 / T1552",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "containment",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1189: Browser-triggered cross-site lure\nT1190: Public web endpoint SSRF flaw\nT1552: Cloud metadata credential exposure",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped CSRF/SSRF telemetry to MITRE ATT&CK T1189, T1190, and T1552"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, browser-borne lures map to T1189 Drive-by Compromise, exploiting exposed server fetchers maps to T1190 Exploit Public-Facing Application, and querying cloud metadata for temporary keys falls under T1552 Unsecured Credentials. Mapping alerts to these techniques helps teams align WAF rules, egress policies, and IAM hardening."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Verify Intent and Outbound Targets",
+      "metrics": [
+        {
+          "label": "CSRF FIX",
+          "value": "TOKENS"
+        },
+        {
+          "label": "SSRF FIX",
+          "value": "ALLOWLIST"
+        },
+        {
+          "label": "CLOUD FIX",
+          "value": "IMDSv2"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "csrf",
+          "kind": "laptop",
+          "label": "Anti-CSRF Layer",
+          "sub": "Tokens + SameSite",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "ssrf",
+          "kind": "firewall",
+          "label": "Egress Allowlist",
+          "sub": "Blocks internal IPs",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "imds",
+          "kind": "cloud",
+          "label": "IMDSv2 Policy",
+          "sub": "Session token required",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "csrf",
+          "to": "ssrf"
+        },
+        {
+          "from": "ssrf",
+          "to": "imds"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "csrf",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "ssrf",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "imds",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Pair anti-CSRF tokens with SameSite cookies\n2. Validate outbound URLs via strict allowlists\n3. Enforce IMDSv2 & block link-local egress",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for CSRF & SSRF knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To recap: CSRF abuses a browser's automatic cookies, while SSRF abuses a server's internal network access. Defend against CSRF using synchronizer tokens and SameSite cookies, and defend against SSRF using strict destination allowlists, egress filtering, disabled redirects, and IMDSv2."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the key architectural difference between CSRF and SSRF?",
+      "options": [
+        "CSRF causes the victim's browser to send an unwanted authenticated request, whereas SSRF causes the backend server to make an unintended request",
+        "CSRF only affects databases, whereas SSRF only affects CSS stylesheets",
+        "CSRF requires physical access to the server, whereas SSRF uses Wi-Fi beacons",
+        "There is no difference; both terms describe SQL injection"
+      ],
+      "answer": 0,
+      "why": "CSRF exploits browser-attached credentials such as session cookies, while SSRF exploits the server's own network position to reach internal or external targets."
+    },
+    {
+      "q": "Why does OWASP recommend combining SameSite cookies with an anti-CSRF synchronizer token?",
+      "options": [
+        "Because SameSite alone replaces TLS encryption",
+        "Because SameSite relies on browser enforcement and does not cover every cross-site vector or older browser, so server-side token validation provides essential defence in depth",
+        "Because synchronizer tokens disable all HTTP POST requests",
+        "Because SameSite cookies allow any external site to read JSON responses"
+      ],
+      "answer": 1,
+      "why": "SameSite is a strong browser-level layer, but server-side validation of an unpredictable synchronizer token ensures state changes cannot proceed without proof of origin."
+    },
+    {
+      "q": "How does enforcing IMDSv2 help protect cloud instances against SSRF?",
+      "options": [
+        "It moves the metadata service to a public domain name",
+        "It requires a PUT request with a custom header to obtain a short-lived session token before metadata can be read, blocking simple GET-based SSRF",
+        "It turns off all outbound HTTPS traffic permanently",
+        "It stores IAM keys inside browser cookies"
+      ],
+      "answer": 1,
+      "why": "Basic SSRF primitives that only trigger HTTP GET requests cannot supply the required PUT-generated session token, receiving 401 Unauthorized from IMDSv2."
+    },
+    {
+      "q": "Which combination provides the strongest protection when a server must fetch user-specified external webhooks?",
+      "options": [
+        "A small denylist blocking only the string 'localhost' while following all redirects",
+        "Allowing any scheme such as file:// and gopher://",
+        "Validating against a strict domain/IP allowlist, resolving once safely, disabling HTTP redirects, and blocking RFC 1918 and 169.254.0.0/16 at the egress firewall",
+        "Passing the raw URL in a hidden HTML form field"
+      ],
+      "answer": 2,
+      "why": "Denylists and unpinned redirects are easily bypassed; positive allowlists paired with disabled redirects and network-layer egress blocks prevent internal probing."
+    }
+  ],
+  "glossary": [
+    "CSRF",
+    "Synchronizer Token",
+    "SameSite",
+    "SSRF",
+    "IMDSv2",
+    "Egress Filtering",
+    "RFC 1918",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Server-Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/csrf",
+    "https://portswigger.net/web-security/ssrf",
+    "https://attack.mitre.org/techniques/T1190/"
+  ],
+  "sources": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Server-Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/csrf",
+    "https://portswigger.net/web-security/ssrf",
+    "https://attack.mitre.org/techniques/T1190/"
+  ]
+}

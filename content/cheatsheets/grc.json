@@ -1,0 +1,87 @@
+{
+  "id": "grc",
+  "title": "GRC: NIST CSF 2.0, ISO 27001 & Risk Cheat Sheet",
+  "module": "grc",
+  "tags": ["grc", "compliance", "governance"],
+  "summary": "Governance, Risk, and Compliance (GRC) connects engineering controls to business risk using NIST CSF 2.0, ISO/IEC 27001 Annex A, regulatory mandates (GDPR, PCI DSS), and structured risk registers.",
+  "whenToUse": "Use when mapping technical security controls to audit frameworks, scoring inherent vs residual risk, scoping GDPR or PCI DSS obligations, or preparing audit evidence.",
+  "labWarning": "Apply these control mappings and risk-scoring templates within authorized governance assessments and lab exercises—confirm formal legal or regulatory interpretations with qualified counsel and auditors.",
+  "groups": [
+    {
+      "name": "NIST CSF 2.0 & ISO 27001:2022 mapping",
+      "commands": [
+        {
+          "cmd": "NIST CSF 2.0 Functions: Govern (GV) -> Identify (ID) -> Protect (PR) -> Detect (DE) -> Respond (RS) -> Recover (RC)",
+          "explain": "CSF 2.0 introduces Govern (GV) as the overarching function tying policy, roles, risk appetite, and supply-chain oversight to technical Identify-through-Recover controls.",
+          "defenderSees": "Security leadership tracks maturity per CSF function and links operational metrics (asset coverage, MFA adoption, MTTD/MTTR) to board KPIs."
+        },
+        {
+          "cmd": "ISO/IEC 27001:2022 Annex A Themes: Organizational (37) | People (8) | Physical (14) | Technological (34)",
+          "explain": "ISO 27001:2022 groups 93 Annex A controls into four themes, documented in a Statement of Applicability (SoA) detailing which controls apply and how each is enforced.",
+          "defenderSees": "ISMS audits validate that system logs, access reviews, and backup restore records prove each 'Included' SoA control operates consistently."
+        },
+        {
+          "cmd": "Audit Evidence Chain: Policy Standard -> Technical Enforcement -> Timestamped Telemetry -> Periodic Access/Config Review",
+          "explain": "Auditors verify both control design (written standard) and operating effectiveness (immutable logs showing the control ran across the entire review period)."
+        }
+      ]
+    },
+    {
+      "name": "GDPR & PCI DSS v4.0 engineering controls",
+      "commands": [
+        {
+          "cmd": "GDPR Technical Controls: Data Minimization | Encryption & Pseudonymization | DSR Export & Erasure | 72-Hour Breach Notification",
+          "explain": "Build GDPR safeguards into data systems by collecting minimal personal data, encrypting records at rest/in transit, automating Data Subject Requests, and logging breach timelines.",
+          "defenderSees": "DLP alerts, database access audit trails, and incident response timelines document personal-data handling and breach triage within 72 hours."
+        },
+        {
+          "cmd": "PCI DSS v4.0 Scope & Controls: Tokenize Payments | Segment CDE VLANs | Enforce MFA on All CDE Access | FIM & Centralized SIEM Logs",
+          "explain": "Reduce PCI DSS audit scope by tokenizing card data via a validated processor and isolating any remaining Cardholder Data Environment (CDE) systems with strict MFA and monitoring.",
+          "defenderSees": "Segmentation test results, MFA authentication logs, and tamper-evident log retention prove CDE isolation and continuous monitoring."
+        }
+      ]
+    },
+    {
+      "name": "Risk register scoring & treatment",
+      "commands": [
+        {
+          "cmd": "Inherent Risk = Likelihood (1-5) x Impact (1-5) -> Apply Safeguards -> Residual Risk",
+          "explain": "Score exposure before controls (inherent risk), attach implemented preventive/detective controls, and recalculate remaining exposure (residual risk) against organizational appetite.",
+          "output": "Risk: Unencrypted DB snapshot | Inherent: 4x5=20 (Critical) | Control: KMS AES-256 + IAM RBAC | Residual: 1x5=5 (Low)",
+          "defenderSees": "Risk owners review residual scores quarterly and escalate items exceeding appetite to executive governance."
+        },
+        {
+          "cmd": "Risk Treatment Paths: Mitigate (add controls) | Transfer (insurance/vendor) | Avoid (retire risky workflow) | Accept (executive sign-off)",
+          "explain": "Every risk exceeding tolerance requires a documented treatment plan, assigned owner, target due date, and time-bound executive approval if formally accepted."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Treating compliance frameworks as once-a-year spreadsheet exercises instead of continuous automated control telemetry",
+    "Accepting high risks informally in chat messages without a named risk owner, business justification, and expiration date",
+    "Failing to segment PCI DSS payment systems, unintentionally pulling corporate laptops and shared subnets into audit scope",
+    "Confusing inherent risk with residual risk or omitting likelihood when prioritizing remediation"
+  ],
+  "defence": [
+    "Automate audit evidence collection from CI/CD gates, cloud posture scanners, IAM access reviews, and SIEM alert logs",
+    "Anchor security roadmaps to NIST CSF 2.0 Govern/Protect/Detect outcomes and keep the ISO 27001 Statement of Applicability current",
+    "Shrink regulatory scope through data minimization, payment tokenization, strict network segmentation, and envelope encryption",
+    "Maintain a living risk register with clear owners, control mappings, remediation SLAs, and expiring risk-acceptance exceptions"
+  ],
+  "relatedLessons": [
+    "grc-nist-csf-2",
+    "grc-iso-27001",
+    "grc-compliance-gdpr-pci",
+    "grc-risk-registers",
+    "grc-audits-and-policies"
+  ],
+  "sources": [
+    "https://www.nist.gov/cyberframework",
+    "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+    "https://www.iso.org/standard/27001",
+    "https://gdpr-info.eu/",
+    "https://www.pcisecuritystandards.org/standards/pci-dss/"
+  ],
+  "lastReviewed": "2026-11-30"
+}

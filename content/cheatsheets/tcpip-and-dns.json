@@ -1,0 +1,90 @@
+{
+  "id": "tcpip-and-dns",
+  "title": "TCP/IP, DNS & HTTP Cheat Sheet",
+  "module": "networking",
+  "tags": ["network", "dns", "tcp"],
+  "summary": "Diagnostic guide for querying DNS records, checking DNSSEC validation flags, verifying HTTPS/TLS headers, and inspecting TCP 3-way handshake and teardown states.",
+  "whenToUse": "Use when troubleshooting name resolution failures, verifying DNSSEC and TLS 1.3 security headers on lab servers, or diagnosing stalled TCP handshakes.",
+  "labWarning": "Direct DNS queries and HTTP header checks only at your own lab resolvers and test servers (such as .lab zones or RFC 5737 addresses).",
+  "groups": [
+    {
+      "name": "DNS lookups & DNSSEC verification",
+      "commands": [
+        {
+          "cmd": "dig @192.168.56.2 portal.corp.lab A +noall +answer",
+          "explain": "Query a specific lab DNS resolver for an A record and print only the clean answer line.",
+          "output": "portal.corp.lab.        300     IN      A       10.10.30.80",
+          "defenderSees": "UDP/53 DNS query recorded in internal resolver query logs and DNS telemetry."
+        },
+        {
+          "cmd": "dig @192.168.56.2 corp.lab DNSKEY +dnssec +multi",
+          "explain": "Fetch DNSSEC keys and RRSIG signatures; verify the 'ad' (Authenticated Data) header flag when testing a validating resolver.",
+          "defenderSees": "DNSSEC-enabled (DO bit set) query visible in authoritative and recursive DNS logs."
+        },
+        {
+          "cmd": "nslookup -type=MX corp.lab 192.168.56.2",
+          "explain": "Query mail-exchanger (MX) or other DNS record types (TXT, NS, PTR) when dig is unavailable on a host."
+        }
+      ]
+    },
+    {
+      "name": "HTTP headers & HTTPS verification",
+      "commands": [
+        {
+          "cmd": "curl -I https://portal.corp.lab",
+          "explain": "Send an HTTP HEAD request to inspect status codes, redirects, and security headers (HSTS, CSP) without fetching the response body.",
+          "output": "HTTP/2 200 \nstrict-transport-security: max-age=31536000; includeSubDomains\ncontent-type: text/html; charset=utf-8",
+          "defenderSees": "HTTP HEAD / request logged in reverse-proxy and web server access logs."
+        },
+        {
+          "cmd": "curl -vI --tlsv1.3 https://portal.corp.lab",
+          "explain": "Verify TLS 1.3 handshake negotiation, certificate SAN matching, and HTTP headers in one verbose check.",
+          "defenderSees": "TLS 1.3 handshake and HEAD request logged by the web gateway."
+        }
+      ]
+    },
+    {
+      "name": "TCP handshake & teardown states",
+      "commands": [
+        {
+          "cmd": "ss -tan state syn-sent",
+          "explain": "Find outbound TCP connections stuck in SYN-SENT (SYN transmitted without SYN-ACK—often caused by silent firewall drops or unreachable ports).",
+          "defenderSees": "Local socket check; packet captures on the wire show repeated TCP SYN retries."
+        },
+        {
+          "cmd": "ss -tan state syn-recv",
+          "explain": "List half-open server sockets waiting for the client's final ACK in the 3-way handshake (large counts can indicate SYN flooding)."
+        },
+        {
+          "cmd": "ss -tan '( sport = :443 or dport = :443 )'",
+          "explain": "Observe ESTABLISHED, FIN-WAIT, and TIME-WAIT socket states on port 443 during active transfers and clean TCP teardowns."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Assuming the absence of the DNSSEC 'ad' flag means a zone failed validation when querying a non-validating stub resolver",
+    "Passing curl -k (--insecure) to bypass certificate errors instead of fixing trust chains or SAN hostnames",
+    "Mistaking normal TIME-WAIT sockets after graceful FIN teardown for a connection leak or DoS condition"
+  ],
+  "defence": [
+    "Sign zones with DNSSEC and require internal hosts to query validated recursive resolvers with RPZ filtering",
+    "Enforce HTTPS with TLS 1.3, automated certificate renewal, and Strict-Transport-Security (HSTS) headers",
+    "Enable kernel SYN cookies (net.ipv4.tcp_syncookies = 1) and firewall rate limits to absorb half-open SYN bursts"
+  ],
+  "relatedLessons": [
+    "networking-tcp-vs-udp",
+    "networking-tcp-handshake-teardown",
+    "networking-dns",
+    "networking-http-and-https"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc9293",
+    "https://datatracker.ietf.org/doc/html/rfc1035",
+    "https://datatracker.ietf.org/doc/html/rfc4033",
+    "https://datatracker.ietf.org/doc/html/rfc9110",
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://man7.org/linux/man-pages/man8/ss.8.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

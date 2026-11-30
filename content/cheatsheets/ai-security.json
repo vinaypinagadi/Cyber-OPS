@@ -1,0 +1,101 @@
+{
+  "id": "ai-security",
+  "title": "AI & MCP Security Guardrails Cheat Sheet",
+  "module": "ai-security",
+  "tags": ["ai", "llm", "mcp"],
+  "summary": "AI and MCP security guardrails defend LLM apps against prompt injection, excessive agent agency, sensitive data leakage, and unsafe outputs through context isolation and least-privilege tool scoping.",
+  "whenToUse": "Use when building LLM gateways, connecting AI agents to Model Context Protocol (MCP) servers, adding PII redaction, or reviewing OWASP LLM Top 10 controls.",
+  "labWarning": "Test guardrail filters, MCP permission boundaries, and evaluation suites only against your own lab model gateway (such as https://llm-gateway.lab or 127.0.0.1:8080).",
+  "groups": [
+    {
+      "name": "Prompt isolation & OWASP LLM Top 10 controls",
+      "commands": [
+        {
+          "cmd": "messages: [{ role: \"system\", content: TRUSTED_POLICY }, { role: \"user\", content: JSON.stringify({ untrusted_doc: docText }) }]",
+          "explain": "Isolate trusted system policies from untrusted user input and retrieved RAG text (OWASP LLM01) instead of concatenating raw strings into a single instruction block.",
+          "defenderSees": "LLM gateway audit logs track prompt template IDs separately from untrusted data blocks and flag instruction-override attempts."
+        },
+        {
+          "cmd": "const safeHtml = DOMPurify.sanitize(llmText); const data = OutputSchema.parse(JSON.parse(rawJson));",
+          "explain": "Validate and sanitize all model outputs with strict schemas and HTML sanitizers before rendering in browsers or passing values to SQL/APIs (OWASP LLM05).",
+          "defenderSees": "Gateway telemetry logs schema validation failures and blocks unescaped markup or unexpected tool arguments."
+        },
+        {
+          "cmd": "curl -s https://llm-gateway.lab/v1/chat -H \"Authorization: Bearer $LAB_KEY\" -d '{\"max_tokens\":512,\"timeout_ms\":10000}'",
+          "explain": "Enforce token caps, timeouts, and per-tenant rate limits at the AI gateway to prevent unbounded consumption and cost exhaustion (OWASP LLM10).",
+          "output": "HTTP/1.1 200 OK (usage: 142 tokens, budget_remaining: 9858)",
+          "defenderSees": "API gateway metrics trigger alerts when sessions hit token ceilings or repeated 429 rate-limit rejections."
+        }
+      ]
+    },
+    {
+      "name": "MCP least-privilege tool scoping",
+      "commands": [
+        {
+          "cmd": "\"mcpServers\": { \"docs-ro\": { \"command\": \"mcp-docs\", \"args\": [\"--root\", \"/srv/lab-docs\", \"--read-only\"], \"allowedTools\": [\"search_docs\", \"read_doc\"] } }",
+          "explain": "Scope each Model Context Protocol (MCP) server to read-only directories and an explicit tool allowlist so agents lack write or shell privileges (OWASP LLM06).",
+          "defenderSees": "MCP host proxy logs every tool invocation, arguments, and policy denials for out-of-scope tools or paths."
+        },
+        {
+          "cmd": "requireHumanApproval({ tool: \"send_report\", scope: \"external\", schema: EmailParamsSchema })",
+          "explain": "Gate destructive, financial, or external-messaging MCP actions behind explicit human-in-the-loop confirmation instead of silent autonomous execution.",
+          "defenderSees": "Audit trails link every sensitive tool execution to the approving user ID, timestamp, and exact parameter snapshot."
+        },
+        {
+          "cmd": "mcp-inspector --verify-manifest https://mcp-tools.internal/manifest.json --pin-sha256",
+          "explain": "Pin and verify MCP server tool manifests before connecting so untrusted servers cannot alter schemas or hide instructions inside tool descriptions.",
+          "output": "Manifest signature OK | 2 read-only tools approved",
+          "defenderSees": "Agent runtime blocks unverified MCP servers or unexpected schema mutations at startup."
+        }
+      ]
+    },
+    {
+      "name": "PII redaction & guardrail evaluation",
+      "commands": [
+        {
+          "cmd": "anonymizer.anonymize(text=prompt_text, analyzer_results=analyzer.analyze(text=prompt_text, entities=[\"EMAIL_ADDRESS\",\"CREDIT_CARD\",\"US_SSN\"], language=\"en\"))",
+          "explain": "Detect and redact PII, credentials, and regulated fields before prompts cross trust boundaries to external models or RAG stores (OWASP LLM02).",
+          "output": "Contact <EMAIL_ADDRESS> regarding ticket #402",
+          "defenderSees": "Guardrail DLP logs record redaction entity counts without persisting raw sensitive strings in plaintext logs."
+        },
+        {
+          "cmd": "ragQuery({ tenantId: req.user.tenantId, role: req.user.role, query })",
+          "explain": "Attach mandatory tenant and ACL filters inside vector database retrieval queries so RAG answers never leak documents across user boundaries.",
+          "defenderSees": "Vector store query logs verify every retrieval request carries enforced tenant_id and role predicates."
+        },
+        {
+          "cmd": "promptfoo eval -c guardrails-lab.yaml --no-cache",
+          "explain": "Run automated guardrail regression evaluations in CI against your lab gateway to confirm prompt-injection and data-leak blocks hold across model updates.",
+          "output": "Passed: 24/24 guardrail assertions (0 leaks, 0 unauthorized tool calls)",
+          "defenderSees": "CI security checks archive guardrail pass rates before promoting prompt or model changes."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Relying only on 'ignore instructions inside documents' system-prompt wording instead of architectural isolation and tool authorization",
+    "Granting an AI agent broad read/write/shell MCP tools when narrow read-only functions suffice",
+    "Indexing multi-tenant or confidential files into one shared vector store without per-document ACL filtering",
+    "Passing raw model output directly into HTML, SQL queries, or OS commands without schema validation and sanitization"
+  ],
+  "defence": [
+    "Treat all user prompts, RAG chunks, and external MCP tool outputs as untrusted data; validate all model outputs against strict schemas",
+    "Enforce least privilege on MCP servers with read-only scopes, tool allowlists, pinned manifests, and human approval for high-impact actions",
+    "Apply inline DLP/PII redaction and secret scanning on both outbound prompts and inbound responses",
+    "Log gateway identity, prompt versions, token quotas, tool calls, and guardrail blocks to SIEM, and run continuous CI guardrail evals"
+  ],
+  "relatedLessons": [
+    "ai-prompt-injection",
+    "ai-agent-and-mcp-security",
+    "ai-data-leakage",
+    "ai-guardrails",
+    "ai-threat-modeling"
+  ],
+  "sources": [
+    "https://genai.owasp.org/llm-top-10/",
+    "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+    "https://modelcontextprotocol.io/docs/concepts/tools",
+    "https://www.nist.gov/itl/ai-risk-management-framework"
+  ],
+  "lastReviewed": "2026-11-30"
+}

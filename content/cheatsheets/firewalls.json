@@ -1,0 +1,95 @@
+{
+  "id": "firewalls",
+  "title": "Firewalls & Policy Design Cheat Sheet",
+  "module": "network-identity",
+  "tags": ["network", "firewall", "defence"],
+  "summary": "Host and perimeter firewalls enforce least-privilege network flows by denying unexpected inbound and outbound traffic by default.",
+  "whenToUse": "Use when hardening lab servers, inspecting active Linux packet-filter rules, or designing segmented ingress and egress policies.",
+  "labWarning": "Apply and test firewall changes inside your own virtual lab (such as 192.168.56.0/24 or 10.10.0.0/16) and keep console access open so you do not lock yourself out over SSH.",
+  "groups": [
+    {
+      "name": "UFW default-deny & service rules",
+      "commands": [
+        {
+          "cmd": "sudo ufw default deny incoming && sudo ufw default deny outgoing",
+          "explain": "Establish a strict default-deny baseline for both inbound and outbound traffic before adding explicit allow rules.",
+          "output": "Default incoming policy changed to 'deny'\nDefault outgoing policy changed to 'deny'",
+          "defenderSees": "Policy change events recorded in /var/log/syslog and systemd journalctl for host configuration auditing."
+        },
+        {
+          "cmd": "sudo ufw allow in from 192.168.56.0/24 to any port 22 proto tcp",
+          "explain": "Allow SSH administration only from the trusted lab management subnet instead of exposing port 22 everywhere.",
+          "output": "Rule added"
+        },
+        {
+          "cmd": "sudo ufw allow out to 10.10.10.53 port 53 proto udp && sudo ufw allow out to any port 443 proto tcp",
+          "explain": "Permit required DNS queries to the internal resolver and outbound HTTPS while blocking arbitrary egress ports.",
+          "defenderSees": "Unapproved outbound connection attempts appear as [UFW BLOCK] records in /var/log/ufw.log."
+        },
+        {
+          "cmd": "sudo ufw status numbered",
+          "explain": "List active UFW rules in top-down evaluation order with rule numbers for safe review or removal.",
+          "output": "Status: active\n     To                         Action      From\n     --                         ------      ----\n[ 1] 22/tcp                     ALLOW IN    192.168.56.0/24\n[ 2] 10.10.10.53 53/udp         ALLOW OUT   Anywhere\n[ 3] 443/tcp                    ALLOW OUT   Anywhere"
+        }
+      ]
+    },
+    {
+      "name": "Inspecting nftables & iptables rulesets",
+      "commands": [
+        {
+          "cmd": "sudo nft list ruleset",
+          "explain": "Inspect all active nftables tables, base chains, default policies, and stateful rules in the Linux kernel.",
+          "output": "table inet filter {\n  chain input {\n    type filter hook input priority filter; policy drop;\n    ct state established,related accept\n    ip saddr 192.168.56.0/24 tcp dport 22 accept\n  }\n}",
+          "defenderSees": "Privilege elevation via sudo is logged in /var/log/auth.log and auditd when operators query kernel rules."
+        },
+        {
+          "cmd": "sudo nft add rule inet filter input ip saddr 198.51.100.40 tcp dport 443 ct state new log prefix \"WEB_IN: \" accept",
+          "explain": "Log and accept new HTTPS connections from a lab test client (198.51.100.40) using stateful connection tracking.",
+          "defenderSees": "Kernel logs emit WEB_IN: entries with SRC=198.51.100.40, DST=10.10.20.10, and DPT=443 for SIEM correlation."
+        },
+        {
+          "cmd": "sudo iptables -L -v -n --line-numbers",
+          "explain": "Inspect legacy iptables chains with numeric addresses, line indices, and packet/byte hit counters.",
+          "output": "Chain INPUT (policy DROP 14 packets, 840 bytes)\nnum   pkts bytes target     prot opt in     out     source               destination\n1      240 19200 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED"
+        }
+      ]
+    },
+    {
+      "name": "Egress verification & socket checks",
+      "commands": [
+        {
+          "cmd": "nc -zv -w 3 172.16.20.10 445",
+          "explain": "Test from a client host whether outbound SMB access to 172.16.20.10:445 is blocked by egress filtering.",
+          "output": "nc: connect to 172.16.20.10 port 445 (tcp) timed out: Operation now in progress",
+          "defenderSees": "Host and perimeter firewall logs show blocked outbound SYN attempts toward port 445—a classic lateral-movement signal."
+        },
+        {
+          "cmd": "sudo ss -tulpn",
+          "explain": "List listening TCP and UDP sockets alongside owning processes to confirm firewall allow rules match real services.",
+          "output": "Netid State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process\ntcp   LISTEN 0      128    192.168.56.10:22   0.0.0.0:*         users:((\"sshd\",pid=812,fd=3))\ntcp   LISTEN 0      511    0.0.0.0:443        0.0.0.0:*         users:((\"nginx\",pid=945,fd=6))",
+          "defenderSees": "Process and socket enumeration commands appear in endpoint telemetry when auditing or investigating a host."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Enabling default-deny incoming before adding an explicit SSH allow rule for your management subnet",
+    "Leaving outbound traffic wide open with default-allow egress, enabling unrestricted reverse shells and exfiltration",
+    "Placing a broad ACCEPT rule above a specific DROP rule in top-down rule evaluation",
+    "Hardening IPv4 iptables rules while leaving IPv6 traffic unfiltered in ip6tables"
+  ],
+  "defence": [
+    "Enforce default-deny on both ingress and egress chains and document every permitted port and destination",
+    "Use nftables inet tables so IPv4 and IPv6 packets follow one unified policy without blind spots",
+    "Place stateful established,related rules early and enable rate-limited drop logging for SIEM alerting",
+    "Segment management subnets (such as 192.168.56.0/24) from DMZ and internal server VLANs"
+  ],
+  "relatedLessons": ["netsec-firewalls", "netsec-tcpip-and-dns-for-defenders"],
+  "sources": [
+    "https://wiki.nftables.org/wiki-nftables/index.php/Quick_reference-nftables_in_10_minutes",
+    "https://help.ubuntu.com/community/UFW",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Network_Segmentation_Cheat_Sheet.html",
+    "https://datatracker.ietf.org/doc/html/rfc1918"
+  ],
+  "lastReviewed": "2026-11-30"
+}

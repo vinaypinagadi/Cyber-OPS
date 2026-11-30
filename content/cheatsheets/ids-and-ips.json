@@ -1,0 +1,95 @@
+{
+  "id": "ids-and-ips",
+  "title": "IDS & IPS Monitoring Cheat Sheet",
+  "module": "network-identity",
+  "tags": ["network", "ids", "soc"],
+  "summary": "Intrusion detection (IDS) observes mirrored traffic to alert SOC analysts, while inline intrusion prevention (IPS) drops malicious flows in real time.",
+  "whenToUse": "Use when writing or reviewing Suricata and Snort signatures, validating sensor configurations, or tuning noisy alerts in a SOC lab.",
+  "labWarning": "Test inline IPS drop rules in passive alert mode on lab traffic (such as 192.168.56.0/24 or 10.10.0.0/16) before blocking live subnets to avoid dropping legitimate traffic.",
+  "groups": [
+    {
+      "name": "Suricata & Snort signature structure",
+      "commands": [
+        {
+          "cmd": "alert http $EXTERNAL_NET any -> $HOME_NET any (msg:\"LAB HTTP Admin Probe\"; flow:established,to_server; http.uri; content:\"/admin-console\"; nocase; sid:1000101; rev:1;)",
+          "explain": "Anatomy of a Suricata IDS rule: action (alert), protocol (http), 5-tuple header, direction, and inspection options with unique sid and revision.",
+          "defenderSees": "Writes an event_type:\"alert\" record to /var/log/suricata/eve.json containing signature_id 1000101 and alert.action:\"allowed\"."
+        },
+        {
+          "cmd": "drop tcp $HOME_NET any -> $EXTERNAL_NET any (msg:\"LAB Block Cleartext Telnet Egress\"; flow:established,to_server; app-layer-protocol:telnet; sid:1000102; rev:1;)",
+          "explain": "Inline IPS signature using the drop action so Suricata actively discards outbound Telnet sessions rather than only logging them.",
+          "defenderSees": "In inline IPS mode, eve.json records alert.action:\"blocked\" and the client connection times out."
+        },
+        {
+          "cmd": "alert tcp $EXTERNAL_NET any -> $HOME_NET 22 (msg:\"LAB SSH Brute-Force Threshold\"; flow:to_server; flags:S; threshold:type both, track by_src, count 15, seconds 10; sid:1000103; rev:1;)",
+          "explain": "Rate-based Snort/Suricata detection filter that triggers one alert per source IP only after 15 SYN packets arrive within 10 seconds.",
+          "defenderSees": "Prevents SIEM flooding during brute-force probes by emitting one consolidated alert per 10-second burst."
+        }
+      ]
+    },
+    {
+      "name": "Sensor validation, updates & IPS mode",
+      "commands": [
+        {
+          "cmd": "sudo suricata -T -c /etc/suricata/suricata.yaml",
+          "explain": "Run a configuration and rule syntax test without starting packet capture before deploying changes.",
+          "output": "Notice: suricata: Configuration provided was successfully loaded. Exiting.",
+          "defenderSees": "Validation exit status confirms no broken syntax or duplicate signature IDs exist before reload."
+        },
+        {
+          "cmd": "sudo suricata-update && sudo suricatasc -c reload-rules",
+          "explain": "Fetch curated signatures with suricata-update and hot-reload them via the Unix control socket without restarting the engine.",
+          "output": "{\"message\": \"done\", \"return\": \"OK\"}",
+          "defenderSees": "Engine status logs record the rule reload event and updated active signature count."
+        },
+        {
+          "cmd": "sudo suricata -c /etc/suricata/suricata.yaml -q 0",
+          "explain": "Run Suricata in inline Linux NFQUEUE IPS mode (queue 0) so matching drop rules actively discard packets.",
+          "defenderSees": "Packets handed from nftables or iptables NFQUEUE receive NF_ACCEPT or NF_DROP verdicts recorded in eve.json."
+        }
+      ]
+    },
+    {
+      "name": "Alert triage & false-positive suppression",
+      "commands": [
+        {
+          "cmd": "jq -c 'select(.event_type==\"alert\") | {timestamp, src_ip, dest_ip, sig:.alert.signature, sid:.alert.signature_id, action:.alert.action}' /var/log/suricata/eve.json | head -n 3",
+          "explain": "Query eve.json alerts cleanly to inspect source, destination, triggered signature, and IDS vs IPS verdict.",
+          "output": "{\"timestamp\":\"2026-11-30T09:15:10.120000+0000\",\"src_ip\":\"198.51.100.25\",\"dest_ip\":\"10.10.20.10\",\"sig\":\"LAB HTTP Admin Probe\",\"sid\":1000101,\"action\":\"allowed\"}",
+          "defenderSees": "Structured JSON fields allow SOC analysts to filter high-severity alerts and group noisy signatures rapidly."
+        },
+        {
+          "cmd": "jq -c 'select(.flow_id==192837465544)' /var/log/suricata/eve.json",
+          "explain": "Correlate all protocol records (HTTP, DNS, TLS, flow, and alert) belonging to one session using its shared flow_id.",
+          "output": "{\"event_type\":\"http\",\"flow_id\":192837465544,\"src_ip\":\"198.51.100.25\",\"http\":{\"hostname\":\"portal.lab\",\"url\":\"/admin-console\"}}\n{\"event_type\":\"alert\",\"flow_id\":192837465544,\"alert\":{\"signature_id\":1000101,\"action\":\"allowed\"}}"
+        },
+        {
+          "cmd": "suppress gen_id 1, sig_id 1000101, track by_src, ip 10.10.5.20",
+          "explain": "Add a threshold.conf suppression rule to silence expected alerts from an authorised internal scanner (10.10.5.20) without blinding the rule elsewhere.",
+          "defenderSees": "Alerts from 10.10.5.20 for sid 1000101 are suppressed while probes from any other host still fire normally."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Configuring drop rules on a passive TAP/SPAN IDS sensor and expecting traffic to be blocked",
+    "Promoting an entire public ruleset straight to drop in IPS mode without baseline alert tuning",
+    "Disabling a noisy signature globally instead of scoping suppression to a verified host or subnet",
+    "Omitting flow direction and protocol buffers (like http.uri), causing slow inspection and false positives"
+  ],
+  "defence": [
+    "Stage new signatures in passive alert mode first and promote only verified high-confidence rules via drop.conf",
+    "Preserve detection coverage by using targeted threshold.conf suppressions for known administrative scanners",
+    "Pivot on flow_id in eve.json to verify alerts with surrounding HTTP, DNS, and TLS metadata",
+    "Combine network IDS/IPS visibility with endpoint logs and TLS telemetry so encrypted channels are still monitored"
+  ],
+  "relatedLessons": ["netsec-ids-and-ips"],
+  "sources": [
+    "https://docs.suricata.io/en/latest/rules/index.html",
+    "https://docs.suricata.io/en/latest/ips/index.html",
+    "https://docs.suricata.io/en/latest/output/eve/eve-json-output.html",
+    "https://docs.suricata.io/en/latest/rule-management/index.html",
+    "https://www.snort.org/documents"
+  ],
+  "lastReviewed": "2026-11-30"
+}

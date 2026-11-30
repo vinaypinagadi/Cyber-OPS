@@ -1,0 +1,1024 @@
+{
+  "id": "foundations-risk-likelihood-impact",
+  "route": "security-foundations/risk-likelihood-impact",
+  "module": "security-foundations",
+  "title": "Foundations: Risk, Likelihood & Impact",
+  "description": "Learn how defenders define assets, threats, and vulnerabilities under NIST SP 800-30, score risk using Likelihood x Impact, and choose between Mitigate, Transfer, Accept, or Avoid.",
+  "level": "beginner",
+  "scenario": "Orbit Bank quarterly risk register review for Ledger DB (10.10.40.20) & VPN Gateway (198.51.100.10)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1498",
+      "techniqueName": "Network Denial of Service",
+      "url": "https://attack.mitre.org/techniques/T1498/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Prioritising Orbit Bank's Security Backlog",
+      "metrics": [
+        {
+          "label": "ASSETS",
+          "value": "3 CRITICAL"
+        },
+        {
+          "label": "OPEN FINDINGS",
+          "value": "12"
+        },
+        {
+          "label": "BUDGET",
+          "value": "FINITE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "risk-scope",
+          "label": "Orbit Bank Risk Scope · Tier 3 Systems",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "Edge VPN Portal",
+          "sub": "198.51.100.10",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Customer Web App",
+          "sub": "10.10.30.80",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Core Ledger DB",
+          "sub": "10.10.40.20",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "vpn",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "ledger"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "vpn",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "highlight",
+          "target": "portal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "highlight",
+          "target": "ledger",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THE DEFENDER DILEMMA",
+          "text": "Every team has limited hours and budget.\nRisk management decides which issues to fix first.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:00:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Quarterly risk assessment opened for Orbit Bank core assets"
+        }
+      ],
+      "narration": {
+        "en": "No security team can fix every minor warning on day one. Orbit Bank's defenders have a dozen open audit items across their VPN gateway, web portal, and ledger database. Risk management gives them a clear, repeatable way to decide what deserves immediate action."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Assets, Threats, Vulnerabilities & Risk",
+      "metrics": [
+        {
+          "label": "FORMULA",
+          "value": "L x I"
+        },
+        {
+          "label": "STANDARD",
+          "value": "NIST 800-30"
+        },
+        {
+          "label": "OUTPUT",
+          "value": "RISK SCORE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "risk-model",
+          "label": "Core Risk Vocabulary · NIST SP 800-30",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Threat Source",
+          "sub": "capability + intent",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "vuln",
+          "kind": "server",
+          "label": "Vulnerability",
+          "sub": "unpatched edge flaw",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "asset",
+          "kind": "database",
+          "label": "Asset & Impact",
+          "sub": "customer balances",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "vuln",
+          "label": "may trigger"
+        },
+        {
+          "from": "vuln",
+          "to": "asset",
+          "label": "causes harm"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "vuln",
+          "pill": "Likelihood",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "vuln",
+          "to": "asset",
+          "pill": "Impact",
+          "tone": "threat",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE DEFINITIONS",
+          "text": "Asset: What holds value | Vulnerability: A weakness\nThreat: Who/what could exploit it | Risk = Likelihood x Impact",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:01:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Risk evaluated as a function of Threat Likelihood and Business Impact"
+        }
+      ],
+      "narration": {
+        "en": "Four terms keep risk discussions crystal clear. An asset is something valuable, like customer ledger data. A vulnerability is a weakness, such as an unpatched service. A threat is an actor or event capable of exploiting that weakness. Risk combines the likelihood of an event happening with the impact if it succeeds."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Scoring with a Likelihood x Impact Matrix",
+      "metrics": [
+        {
+          "label": "SCALE",
+          "value": "1 to 5"
+        },
+        {
+          "label": "LOW RISK",
+          "value": "1 - 6"
+        },
+        {
+          "label": "CRITICAL",
+          "value": "15 - 25"
+        }
+      ],
+      "zones": [
+        {
+          "id": "matrix-zone",
+          "label": "Qualitative & Semi-Quantitative Risk Scoring",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "likelihood",
+          "kind": "siem",
+          "label": "Likelihood (1-5)",
+          "sub": "exposure + ease",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "impact",
+          "kind": "database",
+          "label": "Impact (1-5)",
+          "sub": "financial / legal / ops",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "register",
+          "kind": "server",
+          "label": "Risk Register",
+          "sub": "ranks priorities",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "likelihood",
+          "to": "register"
+        },
+        {
+          "from": "impact",
+          "to": "register"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "likelihood",
+          "to": "register",
+          "pill": "L = 5 (Internet-facing)",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "impact",
+          "to": "register",
+          "pill": "I = 5 (Ledger Data)",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SCORING EXAMPLE",
+          "tone": "defence",
+          "text": "Unpatched Internet VPN: L=5 x I=5 -> Score 25 (Critical)\nIsolated Printer Banner: L=2 x I=1 -> Score 2  (Low)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "13:02:15",
+          "source": "system",
+          "severity": "info",
+          "message": "Risk matrix calculated: Internet-exposed VPN flaw ranked #1 (25/25)"
+        }
+      ],
+      "narration": {
+        "en": "In a 5-by-5 matrix, teams score both Likelihood and Impact from 1 to 5 and multiply them. A flaw on an internet-facing VPN gateway with a path toward the ledger scores high on both axes—making it critical. A minor banner warning on an isolated lab printer scores low, so it waits behind urgent work."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "High-Risk Path: Exposed Edge Vulnerability",
+      "metrics": [
+        {
+          "label": "LIKELIHOOD",
+          "value": "HIGH (5)"
+        },
+        {
+          "label": "IMPACT",
+          "value": "CRITICAL (5)"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "bank-net",
+          "label": "Exposed Perimeter -> Core · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scanner",
+          "kind": "attacker",
+          "label": "External Probe",
+          "sub": "203.0.113.50",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "Unpatched Edge App",
+          "sub": "198.51.100.10",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "10.10.40.20",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "tracks CVE & edge hits",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "scanner",
+          "to": "vpn"
+        },
+        {
+          "from": "vpn",
+          "to": "ledger",
+          "dashed": true
+        },
+        {
+          "from": "vpn",
+          "to": "siem",
+          "dashed": true,
+          "label": "edge telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "scanner",
+          "to": "vpn",
+          "pill": "probes known CVE",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "highlight",
+          "target": "ledger",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "WHY SCORE = 25 (CRITICAL)",
+          "tone": "alert",
+          "text": "High Likelihood: Internet-exposed + public scanner noise\nHigh Impact: Direct network reachability to Ledger tier",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "vpn",
+          "to": "siem",
+          "pill": "edge probe spike",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "6",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "RISK TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Automated probes targeting unpatched edge service\nRisk Register Item #OB-R1 escalated to IMMEDIATE",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:04:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "External vulnerability probes hitting 198.51.100.10 from 203.0.113.50",
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "13:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Risk item OB-R1 (Score 25): public-facing exposure with path to 10.10.40.20",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Let us see why context changes a risk score dramatically. When an unpatched edge service faces external probes and also shares a route to the Ledger database, both likelihood and impact surge. Flip to Defender View to watch SIEM threat intelligence escalate that risk item immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Using Telemetry to Recalculate Likelihood",
+      "metrics": [
+        {
+          "label": "INHERENT RISK",
+          "value": "25"
+        },
+        {
+          "label": "CONTROL GAP",
+          "value": "1 EDGE"
+        },
+        {
+          "label": "ALERTS",
+          "value": "6"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Vulnerability & Threat Signals",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scanner",
+          "kind": "laptop",
+          "label": "Vuln Scanner",
+          "sub": "inventory feed",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "ids",
+          "kind": "firewall",
+          "label": "Perimeter IDS",
+          "sub": "active probe signals",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Risk Dashboard",
+          "sub": "merges CVEs + alerts",
+          "x": 580,
+          "y": 285
+        }
+      ],
+      "edges": [
+        {
+          "from": "scanner",
+          "to": "siem",
+          "dashed": true,
+          "label": "asset + CVE"
+        },
+        {
+          "from": "ids",
+          "to": "siem",
+          "label": "live threat feed"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "scanner",
+          "to": "siem",
+          "pill": "Critical Asset + CVE",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "ids",
+          "to": "siem",
+          "pill": "Active Scanning",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "LIVING RISK ASSESSMENT",
+          "tone": "alert",
+          "text": "Inherent Risk = before controls\nResidual Risk = after patching, segmentation & monitoring",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:05:10",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Correlated asset criticality (Tier 1) with active external scanning telemetry"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "13:05:12",
+          "source": "siem",
+          "severity": "info",
+          "message": "SLA timer triggered: emergency patch window approved for 198.51.100.10"
+        }
+      ],
+      "narration": {
+        "en": "Modern risk assessment is continuous, not a once-a-year spreadsheet. Combining asset criticality, vulnerability scan findings, and live IDS alerts tells defenders when inherent risk has spiked and helps measure how much residual risk remains after controls are applied."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "The Four Risk Treatment Options",
+      "metrics": [
+        {
+          "label": "TREATMENT",
+          "value": "MITIGATE"
+        },
+        {
+          "label": "INHERENT",
+          "value": "25"
+        },
+        {
+          "label": "RESIDUAL",
+          "value": "4 (LOW)"
+        }
+      ],
+      "zones": [
+        {
+          "id": "treatment-zone",
+          "label": "Risk Treatment Decisions · Mitigate, Transfer, Accept, Avoid",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mitigate",
+          "kind": "firewall",
+          "label": "Mitigate",
+          "sub": "patch + segment + MFA",
+          "x": 150,
+          "y": 250,
+          "progress": {
+            "label": "risk reduced",
+            "value": 35
+          }
+        },
+        {
+          "id": "transfer",
+          "kind": "cloud",
+          "label": "Transfer / Avoid",
+          "sub": "insurance or retire app",
+          "x": 405,
+          "y": 250
+        },
+        {
+          "id": "accept",
+          "kind": "user",
+          "label": "Accept (Sign-Off)",
+          "sub": "documented low residual",
+          "x": 650,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "from": "mitigate",
+          "to": "transfer"
+        },
+        {
+          "from": "transfer",
+          "to": "accept"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "progress",
+          "target": "mitigate",
+          "value": 90,
+          "label": "risk reduced"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "mitigate",
+          "to": "accept",
+          "pill": "Residual: 25 -> 4",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "FOUR TREATMENT STRATEGIES",
+          "tone": "defence",
+          "text": "Mitigate: Apply controls (patch, WAF, segmentation)\nTransfer: Share financial loss (cyber insurance, SLA)\nAvoid: Retire risky feature | Accept: Formal sign-off on low risk",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:07:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Mitigation applied: edge patched + Ledger VLAN isolated; residual risk dropped to 4"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "13:07:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Risk owner formally recorded acceptance of remaining low residual risk"
+        }
+      ],
+      "narration": {
+        "en": "Once risk is scored, leadership chooses one of four treatments. Mitigate lowers likelihood or impact using patches, MFA, and segmentation. Transfer shifts part of the financial loss via cyber insurance or vendor contracts. Avoid eliminates the risky service completely, and Accept documents informed sign-off when residual risk is already low."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Connecting Risk Drivers to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001 / TA0040"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1190 / T1498"
+        },
+        {
+          "label": "METHOD",
+          "value": "NIST 800-30"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1498",
+          "techniqueName": "Network Denial of Service",
+          "url": "https://attack.mitre.org/techniques/T1498/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Threat Events",
+          "sub": "T1190 · T1498",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "nist",
+          "kind": "siem",
+          "label": "NIST SP 800-30",
+          "sub": "scores L x I",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "controls",
+          "kind": "firewall",
+          "label": "Control Priorities",
+          "sub": "M1051 Patch + Segment",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "nist"
+        },
+        {
+          "from": "nist",
+          "to": "controls"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "nist",
+          "pill": "T1190 / T1498",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "nist",
+          "to": "controls",
+          "pill": "Top Priority Controls",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "THREAT-INFORMED RISK",
+          "tone": "defence",
+          "text": "T1190 Public-Facing Exploit -> High Likelihood if unpatched\nT1498 Network DoS -> High Impact on availability SLAs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Risk register entries mapped to ATT&CK T1190 and T1498 for prioritisation"
+        }
+      ],
+      "narration": {
+        "en": "Pairing NIST SP 800-30 with MITRE ATT&CK grounds abstract risk scores in real threat behaviour. Public-facing edge flaws map to T1190 Exploit Public-Facing Application, while availability threats map to T1498 Network Denial of Service—making likelihood and impact estimates far more concrete."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Smart Prioritisation Over Guesswork",
+      "metrics": [
+        {
+          "label": "RISK",
+          "value": "L x I"
+        },
+        {
+          "label": "RESIDUAL",
+          "value": "REDUCED"
+        },
+        {
+          "label": "STATUS",
+          "value": "GOVERNED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "inventory",
+          "kind": "database",
+          "label": "1. Inventory Assets",
+          "sub": "know impact",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "score",
+          "kind": "siem",
+          "label": "2. Score L x I",
+          "sub": "rank risks",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "treat",
+          "kind": "firewall",
+          "label": "3. Treat Risk",
+          "sub": "Mitigate/Transfer/Avoid/Accept",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "inventory",
+          "to": "score"
+        },
+        {
+          "from": "score",
+          "to": "treat"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "inventory",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "score",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "treat",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Risk = Likelihood x Impact (Assets + Threats + Vulns)\n2. Controls convert high Inherent Risk into low Residual Risk\n3. Choose Mitigate, Transfer, Avoid, or Accept intentionally",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:09:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Risk Management knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let us wrap up. Security risk happens where a credible threat meets a vulnerability on a valuable asset. Scoring Likelihood times Impact focuses your team on what matters most, and deliberate treatment—mitigate, transfer, avoid, or accept—turns guesswork into clear governance."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In NIST SP 800-30, which elements combine to determine cybersecurity risk?",
+      "options": [
+        "Only the physical weight of the server rack",
+        "The likelihood that a threat event exploits a vulnerability and the resulting magnitude of impact",
+        "The number of programming languages used in an app",
+        "The total length of the firewall hostname"
+      ],
+      "answer": 1,
+      "why": "Risk evaluates how likely a threat source is to exploit a weakness and how severely that event would harm organizational assets and operations."
+    },
+    {
+      "q": "What is 'residual risk'?",
+      "options": [
+        "The risk that remains after security controls and mitigations have been applied",
+        "Risk that only exists on weekends",
+        "Risk before any firewall or patch is installed",
+        "A type of encrypted VPN packet"
+      ],
+      "answer": 0,
+      "why": "Inherent risk exists before controls; residual risk is what remains after controls such as patching, MFA, and segmentation are in place."
+    },
+    {
+      "q": "Orbit Bank decides to retire an unused legacy reporting server rather than maintaining it. Which risk treatment option is this?",
+      "options": ["Risk Transfer", "Risk Avoidance", "Risk Acceptance", "Passive Sniffing"],
+      "answer": 1,
+      "why": "Retiring or discontinuing the risky asset or activity eliminates the exposure entirely, which is Risk Avoidance."
+    },
+    {
+      "q": "Purchasing a cyber insurance policy to cover part of the financial loss from a major outage is an example of:",
+      "options": ["Risk Transfer", "Risk Avoidance", "Network Segmentation", "Certificate Pinning"],
+      "answer": 0,
+      "why": "Cyber insurance shares or transfers part of the financial impact to a third party, though technical controls are still needed to mitigate likelihood."
+    }
+  ],
+  "glossary": [
+    "Risk Assessment",
+    "Likelihood",
+    "Impact",
+    "Residual Risk",
+    "Risk Treatment",
+    "Vulnerability",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/publications/detail/sp/800-30/rev-1/final",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1498/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/publications/detail/sp/800-30/rev-1/final",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1498/"
+  ]
+}

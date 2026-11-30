@@ -1,0 +1,1179 @@
+{
+  "id": "networking-dhcp-and-nat",
+  "route": "networking/dhcp-and-nat",
+  "module": "networking",
+  "title": "Networking: DHCP, NAT & Address Sharing",
+  "description": "See how DHCP leases IP settings using the four-step DORA exchange, how NAT/PAT lets a branch share one uplink address, and how DHCP Snooping stops rogue servers.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's branch subnet (192.168.56.0/24) onboarding a teller laptop behind NAT gateway 172.16.99.10",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557.003",
+      "techniqueName": "Adversary-in-the-Middle: DHCP Spoofing"
+    },
+    {
+      "tactic": "Collection",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Plugging a New Laptop into Orbit Bank's Branch",
+      "metrics": [
+        {
+          "label": "CLIENT IP",
+          "value": "0.0.0.0"
+        },
+        {
+          "label": "NAT UPLINK",
+          "value": "172.16.99.10"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-lan",
+          "label": "Branch LAN · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 470,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "uplink-zone",
+          "label": "Transit Uplink · 172.16.99.0/24",
+          "x": 540,
+          "y": 115,
+          "width": 210,
+          "height": 300,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "New Laptop",
+          "sub": "needs IP & gateway",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Branch Switch",
+          "sub": "VLAN 56",
+          "x": 320,
+          "y": 265
+        },
+        {
+          "id": "dhcp",
+          "kind": "server",
+          "label": "DHCP Server",
+          "sub": "192.168.56.2",
+          "x": 445,
+          "y": 190
+        },
+        {
+          "id": "nat",
+          "kind": "router",
+          "label": "NAT Gateway",
+          "sub": "172.16.99.10",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "dhcp"
+        },
+        {
+          "from": "sw",
+          "to": "nat"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "laptop",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "laptop",
+          "to": "dhcp",
+          "pill": "Need IP lease",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "BRANCH ONBOARDING",
+          "text": "1. DHCP gives private IP (192.168.56.x)\n2. NAT shares uplink IP (172.16.99.10)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:10:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Interface eth0 link-up on Branch Switch port Gi0/4; no IPv4 address assigned"
+        }
+      ],
+      "narration": {
+        "en": "When a teller plugs a fresh laptop into Orbit Bank's branch switch, it starts with no IP address at all. Two quiet protocols get it online: DHCP hands out its local address and DNS settings, while Network Address Translation lets the entire branch share a single upstream IP address."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The DHCP DORA Lease Handshake",
+      "metrics": [
+        {
+          "label": "CLIENT IP",
+          "value": "0.0.0.0"
+        },
+        {
+          "label": "LEASE TTL",
+          "value": "-"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dora-lan",
+          "label": "Broadcast Domain · UDP 67 / 68",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 287,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "DHCP Client",
+          "sub": "UDP port 68",
+          "x": 160,
+          "y": 265
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Branch Switch",
+          "sub": "forwards broadcast",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "dhcp",
+          "kind": "server",
+          "label": "DHCP Server",
+          "sub": "192.168.56.2 · UDP 67",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "dhcp"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "laptop",
+          "to": "dhcp",
+          "pill": "1. DISCOVER",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "dhcp",
+          "to": "laptop",
+          "pill": "2. OFFER .56.42",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "laptop",
+          "to": "dhcp",
+          "pill": "3. REQUEST .56.42",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 5.1,
+          "action": "flow",
+          "from": "dhcp",
+          "to": "laptop",
+          "pill": "4. ACK (8h lease)",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 6.6,
+          "action": "metric",
+          "index": 0,
+          "value": "192.168.56.42"
+        },
+        {
+          "at": 6.6,
+          "action": "metric",
+          "index": 1,
+          "value": "8h"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "RFC 2131 · DORA",
+          "text": "Discover (bcast) -> Offer -> Request -> Ack\nAssigns IP, /24 mask, gateway, DNS & lease time",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.8,
+          "timestamp": "09:11:02",
+          "source": "system",
+          "severity": "info",
+          "message": "DHCP OFFER 192.168.56.42/24 gw=192.168.56.1 dns=10.10.20.53"
+        },
+        {
+          "at": 5.3,
+          "timestamp": "09:11:03",
+          "source": "system",
+          "severity": "info",
+          "message": "DHCP ACK committed lease for 192.168.56.42 (28800s)"
+        }
+      ],
+      "narration": {
+        "en": "Per RFC 2131, DHCP uses four messages called DORA over UDP ports 67 and 68. The client broadcasts a Discover, the server proposes an address in an Offer, the client confirms with a Request, and the server locks in the lease with an Ack along with the subnet mask, default gateway, and DNS server."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "NAT & Port Address Translation (PAT)",
+      "metrics": [
+        {
+          "label": "LAN HOSTS",
+          "value": "2"
+        },
+        {
+          "label": "TRANSLATED IP",
+          "value": "172.16.99.10"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "inside-nat",
+          "label": "Private RFC 1918 · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 255,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "outside-nat",
+          "label": "Upstream Transit · 172.16.99.0/24",
+          "x": 495,
+          "y": 115,
+          "width": 255,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hostA",
+          "kind": "laptop",
+          "label": "Laptop A",
+          "sub": "192.168.56.42:51010",
+          "x": 165,
+          "y": 195
+        },
+        {
+          "id": "hostB",
+          "kind": "laptop",
+          "label": "Laptop B",
+          "sub": "192.168.56.43:51010",
+          "x": 165,
+          "y": 325
+        },
+        {
+          "id": "nat",
+          "kind": "router",
+          "label": "NAT / PAT Router",
+          "sub": "rewrites IP + port",
+          "x": 400,
+          "y": 260
+        },
+        {
+          "id": "core",
+          "kind": "server",
+          "label": "Core Portal",
+          "sub": "172.16.99.80:443",
+          "x": 635,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "hostA",
+          "to": "nat"
+        },
+        {
+          "from": "hostB",
+          "to": "nat"
+        },
+        {
+          "from": "nat",
+          "to": "core"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "hostA",
+          "to": "nat",
+          "pill": ".56.42:51010",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "nat",
+          "to": "core",
+          "pill": "172.16.99.10:40001",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "hostB",
+          "to": "nat",
+          "pill": ".56.43:51010",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 4.2,
+          "action": "flow",
+          "from": "nat",
+          "to": "core",
+          "pill": "172.16.99.10:40002",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PAT TRANSLATION TABLE",
+          "text": "192.168.56.42:51010 -> 172.16.99.10:40001\n192.168.56.43:51010 -> 172.16.99.10:40002",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.9,
+          "timestamp": "09:12:04",
+          "source": "firewall",
+          "severity": "info",
+          "message": "PAT session created: 192.168.56.42:51010 <-> 172.16.99.10:40001"
+        },
+        {
+          "at": 4.3,
+          "timestamp": "09:12:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "PAT session created: 192.168.56.43:51010 <-> 172.16.99.10:40002"
+        }
+      ],
+      "narration": {
+        "en": "Private RFC 1918 addresses cannot route across external networks directly, so Port Address Translation maps many internal hosts onto one shared gateway address. By giving each outbound flow a unique external source port, the router knows exactly which internal laptop should receive each returning reply."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Rogue DHCP Offers & Risky Port Forwards",
+      "metrics": [
+        {
+          "label": "GATEWAY IP",
+          "value": "192.168.56.1"
+        },
+        {
+          "label": "EXPOSED PORTS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lan-risk",
+          "label": "Branch Switch · Untrusted Access Port",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Victim Laptop",
+          "sub": "sends DISCOVER",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue DHCP",
+          "sub": "192.168.56.99",
+          "x": 385,
+          "y": 190
+        },
+        {
+          "id": "nat",
+          "kind": "router",
+          "label": "Edge NAT",
+          "sub": "port-forward :3389?",
+          "x": 645,
+          "y": 190
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "DHCP Snooping alert",
+          "x": 525,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "rogue"
+        },
+        {
+          "from": "laptop",
+          "to": "nat",
+          "dashed": true
+        },
+        {
+          "from": "nat",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "laptop",
+          "to": "rogue",
+          "pill": "DHCP DISCOVER",
+          "tone": "blue",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "rogue",
+          "to": "laptop",
+          "pill": "rogue gw=.56.99",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.7,
+          "action": "metric",
+          "index": 0,
+          "value": "192.168.56.99!",
+          "view": "attacker"
+        },
+        {
+          "at": 3.7,
+          "action": "metric",
+          "index": 1,
+          "value": "1 (3389)",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "ROGUE DHCP & NAT RISK",
+          "tone": "alert",
+          "text": "Rogue Offer sets attacker as gateway/DNS\nStatic NAT port-forward exposes internal RDP",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "nat",
+          "to": "siem",
+          "pill": "untrusted OFFER dropped",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SWITCH DEFENCE LOG",
+          "tone": "alert",
+          "text": "DHCP_SNOOPING: Dropped OFFER on Gi0/9\nAudit: Blocked manual NAT forward TCP/3389",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.7,
+          "timestamp": "09:13:15",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Unexpected DHCP OFFER from 192.168.56.99 proposing itself as default gateway",
+          "view": "both"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:13:16",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Switch DHCP Snooping dropped server packet on untrusted port Gi0/9",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Because DHCP relies on open broadcasts, a rogue device plugged into an unprotected port can race to answer Discover requests first and steer victim traffic through itself. On top of that, careless static NAT port forwarding punches direct holes from the outside straight to internal hosts. Toggle Defender View to see how switches block rogue offers."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring Lease Tables & NAT Translations",
+      "metrics": [
+        {
+          "label": "DROPPED OFFERS",
+          "value": "4"
+        },
+        {
+          "label": "NAT FORWARDS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-monitor",
+          "label": "Switch & Perimeter Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "laptop",
+          "label": "Untrusted Port",
+          "sub": "Gi0/9",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Managed Switch",
+          "sub": "DHCP Snooping DB",
+          "x": 385,
+          "y": 210
+        },
+        {
+          "id": "nat",
+          "kind": "router",
+          "label": "NAT Gateway",
+          "sub": "logs translations",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates IP-to-MAC",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "nat"
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "nat",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "sw",
+          "pill": "rogue OFFER",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "sw",
+          "to": "siem",
+          "pill": "alert: rogue server",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "1. DHCP Snooping drop on untrusted port\n2. NAT logs map 172.16.99.10:40001 -> .56.42",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.7,
+          "timestamp": "09:14:01",
+          "source": "ids",
+          "severity": "alert",
+          "message": "DHCP_SNOOPING-4-UNTRUSTED_PORT: DHCPOFFER dropped on Gi0/9"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:14:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "NAT translation logs enriched with DHCP binding table (MAC -> 192.168.56.42)"
+        }
+      ],
+      "narration": {
+        "en": "Defenders need two logs to investigate any branch incident: the switch DHCP binding table and the router's NAT translation logs. Without NAT port mappings, upstream alerts only show the shared gateway IP 172.16.99.10; pairing both logs pinpoints the exact workstation behind it."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "DHCP Snooping, DAI, and Strict NAT Policy",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "76"
+        },
+        {
+          "label": "TRUSTED PORTS",
+          "value": "UPLINK ONLY"
+        },
+        {
+          "label": "ROGUE BLOCKED",
+          "value": "100%"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-lan",
+          "label": "Hardened Branch Access · VLAN 56",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Access Port Gi0/9",
+          "sub": "untrusted",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Snooping Switch",
+          "sub": "trusts uplink only",
+          "x": 385,
+          "y": 230,
+          "progress": {
+            "label": "port protections",
+            "value": 45
+          }
+        },
+        {
+          "id": "nat",
+          "kind": "firewall",
+          "label": "NAT + Firewall",
+          "sub": "no inbound forwards",
+          "x": 645,
+          "y": 230
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "nat"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "sw",
+          "pill": "rogue OFFER / ACK",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "sw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "sw",
+          "value": 96,
+          "label": "port protections"
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 0,
+          "value": "14"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "BRANCH HARDENING",
+          "tone": "defence",
+          "text": "1. DHCP Snooping: trust only server uplink\n2. Enable Dynamic ARP Inspection (DAI)\n3. Deny ad-hoc NAT port forwards; use VPN",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.7,
+          "timestamp": "09:15:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "DHCP Snooping active on VLAN 56; untrusted port Gi0/9 limited to client packets"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "09:15:03",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Zero static inbound NAT forwards permitted; remote access requires VPN"
+        }
+      ],
+      "narration": {
+        "en": "Three controls lock down branch addressing. Enable DHCP Snooping so only the verified server uplink can send Offer and Ack packets, pair it with Dynamic ARP Inspection using the same binding table, and forbid ad-hoc NAT port forwards in favour of authenticated VPN access."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping DHCP Spoofing to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557.003",
+          "techniqueName": "Adversary-in-the-Middle: DHCP Spoofing"
+        },
+        {
+          "tactic": "Collection",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "spoof",
+          "kind": "attacker",
+          "label": "Rogue DHCP",
+          "sub": "T1557.003 & T1040",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detections",
+          "sub": "Snooping + DAI alerts",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "shuts access port",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "spoof",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "spoof",
+          "to": "siem",
+          "pill": "T1557.003 / T1040",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "isolate port",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK TELEMETRY MAP",
+          "tone": "defence",
+          "text": "T1557.003: DHCP Spoofing -> DHCP Snooping\nT1040: Sniffing rerouted traffic -> TLS + DAI",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped switch snooping detections to MITRE ATT&CK T1557.003 and T1040"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, deploying a rogue DHCP server maps directly to T1557.003 DHCP Spoofing, which often sets up T1040 Network Sniffing on redirected traffic. Switch-level DHCP Snooping and TLS encryption together neutralise both stages."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Safe Leases and Controlled NAT",
+      "metrics": [
+        {
+          "label": "DHCP",
+          "value": "DORA + SNOOPING"
+        },
+        {
+          "label": "NAT / PAT",
+          "value": "LOGGED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dora",
+          "kind": "server",
+          "label": "DORA Leases",
+          "sub": "UDP 67 / 68",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "snoop",
+          "kind": "switch",
+          "label": "DHCP Snooping",
+          "sub": "trusts uplink only",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "nat",
+          "kind": "router",
+          "label": "PAT & Audits",
+          "sub": "no risky forwards",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "dora",
+          "to": "snoop"
+        },
+        {
+          "from": "snoop",
+          "to": "nat"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "dora",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "snoop",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "nat",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. DHCP DORA automates IP, gateway & DNS\n2. DHCP Snooping blocks rogue Offers on ports\n3. PAT shares IPs; avoid blind port forwards",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "DHCP and NAT lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: DHCP's DORA exchange leases local IP settings over UDP 67 and 68, while PAT lets branch hosts share one upstream IP using distinct source ports. Enforcing DHCP Snooping on switches and keeping NAT tables logged without exposed port forwards keeps the subnet safe."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In what order do messages flow during a standard DHCP lease assignment (RFC 2131)?",
+      "options": [
+        "Offer -> Discover -> Ack -> Request",
+        "Discover -> Offer -> Request -> Ack",
+        "Request -> Ack -> Discover -> Offer",
+        "SYN -> Offer -> ACK -> FIN"
+      ],
+      "answer": 1,
+      "why": "DHCP follows the DORA sequence: the client broadcasts Discover, the server replies with Offer, the client selects it via Request, and the server confirms with Ack."
+    },
+    {
+      "q": "Why can a rogue DHCP server become an Adversary-in-the-Middle on an unprotected switch?",
+      "options": [
+        "It can assign itself as the client's default gateway and DNS server",
+        "It physically rewires fiber uplinks automatically",
+        "It disables TLS certificates inside every browser",
+        "It converts UDP port 67 into ICMP echo packets"
+      ],
+      "answer": 0,
+      "why": "By answering DHCP Discover broadcasts first with a malicious gateway or DNS IP, a rogue server steers client traffic through itself."
+    },
+    {
+      "q": "How does Port Address Translation (PAT) keep sessions separated when two branch laptops share 172.16.99.10?",
+      "options": [
+        "It assigns each laptop a different MAC address on the internet",
+        "It translates each internal flow to a unique external source port in the NAT table",
+        "It turns off TCP sequence numbers",
+        "It forces both laptops to take turns every 60 seconds"
+      ],
+      "answer": 1,
+      "why": "PAT rewrites both the source IP and source port, tracking each mapping so returning packets reach the right internal host."
+    },
+    {
+      "q": "Which switch control prevents user access ports from sending unauthorised DHCP Offer or Ack messages?",
+      "options": [
+        "Disabling subnet masks",
+        "Opening static port forwards on port 3389",
+        "DHCP Snooping with only legitimate server ports marked trusted",
+        "Switching all ports to half-duplex"
+      ],
+      "answer": 2,
+      "why": "DHCP Snooping drops server-side DHCP messages arriving on untrusted access ports and builds a binding table for Dynamic ARP Inspection."
+    }
+  ],
+  "glossary": [
+    "DHCP",
+    "DORA",
+    "DHCP Snooping",
+    "NAT",
+    "PAT",
+    "Dynamic ARP Inspection",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.rfc-editor.org/rfc/rfc2131",
+    "https://www.rfc-editor.org/rfc/rfc3022",
+    "https://attack.mitre.org/techniques/T1557/003/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ],
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc2131",
+    "https://www.rfc-editor.org/rfc/rfc3022",
+    "https://attack.mitre.org/techniques/T1557/003/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ]
+}

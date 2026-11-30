@@ -1,0 +1,1107 @@
+{
+  "id": "identity-kerberos-basics",
+  "route": "network-identity/kerberos-basics",
+  "module": "network-identity",
+  "submodule": "",
+  "title": "Identity: Kerberos Authentication Basics",
+  "description": "Understand how Kerberos uses a Key Distribution Center, AS-REQ/TGT, and TGS service tickets for mutual authentication without sending passwords across the network, and how defenders mitigate Kerberoasting and clock/encryption weaknesses.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's internal Active Directory lab, 10.20.40.0/24 (ORBITBANK.LAB)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1558",
+      "techniqueName": "Steal or Forge Kerberos Tickets",
+      "url": "https://attack.mitre.org/techniques/T1558/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1550",
+      "techniqueName": "Use Alternate Authentication Material",
+      "url": "https://attack.mitre.org/techniques/T1550/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Authenticating Inside Orbit Bank's Internal Domain",
+      "metrics": [
+        {
+          "label": "REALM",
+          "value": "ORBITBANK.LAB"
+        },
+        {
+          "label": "KDC",
+          "value": "10.20.40.10"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-krb-lab",
+          "label": "Orbit Bank Kerberos Realm · 10.20.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "wkstn",
+          "kind": "laptop",
+          "label": "Staff Workstation",
+          "sub": "10.20.40.25",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "kdc",
+          "kind": "server",
+          "label": "Domain KDC",
+          "sub": "dc01.orbitbank.lab",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "filesrv",
+          "kind": "database",
+          "label": "Ledger File Server",
+          "sub": "cifs/files.orbitbank.lab",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "wkstn",
+          "to": "kdc"
+        },
+        {
+          "from": "wkstn",
+          "to": "filesrv",
+          "dashed": true
+        },
+        {
+          "from": "kdc",
+          "to": "filesrv",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "kdc",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "wkstn",
+          "to": "kdc",
+          "pill": "authenticate once",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Realm: ORBITBANK.LAB (RFC 4120 Kerberos v5)\nGoal: Access internal servers without sending passwords over the LAN",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:00:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "Workstation 10.20.40.25 synchronized clock via NTP with dc01.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Inside an internal Windows or Linux enterprise network like Orbit Bank, sending passwords to every file server and printer would expose secrets across the LAN. Kerberos solves this using short-lived cryptographic tickets issued by a trusted Key Distribution Center, or KDC."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Three Kerberos Roles: Client, KDC, and Service",
+      "metrics": [
+        {
+          "label": "AS",
+          "value": "ISSUES TGT"
+        },
+        {
+          "label": "TGS",
+          "value": "ISSUES TICKET"
+        },
+        {
+          "label": "TRANSPORT",
+          "value": "PORT 88"
+        }
+      ],
+      "zones": [
+        {
+          "id": "krb-roles",
+          "label": "Kerberos Architecture · RFC 4120",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Client Principal",
+          "sub": "alice@ORBITBANK.LAB",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "as",
+          "kind": "server",
+          "label": "KDC: AS",
+          "sub": "Authentication Service",
+          "x": 385,
+          "y": 190,
+          "tone": "blue"
+        },
+        {
+          "id": "tgs",
+          "kind": "server",
+          "label": "KDC: TGS",
+          "sub": "Ticket-Granting Service",
+          "x": 385,
+          "y": 325,
+          "tone": "teal"
+        },
+        {
+          "id": "svc",
+          "kind": "database",
+          "label": "Target Service",
+          "sub": "SPN: cifs/files",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "as"
+        },
+        {
+          "from": "client",
+          "to": "tgs"
+        },
+        {
+          "from": "client",
+          "to": "svc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "as",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "highlight",
+          "target": "tgs",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "highlight",
+          "target": "svc",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THREE TICKET STAGES",
+          "text": "1. AS verifies user once -> grants Ticket-Granting Ticket (TGT)\n2. TGS trades TGT -> grants Service Ticket for a specific SPN\n3. Service verifies ticket offline with its own secret key",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "13:01:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "KDC holds krbtgt key and registered Service Principal Name (SPN) keys"
+        }
+      ],
+      "narration": {
+        "en": "Think of the KDC like an event ticket office with two desks. First, the Authentication Service checks your ID once and gives you a wristband—your Ticket-Granting Ticket, or TGT. Whenever you want to enter a specific room, you show that wristband to the Ticket-Granting Service to receive a room-specific Service Ticket."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "AS-REQ, TGT, TGS-REQ, and Service Tickets",
+      "metrics": [
+        {
+          "label": "STEP 1",
+          "value": "AS-REQ/REP"
+        },
+        {
+          "label": "STEP 2",
+          "value": "TGS-REQ/REP"
+        },
+        {
+          "label": "STEP 3",
+          "value": "AP-REQ"
+        }
+      ],
+      "zones": [
+        {
+          "id": "krb-exchange",
+          "label": "Kerberos 6-Message Ticket Exchange · TCP/UDP 88",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Workstation",
+          "sub": "10.20.40.25",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "kdc",
+          "kind": "server",
+          "label": "KDC (AS + TGS)",
+          "sub": "10.20.40.10:88",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "svc",
+          "kind": "database",
+          "label": "File Server",
+          "sub": "cifs/files.orbitbank.lab",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "kdc"
+        },
+        {
+          "from": "client",
+          "to": "svc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "kdc",
+          "pill": "AS-REQ (timestamp)",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "kdc",
+          "to": "client",
+          "pill": "AS-REP (TGT)",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "client",
+          "to": "kdc",
+          "pill": "TGS-REQ (TGT + SPN)",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 5.1,
+          "action": "flow",
+          "from": "kdc",
+          "to": "client",
+          "pill": "TGS-REP (Service Ticket)",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "RFC 4120 MESSAGE FLOW",
+          "text": "1. AS-REQ -> AS-REP: Returns TGT (sealed with krbtgt key)\n2. TGS-REQ -> TGS-REP: Returns Service Ticket (sealed with service key)\n3. AP-REQ: Client presents Service Ticket + timestamp authenticator",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "13:02:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "AS-REP issued TGT for alice@ORBITBANK.LAB (etype=AES256-CTS-HMAC-SHA1-96)"
+        },
+        {
+          "at": 3.5,
+          "timestamp": "13:02:06",
+          "source": "auth",
+          "severity": "info",
+          "message": "TGS-REP issued service ticket for SPN cifs/files.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "In step one, the workstation sends an AS-REQ with a pre-authentication timestamp encrypted with a key derived from the user's password, and the KDC replies with a TGT encrypted under the krbtgt account key. In step two, the workstation presents that TGT in a TGS-REQ to get a Service Ticket encrypted specifically for the file server."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Kerberoasting & Weak Encryption / Clock Skew Risks",
+      "metrics": [
+        {
+          "label": "TGS REQUESTS",
+          "value": "35",
+          "accent": "alert"
+        },
+        {
+          "label": "LEGACY ENCTYPE",
+          "value": "RC4 (0x17)",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "krb-risk",
+          "label": "Kerberos Weaknesses · Legacy RC4 & Over-Privileged SPNs",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "domain-user",
+          "kind": "laptop",
+          "label": "Compromised Host",
+          "sub": "10.20.40.77 (valid user)",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "kdc",
+          "kind": "server",
+          "label": "Domain KDC",
+          "sub": "allows RC4 downgrade",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "svc-acct",
+          "kind": "database",
+          "label": "Service Account",
+          "sub": "human password + SPN",
+          "x": 640,
+          "y": 215,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "watches Event 4769",
+          "x": 515,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "domain-user",
+          "to": "kdc"
+        },
+        {
+          "from": "kdc",
+          "to": "svc-acct",
+          "dashed": true
+        },
+        {
+          "from": "kdc",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "domain-user",
+          "to": "kdc",
+          "pill": "bulk TGS-REQ (RC4)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "kdc",
+          "to": "domain-user",
+          "pill": "RC4 service tickets",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "CONCEPTUAL RISK",
+          "tone": "alert",
+          "text": "Any domain user can request TGS tickets for SPNs\nIf a service account uses a short human password + RC4,\na captured ticket enables offline guessing away from KDC logs",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "kdc",
+          "to": "siem",
+          "pill": "35x Event 4769 (0x17)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "KDC LOG: Event 4769 burst from 10.20.40.77\nTicket_Encryption_Type=0x17 (RC4) across 35 service SPNs",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:05:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Burst of 35 TGS-REQ messages from 10.20.40.77 requesting RC4 encryption (0x17)"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "13:05:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Potential Kerberoasting sweep: one workstation queried 35 distinct SPNs in 4s",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Because any authenticated domain user can ask the KDC for a service ticket, an attacker who gains a foothold can request tickets for many service accounts—especially if legacy RC4 encryption is still allowed—and inspect them offline. Switch to Defender View to see the noisy TGS spike on the KDC."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting TGS Bursts, RC4 Downgrades & Clock Skew",
+      "metrics": [
+        {
+          "label": "EVENT 4769",
+          "value": "35 HITS",
+          "accent": "alert"
+        },
+        {
+          "label": "CLOCK SKEW",
+          "value": "<5 MIN"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3",
+          "accent": "alert"
+        }
+      ],
+      "zones": [
+        {
+          "id": "krb-soc",
+          "label": "Defender Telemetry · KDC & SIEM Correlation",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "kdc",
+          "kind": "server",
+          "label": "Domain KDC",
+          "sub": "logs 4768 / 4769 / 4771",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates SPN bursts",
+          "x": 395,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "triages 0x17 + skew",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "kdc",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "kdc",
+          "to": "siem",
+          "pill": "4769 etype=0x17",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "investigate 10.20.40.77",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "KDC DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "1. Event 4769: Many unique SPNs from 1 host or RC4 (0x17) requests\n2. Event 4771: Repeated pre-auth failures (password spraying)\n3. KRB_AP_ERR_SKEW: Clock drift > 5 min (breaks anti-replay)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "13:06:10",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Kerberos Event 4769 logged RC4 downgrade request from 10.20.40.77 for svc_backup"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "13:06:12",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Alert OB-KRB-312: Abnormal multi-SPN TGS volume with legacy encryption type 0x17"
+        }
+      ],
+      "narration": {
+        "en": "Even though ticket analysis happens offline, asking the KDC for dozens of service tickets leaves an unmistakable trail. Defenders alert on rapid Event 4769 TGS bursts, any downgrade to weak RC4 encryption (type 0x17), and clock-skew errors that signal broken NTP synchronization."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Hardening Kerberos: AES, gMSA, and Time Sync",
+      "metrics": [
+        {
+          "label": "ENCRYPTION",
+          "value": "AES-256",
+          "accent": "success"
+        },
+        {
+          "label": "SERVICE ACCTS",
+          "value": "gMSA",
+          "accent": "success"
+        },
+        {
+          "label": "CLOCK SKEW",
+          "value": "MAX 5 MIN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-krb",
+          "label": "Hardened Kerberos Realm · ORBITBANK.LAB",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ntp",
+          "kind": "server",
+          "label": "Authenticated NTP",
+          "sub": "tight <= 5m window",
+          "x": 150,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "kdc",
+          "kind": "server",
+          "label": "Hardened KDC",
+          "sub": "AES-256 only, no RC4",
+          "x": 405,
+          "y": 255,
+          "tone": "green",
+          "progress": {
+            "label": "Kerberos hardening",
+            "value": 40
+          }
+        },
+        {
+          "id": "gmsa",
+          "kind": "database",
+          "label": "gMSA Service Accts",
+          "sub": "120-char auto-rotated keys",
+          "x": 645,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "ntp",
+          "to": "kdc"
+        },
+        {
+          "from": "kdc",
+          "to": "gmsa"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ntp",
+          "to": "kdc",
+          "pill": "sync < 5m skew",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "kdc",
+          "to": "gmsa",
+          "pill": "AES-256 + gMSA",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "kdc",
+          "value": 100,
+          "label": "Kerberos hardening"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "KERBEROS HARDENING",
+          "tone": "defence",
+          "text": "- Enforce AES-128 / AES-256; disable DES & RC4\n- Use Group Managed Service Accounts (gMSA) with long random keys\n- Require Kerberos pre-authentication & authenticated NTP",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "13:08:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "KDC policy disabled RC4 (0x17) and enforced AES256-CTS-HMAC-SHA1-96"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "13:08:03",
+          "source": "auth",
+          "severity": "info",
+          "message": "Migrated SPN cifs/files.orbitbank.lab to Group Managed Service Account (gMSA)"
+        }
+      ],
+      "narration": {
+        "en": "Hardening Kerberos defeats ticket abuse at the root. Disable legacy RC4 and DES encryption in favour of AES-256, replace human-chosen service account passwords with Group Managed Service Accounts that rotate long random keys automatically, keep pre-authentication enabled, and enforce tight NTP time sync."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Kerberos Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "MITIGATIONS",
+          "value": "M1027/M1026"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1558",
+          "techniqueName": "Steal or Forge Kerberos Tickets",
+          "url": "https://attack.mitre.org/techniques/T1558/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1550",
+          "techniqueName": "Use Alternate Authentication Material",
+          "url": "https://attack.mitre.org/techniques/T1550/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ticket",
+          "kind": "laptop",
+          "label": "Ticket Abuse",
+          "sub": "T1558 & T1550",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "kdc",
+          "kind": "server",
+          "label": "AES + gMSA Policy",
+          "sub": "M1027 Password Policies + M1026",
+          "x": 410,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "KDC Telemetry",
+          "sub": "alerts on 4769/4771",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ticket",
+          "to": "kdc"
+        },
+        {
+          "from": "kdc",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ticket",
+          "to": "kdc",
+          "pill": "T1558 / T1550",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "kdc"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "kdc",
+          "to": "siem",
+          "pill": "AES + gMSA enforced",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "MITRE MAPPING",
+          "tone": "defence",
+          "text": "T1558 Steal or Forge Kerberos Tickets -> M1027 Password Policies + AES\nT1550 Use Alternate Authentication Material -> M1026 Privileged Account Mgmt",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "13:09:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Kerberos detections and gMSA/AES controls mapped to MITRE ATT&CK T1558 & T1550"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK groups ticket theft and Kerberoasting under T1558 Steal or Forge Kerberos Tickets, and ticket replay under T1550 Use Alternate Authentication Material. Strong service account keys under M1027 and privileged account limits under M1026 close those paths."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Ticket-Based Authentication Done Safely",
+      "metrics": [
+        {
+          "label": "TICKETS",
+          "value": "TGT + TGS"
+        },
+        {
+          "label": "HARDENING",
+          "value": "AES + gMSA",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SECURED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "as",
+          "kind": "server",
+          "label": "AS-REQ -> TGT",
+          "sub": "verify user once",
+          "x": 160,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "tgs",
+          "kind": "server",
+          "label": "TGS -> Service Ticket",
+          "sub": "scoped to SPN",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "hard",
+          "kind": "firewall",
+          "label": "AES + gMSA + NTP",
+          "sub": "blocks ticket abuse",
+          "x": 640,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "as",
+          "to": "tgs"
+        },
+        {
+          "from": "tgs",
+          "to": "hard"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "as",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "tgs",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "hard",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. AS issues TGT; TGS exchanges TGT for Service Tickets\n2. Watch Event 4769 bursts and RC4 (0x17) requests\n3. Enforce AES-256, gMSA accounts, and <=5m clock sync",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "13:10:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Kerberos Basics knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let us review: Kerberos uses a trusted KDC to issue a Ticket-Granting Ticket first and per-service tickets second, keeping passwords off the wire. Pair AES-256 encryption, gMSA service accounts, tight NTP synchronization, and KDC log monitoring to keep your realm resilient."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In Kerberos (RFC 4120), what is the purpose of the Ticket-Granting Ticket (TGT) issued during the AS exchange?",
+      "options": [
+        "It lets the client request Service Tickets from the TGS without re-sending the user's password for every application",
+        "It disables encryption on the internal LAN so switches forward faster",
+        "It replaces DNS hostname lookups with ARP broadcasts",
+        "It grants every user permanent domain administrator rights"
+      ],
+      "answer": 0,
+      "why": "The AS issues a TGT once after verifying the user; the client then presents that TGT to the TGS to obtain individual Service Tickets."
+    },
+    {
+      "q": "Why does a Kerberos Service Ticket allow an application server to authenticate a user without querying the KDC on every connection?",
+      "options": [
+        "The Service Ticket is encrypted with the target service's own secret key shared with the KDC",
+        "The Service Ticket contains the user's plaintext password",
+        "The client signs the ticket using a public Wi-Fi SSID",
+        "The application server bypasses authentication whenever port 88 is closed"
+      ],
+      "answer": 0,
+      "why": "Because the TGS seals the Service Ticket with the target service's secret key, the server can decrypt and verify the ticket and client authenticator directly."
+    },
+    {
+      "q": "Which combination of controls best protects Orbit Bank against Kerberoasting?",
+      "options": [
+        "Migrating service accounts to Group Managed Service Accounts (gMSA), enforcing AES-256, and alerting on Event 4769 bursts or RC4 downgrades",
+        "Setting all service account passwords to match the company name and enabling DES",
+        "Allowing 24 hours of clock skew between workstations and the KDC",
+        "Turning off KDC authentication logging to improve server performance"
+      ],
+      "answer": 0,
+      "why": "gMSA rotates long high-entropy keys automatically, disabling RC4 forces stronger AES encryption, and monitoring Event 4769 spots mass SPN ticket requests."
+    },
+    {
+      "q": "Why does Kerberos enforce a tight clock skew window (typically five minutes) via NTP?",
+      "options": [
+        "To limit the window in which a captured authenticator timestamp could be replayed",
+        "To synchronize monitor refresh rates across branch laptops",
+        "To shorten IPv4 subnet masks dynamically",
+        "To convert OAuth access tokens into SAML XML assertions"
+      ],
+      "answer": 0,
+      "why": "Kerberos embeds timestamps inside encrypted authenticators so services can reject stale or replayed requests outside the small clock-skew tolerance."
+    }
+  ],
+  "glossary": ["Kerberos", "KDC", "TGT", "TGS", "SPN", "Kerberoasting", "gMSA", "MITRE ATT&CK"],
+  "references": [
+    "https://www.ietf.org/rfc/rfc4120.txt",
+    "https://attack.mitre.org/techniques/T1558/",
+    "https://attack.mitre.org/techniques/T1550/"
+  ],
+  "sources": [
+    "https://www.ietf.org/rfc/rfc4120.txt",
+    "https://attack.mitre.org/techniques/T1558/",
+    "https://attack.mitre.org/techniques/T1550/"
+  ]
+}

@@ -1,0 +1,1124 @@
+{
+  "id": "cloud-iam",
+  "route": "cloud-security/iam",
+  "module": "cloud-security",
+  "title": "Cloud: IAM & Short-Lived Credentials",
+  "description": "Design least-privilege Cloud IAM architectures at Orbit Bank by replacing static long-lived access keys with assumed IAM roles, short-lived STS tokens, and permission boundaries.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's ledger CI/CD pipeline and cloud workloads in account orbitbank-prod.internal",
+  "estimatedMinutes": 9,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Persistence",
+      "techniqueId": "T1078.004",
+      "techniqueName": "Valid Accounts: Cloud Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/004/"
+    },
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1098",
+      "techniqueName": "Account Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1098/"
+    },
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1526",
+      "techniqueName": "Cloud Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1526/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Static Key Problem",
+      "metrics": [
+        {
+          "label": "STATIC KEYS",
+          "value": "4"
+        },
+        {
+          "label": "KEY AGE",
+          "value": "420 DAYS"
+        },
+        {
+          "label": "BLAST RADIUS",
+          "value": "ADMIN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ci-zone",
+          "label": "Orbit Bank CI/CD & Cloud · orbitbank-prod.internal",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dev",
+          "kind": "laptop",
+          "label": "Build Runner",
+          "sub": "10.30.5.12 · static key",
+          "x": 160,
+          "y": 265
+        },
+        {
+          "id": "iam",
+          "kind": "cloud",
+          "label": "Cloud IAM",
+          "sub": "long-lived user keys",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Prod Ledger Store",
+          "sub": "wildcard *: * access",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "dev",
+          "to": "iam"
+        },
+        {
+          "from": "iam",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "dev",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "dev",
+          "to": "iam",
+          "pill": "static key (420d)",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "vault",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CURRENT AUDIT FINDING",
+          "text": "Workload: build-runner@orbitbank.lab\nCredential: Static IAM User Key (never expires)\nPolicy: Broad wildcard permissions",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:00:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "IAM inventory: 4 static access keys older than 365 days active in orbitbank-prod.internal"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's intermediate IAM lab. An internal audit just found four long-lived static access keys sitting inside build runners and scripts—some over a year old, with broad administrative permissions. Unlike a password that expires or sits behind MFA, a leaked static key works from anywhere until someone manually revokes it."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "IAM Policies, Roles, and Permission Boundaries",
+      "metrics": [
+        {
+          "label": "DEFAULT RULE",
+          "value": "DENY"
+        },
+        {
+          "label": "MAX CAP",
+          "value": "BOUNDARY"
+        },
+        {
+          "label": "OVERRIDE",
+          "value": "EXPLICIT DENY"
+        }
+      ],
+      "zones": [
+        {
+          "id": "eval-zone",
+          "label": "Cloud IAM Policy Evaluation Model",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "identity",
+          "kind": "user",
+          "label": "Identity Policy",
+          "sub": "what role asks to do",
+          "x": 160,
+          "y": 215
+        },
+        {
+          "id": "boundary",
+          "kind": "firewall",
+          "label": "Permission Boundary",
+          "sub": "maximum allowed ceiling",
+          "x": 160,
+          "y": 335
+        },
+        {
+          "id": "pdp",
+          "kind": "cloud",
+          "label": "IAM Evaluator",
+          "sub": "intersection + Deny wins",
+          "x": 420,
+          "y": 265
+        },
+        {
+          "id": "res",
+          "kind": "database",
+          "label": "Effective Access",
+          "sub": "least privilege result",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "identity",
+          "to": "pdp"
+        },
+        {
+          "from": "boundary",
+          "to": "pdp"
+        },
+        {
+          "from": "pdp",
+          "to": "res"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "identity",
+          "to": "pdp",
+          "pill": "Allow S3 + IAM?",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "boundary",
+          "to": "pdp",
+          "pill": "Cap: S3 only",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.8,
+          "action": "flow",
+          "from": "pdp",
+          "to": "res",
+          "pill": "Effective: S3 only",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "EVALUATION LOGIC",
+          "text": "Effective = (Identity Policy ∩ Boundary)\nExplicit Deny anywhere ALWAYS overrides Allow\nBoundary grants 0 perms alone; it only caps max",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:01:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "IAM evaluation: action must be allowed by both identity policy and permissions boundary"
+        }
+      ],
+      "narration": {
+        "en": "Modern cloud IAM separates what an identity asks to do from the maximum guardrail it can ever reach. Everything starts denied by default, and any explicit Deny always wins. A permissions boundary sets the upper ceiling for a role—it grants zero access on its own, but ensures even an overly broad identity policy cannot exceed safe limits."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Short-Lived Credentials via IAM Roles & STS",
+      "metrics": [
+        {
+          "label": "STATIC KEYS",
+          "value": "0"
+        },
+        {
+          "label": "TOKEN TTL",
+          "value": "15-60 MIN"
+        },
+        {
+          "label": "REVOCATION",
+          "value": "AUTO-EXPIRE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sts-zone",
+          "label": "Dynamic STS Session Flow · orbitbank-prod.internal",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "workload",
+          "kind": "server",
+          "label": "Workload / OIDC",
+          "sub": "verifies identity",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "sts",
+          "kind": "cloud",
+          "label": "Token Service (STS)",
+          "sub": "AssumeRole",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Scoped Resource",
+          "sub": "requires SessionToken",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "workload",
+          "to": "sts"
+        },
+        {
+          "from": "sts",
+          "to": "vault",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "workload",
+          "to": "sts",
+          "pill": "AssumeRole (OIDC)",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "sts",
+          "to": "workload",
+          "pill": "Temp Key + SessionToken",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 4.0,
+          "action": "flow",
+          "from": "workload",
+          "to": "vault",
+          "pill": "scoped API call (15m)",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "STS CREDENTIAL SHAPE",
+          "text": "AccessKeyId + SecretAccessKey + SessionToken\nLifetime: 15m..1h (ephemeral)\nNo static secrets stored on disk",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "12:02:10",
+          "source": "auth",
+          "severity": "info",
+          "message": "STS AssumeRole issued temporary session credentials (TTL 900s) for CI runner"
+        }
+      ],
+      "narration": {
+        "en": "Instead of storing static keys on disk, workloads and federated pipelines request temporary credentials from a Security Token Service. After verifying trust—such as an OIDC token from CI/CD or an instance role—STS returns a temporary key pair plus a required SessionToken that automatically expires after fifteen to sixty minutes."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Abusing a Leaked Over-Privileged Static Key",
+      "metrics": [
+        {
+          "label": "KEY SCOPE",
+          "value": "WILDCARD"
+        },
+        {
+          "label": "CLOUD API CALLS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "prod-acct",
+          "label": "Orbit Bank Cloud Account · orbitbank-prod.internal",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Untrusted Host",
+          "sub": "203.0.113.90 (found key)",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "iam",
+          "kind": "cloud",
+          "label": "Cloud Control Plane",
+          "sub": "accepts static key",
+          "x": 420,
+          "y": 205
+        },
+        {
+          "id": "store",
+          "kind": "database",
+          "label": "Prod Resources",
+          "sub": "no boundary cap",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "CloudTrail + SIEM",
+          "sub": "logs API caller IP",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "iam"
+        },
+        {
+          "from": "iam",
+          "to": "store"
+        },
+        {
+          "from": "iam",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "iam",
+          "pill": "GetCallerIdentity (static key)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "iam",
+          "to": "store",
+          "pill": "ListBuckets / ListRoles",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 1,
+          "value": "ADMIN",
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "BLAST RADIUS CHECK",
+          "text": "Static key works from external IP 203.0.113.90\nNo expiry, no MFA, no permission boundary",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "iam",
+          "to": "siem",
+          "pill": "anomalous ASN / IP",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SIEM DETECTION",
+          "tone": "alert",
+          "text": "CALLER=build-runner-key SRC=203.0.113.90\nEVENT=ListRoles + CreateAccessKey -> CRITICAL",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:04:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "API GetCallerIdentity using static key from unexpected external IP 203.0.113.90"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "12:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Anomalous IAM enumeration (ListRoles/ListBuckets) from non-corporate network",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Watch what happens if that static build-runner key leaks outside Orbit Bank. Because it has no expiration and no source-IP or boundary restriction, an unauthorised caller can authenticate straight to the cloud API and enumerate services or try to create new credentials. Flip to Defender View to see how cloud audit logs expose the unfamiliar source IP immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Credential Abuse in Cloud Audit Logs",
+      "metrics": [
+        {
+          "label": "KEY TELEMETRY",
+          "value": "CLOUDTRAIL"
+        },
+        {
+          "label": "ANOMALOUS IPS",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-iam",
+          "label": "Orbit Bank Identity SOC · Audit Pipeline",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "audit",
+          "kind": "cloud",
+          "label": "Cloud Audit Log",
+          "sub": "records every API call",
+          "x": 145,
+          "y": 215
+        },
+        {
+          "id": "analyzer",
+          "kind": "server",
+          "label": "Access Analyzer",
+          "sub": "unused & broad perms",
+          "x": 145,
+          "y": 335
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates impossible IP",
+          "x": 450,
+          "y": 265
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "IAM Responder",
+          "sub": "revokes & rotates",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "audit",
+          "to": "siem"
+        },
+        {
+          "from": "analyzer",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "audit",
+          "to": "siem",
+          "pill": "external key use",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "analyzer",
+          "to": "siem",
+          "pill": "unused wildcard perms",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "disable key",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "IAM DETECTIONS",
+          "tone": "alert",
+          "text": "1. Static key used outside expected runner IP/ASN\n2. Burst of List/Describe discovery calls\n3. CreateAccessKey / AttachRolePolicy events",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:05:01",
+          "source": "auth",
+          "severity": "alert",
+          "message": "Audit log: build-runner key invoked from 203.0.113.90 (expected 10.30.5.12)"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "12:05:02",
+          "source": "siem",
+          "severity": "critical",
+          "message": "High-risk IAM write attempt: CreateAccessKey flagged and blocked for review"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "12:05:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Access Analyzer report: 92% of attached permissions were never used in 90 days"
+        }
+      ],
+      "narration": {
+        "en": "Every cloud API request leaves a signed audit record showing who called it, from which IP address, and with what credential type. By combining audit logs with IAM Access Analyzer findings, Orbit Bank spots stolen static keys being used from unexpected locations and highlights unused wildcard permissions before they are abused."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing Short-Lived Roles and Boundaries",
+      "metrics": [
+        {
+          "label": "STATIC KEYS",
+          "value": "0"
+        },
+        {
+          "label": "CREDENTIAL TTL",
+          "value": "15 MIN"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "10"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-iam",
+          "label": "Hardened IAM Architecture · orbitbank-prod.internal",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "oidc",
+          "kind": "laptop",
+          "label": "CI Runner (OIDC)",
+          "sub": "no stored secrets",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "sts",
+          "kind": "cloud",
+          "label": "STS Role + Boundary",
+          "sub": "15m TTL + cap",
+          "x": 420,
+          "y": 235,
+          "progress": {
+            "label": "keyless adoption",
+            "value": 40
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Prod Ledger Store",
+          "sub": "least-privilege read",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "oidc",
+          "to": "sts"
+        },
+        {
+          "from": "sts",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "oidc",
+          "to": "sts",
+          "pill": "federated AssumeRole",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "sts",
+          "to": "vault",
+          "pill": "scoped 15m token",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "sts",
+          "value": 100,
+          "label": "keyless adoption"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "IAM HARDENING PLAN",
+          "tone": "defence",
+          "text": "1. Delete static IAM keys; use OIDC / instance roles\n2. Scope policies to exact actions & resources\n3. Attach permission boundaries & org SCPs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:06:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "Deleted 4 legacy static IAM access keys; CI/CD migrated to OIDC federation"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "12:06:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "Attached mandatory permission boundary capping delegated roles to non-admin actions"
+        }
+      ],
+      "narration": {
+        "en": "To fix the root cause, Orbit Bank deletes all four static keys and switches its build pipelines to OIDC federation with short-lived STS tokens. Policies are trimmed down using Access Analyzer telemetry, and a mandatory permissions boundary prevents any delegated role from escalating into full administrator access."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Cloud Identity Threats to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "3"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Persistence",
+          "techniqueId": "T1078.004",
+          "techniqueName": "Valid Accounts: Cloud Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/004/"
+        },
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1098",
+          "techniqueName": "Account Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1098/"
+        },
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1526",
+          "techniqueName": "Cloud Service Discovery",
+          "url": "https://attack.mitre.org/techniques/T1526/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "creds",
+          "kind": "attacker",
+          "label": "Cloud Identity Abuse",
+          "sub": "T1078.004 / T1098",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "IAM Rulebook",
+          "sub": "flags T1526 + T1098",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Identity Defender",
+          "sub": "enforces boundaries",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "creds",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "creds",
+          "to": "siem",
+          "pill": "T1078.004 / T1098",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "revoke + cap",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1078.004: Valid Cloud Accounts abuse\nT1526: Cloud Service Discovery via API\nT1098: Account Manipulation (keys/roles)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped IAM detections to MITRE ATT&CK T1078.004, T1526, and T1098"
+        }
+      ],
+      "narration": {
+        "en": "Cloud identity incidents commonly follow three MITRE ATT&CK techniques: abusing valid cloud accounts under T1078.004, enumerating cloud services under T1526, and adding new keys or roles to persist or escalate under T1098 Account Manipulation. Short-lived tokens and permission boundaries disrupt all three."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Short-Lived, Least-Privilege IAM",
+      "metrics": [
+        {
+          "label": "STATIC KEYS",
+          "value": "ELIMINATED"
+        },
+        {
+          "label": "GUARDRAIL",
+          "value": "BOUNDARIES"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sts",
+          "kind": "cloud",
+          "label": "Short-Lived Tokens",
+          "sub": "STS & OIDC roles",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "lp",
+          "kind": "firewall",
+          "label": "Least Privilege",
+          "sub": "boundaries + Deny",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "API Audit Logs",
+          "sub": "continuous visibility",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sts",
+          "to": "lp"
+        },
+        {
+          "from": "lp",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "sts",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "lp",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Replace static keys with IAM roles & STS tokens\n2. Enforce least privilege with permission boundaries\n3. Monitor IAM API logs for T1078.004 & T1098",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Cloud IAM & Short-Lived Credentials quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: static cloud keys are one of the easiest credentials to lose and hardest to contain. Prefer IAM roles, OIDC federation, and short-lived STS tokens that expire automatically, cap maximum blast radius with permission boundaries, and continuously audit cloud IAM logs for unusual API activity."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why are short-lived temporary STS credentials preferred over static IAM user access keys for cloud workloads?",
+      "options": [
+        "They are dynamically generated on demand, require a session token, and expire automatically within minutes or hours",
+        "They never require IAM policy evaluation",
+        "They disable cloud audit logging to improve speed",
+        "They grant permanent administrator privileges by default"
+      ],
+      "answer": 0,
+      "why": "Temporary security credentials issued by STS avoid long-term secrets stored on disk and automatically expire after a configured short lifetime."
+    },
+    {
+      "q": "If an IAM role has an identity policy allowing S3 and IAM changes, plus a permissions boundary allowing ONLY S3 actions, what can the role actually do?",
+      "options": [
+        "Both S3 and IAM changes, because identity policies override boundaries",
+        "Only S3 actions, because effective permissions are the intersection of both policies",
+        "Full administrator access across the entire organisation",
+        "Only IAM changes, because boundaries grant extra permissions"
+      ],
+      "answer": 1,
+      "why": "A permissions boundary sets the maximum permissions an identity-based policy can grant; an action must be allowed by both the identity policy and the boundary (with no explicit Deny)."
+    },
+    {
+      "q": "In Cloud IAM policy evaluation, what happens if one attached policy has an explicit Deny for an action while another policy has an Allow?",
+      "options": [
+        "The Allow wins if it was attached most recently",
+        "The request is denied, because an explicit Deny always overrides any Allow",
+        "The user is prompted to choose which policy applies",
+        "The permissions boundary converts the Deny into a warning"
+      ],
+      "answer": 1,
+      "why": "Across major cloud IAM engines, requests start implicitly denied and any explicit Deny statement overrides all Allow statements."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes an adversary adding new cloud credentials or roles to maintain or elevate access?",
+      "options": [
+        "T1098 — Account Manipulation",
+        "T1530 — Data from Cloud Storage",
+        "T1046 — Network Service Discovery",
+        "T1566 — Phishing"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1098 (Account Manipulation) covers modifying accounts, roles, or adding cloud credentials to maintain persistence or escalate privileges."
+    }
+  ],
+  "glossary": [
+    "IAM",
+    "STS",
+    "Temporary Credentials",
+    "Permission Boundary",
+    "Least Privilege",
+    "OIDC Federation",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html",
+    "https://cloud.google.com/iam/docs/using-iam-securely",
+    "https://attack.mitre.org/techniques/T1078/004/",
+    "https://attack.mitre.org/techniques/T1098/",
+    "https://attack.mitre.org/techniques/T1526/"
+  ],
+  "sources": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp.html",
+    "https://cloud.google.com/iam/docs/using-iam-securely",
+    "https://attack.mitre.org/techniques/T1078/004/",
+    "https://attack.mitre.org/techniques/T1098/",
+    "https://attack.mitre.org/techniques/T1526/"
+  ]
+}

@@ -1,0 +1,1086 @@
+{
+  "id": "foundations-stride-threat-modeling",
+  "route": "security-foundations/stride-threat-modeling",
+  "module": "security-foundations",
+  "title": "Foundations: STRIDE Threat Modeling",
+  "description": "Apply the six STRIDE threat categories—Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege—to Orbit Bank's payment transfer APIs.",
+  "level": "beginner",
+  "scenario": "Orbit Bank Transfers API architecture (api.orbitbank.lab, 10.10.30.80 -> Ledger 10.10.40.20)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Privilege Escalation",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1565",
+      "techniqueName": "Data Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1565/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Drawing the Trust Boundaries of Orbit Bank's API",
+      "metrics": [
+        {
+          "label": "TRUST ZONES",
+          "value": "3"
+        },
+        {
+          "label": "ENDPOINTS",
+          "value": "POST /transfer"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "client-zone",
+          "label": "Untrusted Client Zone",
+          "x": 40,
+          "y": 128,
+          "width": 200,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "api-zone",
+          "label": "API Tier · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 207,
+          "height": 305,
+          "tone": "blue"
+        },
+        {
+          "id": "data-zone",
+          "label": "Core Ledger · 10.10.40.0/24",
+          "x": 530,
+          "y": 115,
+          "width": 225,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "user",
+          "label": "Mobile Customer",
+          "sub": "JWT + TLS",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Transfers API",
+          "sub": "10.10.30.80",
+          "x": 385,
+          "y": 265
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "10.10.40.20",
+          "x": 640,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "api",
+          "label": "trust boundary 1"
+        },
+        {
+          "from": "api",
+          "to": "ledger",
+          "label": "trust boundary 2"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "app",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "app",
+          "to": "api",
+          "pill": "POST /transfer",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 3.3,
+          "action": "flow",
+          "from": "api",
+          "to": "ledger",
+          "pill": "SQL Commit",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "DESIGN SCOPE",
+          "text": "Data Flow: Mobile App -> Transfers API -> Ledger DB\nEvery trust boundary crossing needs threat review before release.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Architecture review started for Orbit Bank Transfers API v2"
+        }
+      ],
+      "narration": {
+        "en": "Before writing new code for Orbit Bank's Transfers API, engineers map the system's data flows and trust boundaries. Whenever data crosses from a customer's phone into the API tier, or from the API into the Ledger database, we ask a simple question: what could go wrong here?"
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Six STRIDE Categories Explained",
+      "metrics": [
+        {
+          "label": "FRAMEWORK",
+          "value": "STRIDE"
+        },
+        {
+          "label": "CATEGORIES",
+          "value": "6"
+        },
+        {
+          "label": "TIMING",
+          "value": "DESIGN PHASE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "stride-map",
+          "label": "STRIDE Mnemonic · Property Violated",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "identity",
+          "kind": "user",
+          "label": "S · Spoofing / E · Elevation",
+          "sub": "AuthN & AuthZ",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "data",
+          "kind": "server",
+          "label": "T · Tampering / I · Disclosure",
+          "sub": "Integrity & Privacy",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "ops",
+          "kind": "siem",
+          "label": "R · Repudiation / D · DoS",
+          "sub": "Audit & Availability",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "identity",
+          "to": "data"
+        },
+        {
+          "from": "data",
+          "to": "ops"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "identity",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "highlight",
+          "target": "data",
+          "duration": 2.0
+        },
+        {
+          "at": 4.2,
+          "action": "highlight",
+          "target": "ops",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "STRIDE -> SECURITY PROPERTY",
+          "text": "S: Spoofing (Authentication) | T: Tampering (Integrity)\nR: Repudiation (Non-repudiation) | I: Info Disclosure (Confidentiality)\nD: Denial of Service (Availability) | E: Elevation of Privilege (Authorization)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "STRIDE checklist mapped to 6 core security properties"
+        }
+      ],
+      "narration": {
+        "en": "STRIDE is a structured checklist that pairs six threat types with the security properties they break. Spoofing pretends to be someone else. Tampering alters data. Repudiation denies an action ever happened. Information Disclosure leaks secrets. Denial of Service overwhelms availability, and Elevation of Privilege gains unauthorised permissions."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Walking an API Flow Through STRIDE",
+      "metrics": [
+        {
+          "label": "BOUNDARIES",
+          "value": "2"
+        },
+        {
+          "label": "THREATS LOGGED",
+          "value": "6"
+        },
+        {
+          "label": "STAGE",
+          "value": "REVIEW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "api-flow",
+          "label": "Orbit Bank API Threat Walkthrough",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "API Caller",
+          "sub": "S: token | I: TLS",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "gateway",
+          "kind": "firewall",
+          "label": "API Gateway",
+          "sub": "D: rate limit | E: scope",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger Service",
+          "sub": "T: schema | R: audit log",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "ledger"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "gateway",
+          "pill": "S, I, D checks",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "gateway",
+          "to": "ledger",
+          "pill": "E, T, R checks",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "DATA-CENTRIC THREAT MODELING (NIST SP 800-154)",
+          "tone": "defence",
+          "text": "1. Define scope & data assets  2. Identify threats per hop\n3. Analyse attack paths         4. Select controls before launch",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:02:10",
+          "source": "web",
+          "severity": "info",
+          "message": "Gateway checks bearer token signature, scope, and per-IP burst quota"
+        }
+      ],
+      "narration": {
+        "en": "Walking each hop through STRIDE turns abstract security goals into concrete engineering questions. At the API gateway we ask how someone might spoof a token or flood endpoints. At the Ledger service we check whether an insider could tamper with amounts, bypass role checks, or erase audit logs."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Testing STRIDE Gaps: Tampering & Elevation",
+      "metrics": [
+        {
+          "label": "STRIDE HIT",
+          "value": "T + E + I"
+        },
+        {
+          "label": "AUTHZ CHECK",
+          "value": "MISSING"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-api",
+          "label": "Staging API · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "caller",
+          "kind": "attacker",
+          "label": "Test Account A",
+          "sub": "192.168.56.30",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Transfers API",
+          "sub": "10.10.30.80",
+          "x": 405,
+          "y": 215
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "Account B data",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "monitors API audit",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "caller",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "ledger"
+        },
+        {
+          "from": "api",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit trail"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "caller",
+          "to": "api",
+          "pill": "IDOR: fromAcct=B",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "api",
+          "to": "caller",
+          "pill": "Info Disclosure: Bal B",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 0,
+          "value": "E + I CONFIRMED",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "THREAT MODEL FINDING",
+          "tone": "alert",
+          "text": "T: Caller alters account_id parameter in request\nE: API fails to check ownership -> reads Account B (I)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "cross-tenant hit",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Subject user_A requested resource acct_B\nMissing object-level authorisation check on /transfer",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:04:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "GET /api/v1/accounts/acct_B requested by session token for user_A",
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "12:04:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Cross-account access pattern detected: user_A -> acct_B (Elevation + Disclosure)",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Suppose our design review spots a classic API gap: the server verifies who logged in, but forgets to verify whether that user actually owns the requested account ID. Changing one parameter lets User A tamper with parameters, elevate access to User B's account, and disclose private balances. Switch to Defender View to see how audit logs expose the mismatch."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Repudiation Gaps & Anomalous API Calls",
+      "metrics": [
+        {
+          "label": "AUDIT EVENTS",
+          "value": "CORRELATED"
+        },
+        {
+          "label": "CROSS-TENANT",
+          "value": "FLAGGED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · API Audit & SIEM",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "caller",
+          "kind": "laptop",
+          "label": "API Caller",
+          "sub": "192.168.56.30",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Transfers API",
+          "sub": "logs actor + req_id",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "append-only audit",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "watches AuthZ + DoS",
+          "x": 540,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "caller",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "ledger"
+        },
+        {
+          "from": "api",
+          "to": "siem",
+          "dashed": true,
+          "label": "structured JSON"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "caller",
+          "to": "api",
+          "pill": "403 / 429 burst",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "actor + trace_id",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "NON-REPUDIATION TELEMETRY",
+          "tone": "alert",
+          "text": "Every transfer logs: timestamp, user_id, source_ip,\nrequest_id, and before/after state to an append-only SIEM.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:05:05",
+          "source": "auth",
+          "severity": "alert",
+          "message": "Repeated HTTP 403 authorisation denials for user_A across distinct account IDs"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "12:05:07",
+          "source": "siem",
+          "severity": "info",
+          "message": "Immutable audit record written: req_id=ob-8841 actor=user_A"
+        }
+      ],
+      "narration": {
+        "en": "To defeat Repudiation and spot active probing, Orbit Bank sends structured audit records—including actor ID, request ID, and decision outcome—to an immutable SIEM. Repeated 403 authorisation errors or sudden 429 rate-limit hits immediately alert defenders."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Mapping Controls to Every STRIDE Threat",
+      "metrics": [
+        {
+          "label": "AUTHN / AUTHZ",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "AUDIT LOGS",
+          "value": "IMMUTABLE"
+        },
+        {
+          "label": "RATE LIMIT",
+          "value": "ACTIVE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-api",
+          "label": "Hardened Transfers Pipeline · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "user",
+          "label": "Verified User",
+          "sub": "MFA + signed JWT",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "gateway",
+          "kind": "firewall",
+          "label": "Policy Gateway",
+          "sub": "TLS + rate limit + AuthZ",
+          "x": 385,
+          "y": 245,
+          "progress": {
+            "label": "STRIDE controls verified",
+            "value": 45
+          }
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger DB",
+          "sub": "signed audit + least priv",
+          "x": 655,
+          "y": 245
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "ledger"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "gateway",
+          "pill": "TLS + Valid Scope",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "gateway",
+          "value": 100,
+          "label": "STRIDE controls verified"
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "gateway",
+          "to": "ledger",
+          "pill": "Scoped Commit",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "STRIDE CONTROL MATRIX",
+          "tone": "defence",
+          "text": "S -> MFA & signed tokens | T -> Schema checks & HMAC\nR -> Append-only SIEM    | I -> TLS 1.3 & data masking\nD -> Rate limits & WAF   | E -> Object-level AuthZ",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:07:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Object-level ownership check enforced: caller must own source account"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "12:07:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "All 6 STRIDE mitigations verified in pre-release threat model review"
+        }
+      ],
+      "narration": {
+        "en": "Each STRIDE threat pairs cleanly with a practical control. Spoofing meets MFA and signed tokens. Tampering meets strict input validation. Repudiation meets append-only audit logs. Information disclosure meets TLS and field masking. Denial of service meets rate limits, and elevation of privilege meets object-level authorisation checks."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Connecting STRIDE Threats to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0004 / TA0040"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1078 / T1565"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Privilege Escalation",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1565",
+          "techniqueName": "Data Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1565/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "stride",
+          "kind": "server",
+          "label": "STRIDE Model",
+          "sub": "design-time threats",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Alignment",
+          "sub": "T1078 · T1565",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SecOps & Devs",
+          "sub": "shared language",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "stride",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "stride",
+          "to": "siem",
+          "pill": "S/E -> T1078 | T -> T1565",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "Detections + Controls",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "BRIDGING DESIGN & OPERATIONS",
+          "tone": "defence",
+          "text": "STRIDE finds design gaps early (NIST SP 800-154)\nMITRE ATT&CK maps runtime behaviours (T1078, T1565)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Linked STRIDE API threat model findings to ATT&CK T1078 and T1565"
+        }
+      ],
+      "narration": {
+        "en": "STRIDE and MITRE ATT&CK complement one another. STRIDE helps architects catch Spoofing or Tampering before code ships, while ATT&CK lets defenders map runtime abuse—like T1078 Valid Accounts or T1565 Data Manipulation—into concrete SIEM rules."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Shift-Left Security with STRIDE",
+      "metrics": [
+        {
+          "label": "MODEL",
+          "value": "STRIDE"
+        },
+        {
+          "label": "BOUNDARIES",
+          "value": "MAPPED"
+        },
+        {
+          "label": "STATUS",
+          "value": "READY"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "diagram",
+          "kind": "server",
+          "label": "Map Trust Zones",
+          "sub": "data flows",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "stride",
+          "kind": "firewall",
+          "label": "Ask STRIDE",
+          "sub": "6 threat lenses",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "controls",
+          "kind": "siem",
+          "label": "Build & Monitor",
+          "sub": "controls + logs",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "diagram",
+          "to": "stride"
+        },
+        {
+          "from": "stride",
+          "to": "controls"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "diagram",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "stride",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "controls",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Draw data flows and trust boundaries first\n2. Check every hop against all 6 STRIDE categories\n3. Pair design controls with SIEM audit telemetry",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:09:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for STRIDE knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let us review. Threat modeling starts with a clear diagram of trust boundaries, examines each crossing using the six STRIDE categories, and resolves gaps before launch with strong authentication, authorisation, encryption, and immutable logging."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In the STRIDE model, which security property does 'Repudiation' threaten?",
+      "options": [
+        "Network throughput during peak hours",
+        "Non-repudiation and trustworthy audit trails proving who performed an action",
+        "Password complexity rules on local workstations",
+        "TLS certificate expiration dates"
+      ],
+      "answer": 1,
+      "why": "Repudiation threats happen when a system lacks reliable, tamper-evident audit logs, allowing an actor to deny having made a transfer or change."
+    },
+    {
+      "q": "A user logged in with a valid token changes an account_id parameter and reads another customer's balance. Which STRIDE categories apply most directly?",
+      "options": [
+        "Denial of Service and Repudiation only",
+        "Tampering, Elevation of Privilege, and Information Disclosure",
+        "Physical theft and power loss",
+        "DNS cache poisoning only"
+      ],
+      "answer": 1,
+      "why": "Modifying the request parameter is Tampering, accessing data belonging to another role or account is Elevation of Privilege, and exposing that balance is Information Disclosure."
+    },
+    {
+      "q": "According to NIST SP 800-154, why do teams perform threat modeling during architecture and design rather than waiting until after deployment?",
+      "options": [
+        "Because firewalls cannot be configured after launch",
+        "It identifies high-impact data risks and missing controls early when fixes are far simpler and cheaper",
+        "It replaces all security monitoring in production",
+        "It eliminates the need for TLS encryption"
+      ],
+      "answer": 1,
+      "why": "Data-centric threat modeling shifts security left so design flaws—such as missing trust boundaries or authorisation checks—are fixed before code goes live."
+    },
+    {
+      "q": "Which control primarily mitigates 'Denial of Service' against Orbit Bank's public Transfers API?",
+      "options": [
+        "Enabling verbose error stack traces for all callers",
+        "API rate limiting, request quotas, and upstream WAF throttling",
+        "Removing HTTPS from login endpoints",
+        "Sharing one admin account across developers"
+      ],
+      "answer": 1,
+      "why": "Rate limiting, quotas, and traffic filtering protect API availability by preventing any single caller or flood from exhausting server resources."
+    }
+  ],
+  "glossary": [
+    "STRIDE",
+    "Threat Modeling",
+    "Trust Boundary",
+    "Repudiation",
+    "Least Privilege",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/publications/detail/sp/800-154/draft",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/publications/detail/sp/800-154/draft",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ]
+}

@@ -1,0 +1,1181 @@
+{
+  "id": "netsec-tcpip-and-dns-for-defenders",
+  "route": "network-identity/tcpip-and-dns-for-defenders",
+  "module": "network-identity",
+  "title": "Network Security: TCP/IP & DNS for Defenders",
+  "description": "Learn how defenders use TCP flags, IP Time-To-Live (TTL), DNS query logs, and Protective DNS (PDNS) to spot command-and-control beaconing and protocol anomalies inside Orbit Bank.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's corporate workstation VLAN 10.10.20.0/24 and Protective DNS resolver 10.10.10.53",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071.004",
+      "techniqueName": "Application Layer Protocol: DNS",
+      "url": "https://attack.mitre.org/techniques/T1071/004/"
+    },
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1572",
+      "techniqueName": "Protocol Tunneling",
+      "url": "https://attack.mitre.org/techniques/T1572/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's DNS & Packet Trail",
+      "metrics": [
+        {
+          "label": "WORKSTATIONS",
+          "value": "48"
+        },
+        {
+          "label": "DNS QUERIES/MIN",
+          "value": "310"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "workstation-vlan",
+          "label": "Workstation VLAN · 10.10.20.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 310,
+          "height": 292,
+          "tone": "blue"
+        },
+        {
+          "id": "core-services",
+          "label": "Core DNS & Edge · 10.10.10.0/24",
+          "x": 370,
+          "y": 115,
+          "width": 385,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "Staff Laptop",
+          "sub": "10.10.20.42",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "rtr",
+          "kind": "router",
+          "label": "Core Router",
+          "sub": "10.10.20.1",
+          "x": 300,
+          "y": 265
+        },
+        {
+          "id": "pdns",
+          "kind": "server",
+          "label": "Internal PDNS",
+          "sub": "10.10.10.53",
+          "x": 490,
+          "y": 200
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Treasury Portal",
+          "sub": "10.10.30.80",
+          "x": 660,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "rtr"
+        },
+        {
+          "from": "rtr",
+          "to": "pdns"
+        },
+        {
+          "from": "rtr",
+          "to": "portal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws",
+          "to": "pdns",
+          "pill": "DNS A treasury.orbitbank.internal",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "pdns",
+          "to": "ws",
+          "pill": "10.10.30.80",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ORBIT BANK TOPOLOGY",
+          "text": "Workstations: 10.10.20.0/24\nProtective DNS: 10.10.10.53 (logs all lookups)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "08:30:01",
+          "source": "dns",
+          "severity": "info",
+          "message": "10.10.20.42 queried A treasury.orbitbank.internal -> 10.10.30.80 (TTL 300s)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's network operations lab. Nearly every connection begins with a DNS lookup before a single TCP packet reaches a server. By watching both DNS queries and TCP/IP packet headers together, defenders catch suspicious activity long before data leaves the building."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "TCP Flags, TTL, and DNS Fields",
+      "metrics": [
+        {
+          "label": "KEY LAYER",
+          "value": "L3 / L4 / L7"
+        },
+        {
+          "label": "TCP FLAGS",
+          "value": "SYN ACK RST FIN"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "packet-anatomy",
+          "label": "Packet & Query Signals · Orbit Bank Lab",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "Client Stack",
+          "sub": "TTL=64 / 128",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "rtr",
+          "kind": "router",
+          "label": "Hop Counter",
+          "sub": "TTL decreases -1",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "pdns",
+          "kind": "server",
+          "label": "DNS & TCP Host",
+          "sub": "flags + records",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "rtr"
+        },
+        {
+          "from": "rtr",
+          "to": "pdns"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ws",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ws",
+          "to": "pdns",
+          "pill": "SYN | TTL=64 -> 63",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "DEFENDER SIGNALS",
+          "text": "TCP Flags: SYN (start), ACK (confirm), RST (abort), FIN (close)\nIP TTL: drops by 1 per router hop; DNS TTL: cache lifetime",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "08:31:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Baseline OS TTL: Linux/macOS starts at 64, Windows starts at 128"
+        }
+      ],
+      "narration": {
+        "en": "Three protocol clues help defenders read network behaviour quickly. First, TCP control flags like SYN, ACK, RST, and FIN show whether a session opened cleanly or failed abruptly. Second, IP Time-To-Live counts down by one at each router hop, while DNS TTL controls how long resolvers cache an answer."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "From DNS Resolution to TCP Session",
+      "metrics": [
+        {
+          "label": "HOP COUNT",
+          "value": "2"
+        },
+        {
+          "label": "DNS RECORD",
+          "value": "A (300s)"
+        },
+        {
+          "label": "TCP STATE",
+          "value": "ESTABLISHED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lan",
+          "label": "Workstation Segment · 10.10.20.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 300,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "core",
+          "label": "Server Segment · 10.10.30.0/24",
+          "x": 365,
+          "y": 115,
+          "width": 390,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws",
+          "kind": "laptop",
+          "label": "Staff Laptop",
+          "sub": "10.10.20.42",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Segment Firewall",
+          "sub": "logs 5-tuple",
+          "x": 425,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Treasury Portal",
+          "sub": "10.10.30.80:443",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws",
+          "to": "portal",
+          "pill": "SYN :443 (TTL=64)",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "portal",
+          "to": "ws",
+          "pill": "SYN-ACK :443",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "ws",
+          "to": "portal",
+          "pill": "ACK + TLS 1.3",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "NORMAL SESSION",
+          "text": "1. DNS A lookup -> 10.10.30.80\n2. TCP SYN -> SYN-ACK -> ACK\n3. Balanced PSH-ACK + clean FIN close",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "08:32:10",
+          "source": "firewall",
+          "severity": "info",
+          "message": "TCP handshake complete 10.10.20.42 -> 10.10.30.80:443 (TTL observed=63)"
+        }
+      ],
+      "narration": {
+        "en": "In a healthy workflow, the laptop resolves treasury dot orbitbank dot internal, then completes a clean three-way TCP handshake on port 443. The firewall logs the five-tuple—source IP, source port, destination IP, destination port, and protocol—giving defenders a reliable baseline."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "DNS Tunneling & Anomalous Beacons",
+      "metrics": [
+        {
+          "label": "DNS ENTROPY",
+          "value": "HIGH",
+          "accent": "alert"
+        },
+        {
+          "label": "TXT QUERIES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "egress-zone",
+          "label": "Lab Egress Inspection · 10.10.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "infected",
+          "kind": "attacker",
+          "label": "Infected Host",
+          "sub": "10.10.20.88",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "pdns",
+          "kind": "server",
+          "label": "Internal PDNS",
+          "sub": "10.10.10.53",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "c2",
+          "kind": "cloud",
+          "label": "Simulated C2",
+          "sub": "sync-lab.test.lab",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates DNS + flow",
+          "x": 530,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "infected",
+          "to": "pdns"
+        },
+        {
+          "from": "pdns",
+          "to": "c2"
+        },
+        {
+          "from": "pdns",
+          "to": "siem",
+          "dashed": true,
+          "label": "dns logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "infected",
+          "to": "pdns",
+          "pill": "TXT a9f4c2e1.sync.test.lab",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "pdns",
+          "to": "c2",
+          "pill": "forwarded TXT",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "c2",
+          "to": "infected",
+          "pill": "encoded C2 TXT",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 4.2,
+          "action": "metric",
+          "index": 1,
+          "value": "94",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "C2 CHANNEL CONCEPT",
+          "text": "QNAME: <hex-chunk>.sync.test.lab (TXT)\nPeriodic 30s beacon + short DNS TTL=5s",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "pdns",
+          "to": "siem",
+          "pill": "alert: DNS tunnel",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=10.10.20.88 QTYPE=TXT LEN=68\nENTROPY=4.61 INTERVAL=30.0s -> ALERT",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "08:35:10",
+          "source": "dns",
+          "severity": "warn",
+          "message": "High-entropy TXT query from 10.10.20.88: a9f4c2e19b.sync.test.lab"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "08:35:40",
+          "source": "dns",
+          "severity": "alert",
+          "message": "Repeated 30s TXT polling to sync.test.lab with TTL=5s",
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "08:35:41",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Anomalous DNS tunneling pattern detected on 10.10.20.88",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When attackers try to hide command-and-control traffic, they often encode data inside long DNS subdomains or TXT queries, or beacon over TCP at fixed intervals. Switch to Defender View to see how high label entropy and machine-like 30-second timing stand out immediately in DNS and SIEM logs."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Hunting Anomalies in DNS & TCP Logs",
+      "metrics": [
+        {
+          "label": "TXT QUERIES",
+          "value": "94",
+          "accent": "alert"
+        },
+        {
+          "label": "NXDOMAIN SPIKE",
+          "value": "38/min",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4",
+          "accent": "alert"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-telemetry",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "infected",
+          "kind": "laptop",
+          "label": "Flagged Host",
+          "sub": "10.10.20.88",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "pdns",
+          "kind": "server",
+          "label": "DNS Sensor",
+          "sub": "logs QTYPE + NXDOMAIN",
+          "x": 385,
+          "y": 200
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "NetFlow Sensor",
+          "sub": "logs flags + TTL",
+          "x": 385,
+          "y": 330
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates anomalies",
+          "x": 635,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "infected",
+          "to": "pdns"
+        },
+        {
+          "from": "infected",
+          "to": "fw"
+        },
+        {
+          "from": "pdns",
+          "to": "siem",
+          "dashed": true,
+          "label": "DNS logs"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "NetFlow"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "infected",
+          "to": "pdns",
+          "pill": "NXDOMAIN burst",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 0.4,
+          "action": "flow",
+          "from": "infected",
+          "to": "fw",
+          "pill": "RST / odd TTL",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "pdns",
+          "to": "siem",
+          "pill": "entropy > 4.2",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "HUNTING INDICATORS",
+          "tone": "alert",
+          "text": "1. Long/high-entropy subdomains or TXT spikes\n2. Bursts of NXDOMAIN (DGA fallback)\n3. Fixed beacon deltas + unusual TCP flags/TTL",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "08:36:02",
+          "source": "dns",
+          "severity": "warn",
+          "message": "38 NXDOMAIN responses in 60s for 10.10.20.88 (possible DGA)"
+        },
+        {
+          "at": 1.5,
+          "timestamp": "08:36:04",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Unexpected TCP FIN-PSH-URG (Xmas) probe and TTL shift on 10.10.20.88"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "08:36:05",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-211: Isolate 10.10.20.88 for suspected C2 beaconing"
+        }
+      ],
+      "narration": {
+        "en": "Analysts combine DNS logs and TCP telemetry to confirm real threats quickly. Bursts of NXDOMAIN failures hint at domain generation algorithms, odd TCP flag combinations or sudden TTL shifts hint at spoofed or rogue tools, and matching beacon intervals tie everything back to one host."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing Protective DNS & Egress Controls",
+      "metrics": [
+        {
+          "label": "PDNS BLOCKS",
+          "value": "0"
+        },
+        {
+          "label": "BYPASS ATTEMPTS",
+          "value": "BLOCKED"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "82"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pdns-enforcement",
+          "label": "Protective DNS & Sinkhole · 10.10.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "infected",
+          "kind": "laptop",
+          "label": "Lab Host",
+          "sub": "10.10.20.88",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "pdns",
+          "kind": "server",
+          "label": "Protective DNS",
+          "sub": "RPZ threat feed",
+          "x": 405,
+          "y": 205,
+          "progress": {
+            "label": "malicious domains blocked",
+            "value": 45
+          }
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Firewall",
+          "sub": "blocks direct :53",
+          "x": 405,
+          "y": 330
+        },
+        {
+          "id": "sinkhole",
+          "kind": "siem",
+          "label": "DNS Sinkhole",
+          "sub": "10.10.10.250",
+          "x": 645,
+          "y": 205
+        }
+      ],
+      "edges": [
+        {
+          "from": "infected",
+          "to": "pdns"
+        },
+        {
+          "from": "infected",
+          "to": "fw"
+        },
+        {
+          "from": "pdns",
+          "to": "sinkhole",
+          "dashed": true,
+          "label": "RPZ redirect"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "infected",
+          "to": "pdns",
+          "pill": "sync.test.lab?",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "pdns",
+          "to": "sinkhole",
+          "pill": "RPZ -> 10.10.10.250",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 2.0,
+          "action": "block",
+          "target": "fw",
+          "pill": "direct :53 denied"
+        },
+        {
+          "at": 2.3,
+          "action": "progress",
+          "target": "pdns",
+          "value": 98,
+          "label": "malicious domains blocked"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 0,
+          "value": "42"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "14"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "NIST SP 800-81r3 PDNS",
+          "tone": "defence",
+          "text": "1. Force all DNS through 10.10.10.53\n2. Drop rogue outbound UDP/TCP 53 & DoH\n3. Sinkhole C2 domains via RPZ + log host",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "08:38:01",
+          "source": "dns",
+          "severity": "info",
+          "message": "PDNS RPZ blocked sync.test.lab -> returned sinkhole 10.10.10.250"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "08:38:03",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Dropped direct outbound UDP/53 bypass attempt from 10.10.20.88"
+        }
+      ],
+      "narration": {
+        "en": "Protective DNS turns DNS from passive plumbing into an active security layer, just as NIST SP 800-81 Revision 3 recommends. Known C2 domains are redirected to an internal sinkhole before any TCP handshake starts, while the firewall blocks direct port 53 or unauthorised DoH bypasses."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping DNS C2 & Tunneling to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0011"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071.004",
+          "techniqueName": "Application Layer Protocol: DNS",
+          "url": "https://attack.mitre.org/techniques/T1071/004/"
+        },
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1572",
+          "techniqueName": "Protocol Tunneling",
+          "url": "https://attack.mitre.org/techniques/T1572/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "c2-signal",
+          "kind": "attacker",
+          "label": "DNS C2 / Tunnel",
+          "sub": "T1071.004 & T1572",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "PDNS + SIEM",
+          "sub": "sinkhole + flow logs",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Responder",
+          "sub": "M1031 / M1037",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "c2-signal",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "c2-signal",
+          "to": "siem",
+          "pill": "T1071.004 / T1572",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "contain host",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1071.004: C2 messages in DNS queries/TXT\nT1572: Encapsulating traffic inside DNS/DoH\nMitigations: PDNS RPZ + egress DNS filtering",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "08:40:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped PDNS RPZ and NetFlow beacon detections to T1071.004 and T1572"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, abusing standard DNS records for command-and-control falls under T1071.004, while wrapping another protocol or encrypted channel inside DNS or DNS over HTTPS maps to T1572 Protocol Tunneling. Pairing Protective DNS with strict egress filtering breaks both."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Protocol Signals & Protective DNS",
+      "metrics": [
+        {
+          "label": "LAYERS",
+          "value": "IP + TCP + DNS"
+        },
+        {
+          "label": "PDNS STATUS",
+          "value": "ENFORCED",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "headers",
+          "kind": "router",
+          "label": "TCP Flags & TTL",
+          "sub": "session & hop clues",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "pdns",
+          "kind": "server",
+          "label": "Protective DNS",
+          "sub": "logs + RPZ sinkhole",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Visibility",
+          "sub": "T1071.004 / T1572",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "headers",
+          "to": "pdns"
+        },
+        {
+          "from": "pdns",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "headers",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "pdns",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. TCP flags & TTL expose scans and abnormal sessions\n2. DNS logs reveal entropy, TXT abuse, & NXDOMAIN bursts\n3. PDNS + blocked port 53 bypasses stop C2 early",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "08:42:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: TCP/IP & DNS for Defenders ready for quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: TCP flags and IP TTL values tell you how connections start, fail, and travel across hops. Meanwhile, DNS query logs catch hidden C2 domains and tunneling early, and Protective DNS stops malicious lookups before a single TCP packet ever leaves the network."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which combination in Orbit Bank's DNS query logs most strongly suggests DNS tunneling (T1071.004 / T1572)?",
+      "options": [
+        "Occasional A-record lookups for treasury.orbitbank.internal with 300s TTL",
+        "Repeated high-entropy subdomains and frequent TXT queries to a single external domain",
+        "A single PTR lookup for a local printer subnet",
+        "Cached AAAA responses served locally by 10.10.10.53"
+      ],
+      "answer": 1,
+      "why": "Encoding data inside DNS labels raises subdomain entropy and drives unusual volumes of TXT or unique subdomain queries to one authoritative domain."
+    },
+    {
+      "q": "Why does a defender compare observed IP TTL values against expected operating-system defaults?",
+      "options": [
+        "IP TTL encrypts the DNS question section",
+        "IP TTL decrements by one per router hop, helping spot unexpected routing paths or spoofed local packets",
+        "IP TTL sets the maximum length of a TLS certificate",
+        "IP TTL replaces TCP port numbers"
+      ],
+      "answer": 1,
+      "why": "Each router decrements IP TTL by 1 (RFC-defined hop limit), so unexpected TTL values can reveal traffic originating from outside the local subnet or crafted by anomalous tools."
+    },
+    {
+      "q": "Why must Orbit Bank's firewall block direct outbound UDP/TCP port 53 traffic to arbitrary external resolvers?",
+      "options": [
+        "So malware cannot bypass the internal Protective DNS resolver and evade logging and RPZ blocking",
+        "Because DNS never uses UDP",
+        "To disable ARP on internal VLAN switches",
+        "Because internal servers cannot route IPv4 packets"
+      ],
+      "answer": 0,
+      "why": "If workstations can contact unmonitored external resolvers directly on port 53, they bypass Protective DNS visibility and RPZ sinkholing."
+    },
+    {
+      "q": "According to NIST SP 800-81r3, how does Protective DNS (PDNS) stop command-and-control communication before a TCP handshake begins?",
+      "options": [
+        "By reformatting every workstation hard drive",
+        "By inspecting DNS queries against threat intelligence and sinkholing or blocking malicious domains at resolution time",
+        "By turning off all internal TCP port 443 services",
+        "By changing every server MAC address every minute"
+      ],
+      "answer": 1,
+      "why": "PDNS evaluates domain requests during resolution and blocks or redirects known malicious domains to a sinkhole before the client initiates a TCP connection."
+    }
+  ],
+  "glossary": [
+    "TCP Handshake",
+    "SYN",
+    "SYN-ACK",
+    "TTL",
+    "DNS",
+    "Protective DNS",
+    "DNS Sinkhole",
+    "Beaconing",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.rfc-editor.org/rfc/rfc9293",
+    "https://www.rfc-editor.org/rfc/rfc1035",
+    "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+    "https://attack.mitre.org/techniques/T1071/004/",
+    "https://attack.mitre.org/techniques/T1572/"
+  ],
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc9293",
+    "https://www.rfc-editor.org/rfc/rfc1035",
+    "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+    "https://attack.mitre.org/techniques/T1071/004/",
+    "https://attack.mitre.org/techniques/T1572/"
+  ]
+}

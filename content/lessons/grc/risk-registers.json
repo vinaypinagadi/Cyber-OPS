@@ -1,0 +1,1134 @@
+{
+  "id": "grc-risk-registers",
+  "route": "grc/risk-registers",
+  "module": "grc",
+  "submodule": "",
+  "title": "GRC: Risk Registers & Governance",
+  "description": "Learn how Orbit Bank operates a live Risk Register to score Inherent vs Residual Risk, assign accountable Risk Owners, enforce Risk Appetite thresholds, and track remediation milestones.",
+  "level": "beginner",
+  "scenario": "Orbit Bank live Risk Register tracking Legacy Pay API (10.10.30.45) and Admin Gateway (198.51.100.12)",
+  "estimatedMinutes": 6,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1021",
+      "techniqueName": "Remote Services",
+      "url": "https://attack.mitre.org/techniques/T1021/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Replacing Stale Spreadsheets With a Live Risk Register",
+      "metrics": [
+        {
+          "label": "OPEN RISKS",
+          "value": "12"
+        },
+        {
+          "label": "NAMED OWNERS",
+          "value": "2 / 12"
+        },
+        {
+          "label": "APPETITE CAP",
+          "value": "8 / 25"
+        }
+      ],
+      "zones": [
+        {
+          "id": "register-scope",
+          "label": "Orbit Bank Live Risk Register · grc.orbitbank.internal",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "grc",
+          "kind": "server",
+          "label": "Risk Register",
+          "sub": "grc.orbitbank.internal",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "pay_api",
+          "kind": "server",
+          "label": "Legacy Pay API",
+          "sub": "10.10.30.45 · Risk R-104",
+          "x": 405,
+          "y": 195,
+          "tone": "pink"
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Admin Gateway",
+          "sub": "198.51.100.12 · Risk R-109",
+          "x": 405,
+          "y": 315,
+          "tone": "teal"
+        },
+        {
+          "id": "owner",
+          "kind": "user",
+          "label": "Risk Owner",
+          "sub": "accountable leader",
+          "x": 645,
+          "y": 255,
+          "tone": "beige"
+        }
+      ],
+      "edges": [
+        {
+          "from": "grc",
+          "to": "pay_api"
+        },
+        {
+          "from": "grc",
+          "to": "gw"
+        },
+        {
+          "from": "pay_api",
+          "to": "owner",
+          "dashed": true
+        },
+        {
+          "from": "gw",
+          "to": "owner",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "grc",
+          "duration": 2.0
+        },
+        {
+          "at": 1.1,
+          "action": "flow",
+          "from": "grc",
+          "to": "owner",
+          "pill": "assign R-104 & R-109",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "12 / 12"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LIVE RISK REGISTER",
+          "text": "ID: R-109 | Asset: Admin Gateway (198.51.100.12)\nMissing: Named Owner + Dated Milestones",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Quarterly Risk Register sync loaded R-104 and R-109 on grc.orbitbank.internal"
+        }
+      ],
+      "narration": {
+        "en": "Last year, Orbit Bank tracked security findings inside a forgotten spreadsheet with no clear owners or deadlines. Now the bank uses a live Risk Register. Every open risk links a specific system to an accountable Risk Owner and leadership's Risk Appetite threshold."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Inherent Risk, Residual Risk & Risk Appetite",
+      "metrics": [
+        {
+          "label": "INHERENT",
+          "value": "20 / 25"
+        },
+        {
+          "label": "RESIDUAL",
+          "value": "6 / 25"
+        },
+        {
+          "label": "APPETITE MAX",
+          "value": "8 / 25"
+        }
+      ],
+      "zones": [
+        {
+          "id": "score-zone",
+          "label": "Risk Scoring Model · Inherent vs Residual vs Appetite",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "inherent",
+          "kind": "attacker",
+          "label": "Inherent Risk (20)",
+          "sub": "L4 x I5 · no controls",
+          "x": 150,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "controls",
+          "kind": "firewall",
+          "label": "Active Controls",
+          "sub": "FIDO2 + allowlist + patch",
+          "x": 400,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "residual",
+          "kind": "database",
+          "label": "Residual Risk (6)",
+          "sub": "inside Appetite <= 8",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "inherent",
+          "to": "controls"
+        },
+        {
+          "from": "controls",
+          "to": "residual"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "inherent",
+          "to": "controls",
+          "pill": "apply safeguards",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "controls",
+          "to": "residual",
+          "pill": "drops 20 -> 6",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "RISK DEFINITIONS",
+          "text": "Inherent Risk: Likelihood x Impact before controls\nResidual Risk: Risk remaining after controls work\nRisk Appetite: Max residual score board accepts (8)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "12:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Risk appetite threshold set to Residual Score <= 8 (Scale 1-25) by Risk Committee"
+        }
+      ],
+      "narration": {
+        "en": "Every register row compares two numbers. Inherent Risk measures Likelihood times Impact before any defences exist. Residual Risk measures what remains after controls actually operate. If Residual Risk stays above Orbit Bank's Risk Appetite threshold, the team cannot simply leave it alone."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Risk Owners, Treatments & Live Milestones",
+      "metrics": [
+        {
+          "label": "TREATMENT",
+          "value": "MITIGATE"
+        },
+        {
+          "label": "MILESTONES",
+          "value": "M1 + M2"
+        },
+        {
+          "label": "EVIDENCE",
+          "value": "LIVE SYNC"
+        }
+      ],
+      "zones": [
+        {
+          "id": "owner-zone",
+          "label": "Accountability & Treatment Plan",
+          "x": 45,
+          "y": 128,
+          "width": 370,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "exec-zone",
+          "label": "Milestones & Telemetry Proof",
+          "x": 430,
+          "y": 120,
+          "width": 320,
+          "height": 295,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "entry",
+          "kind": "server",
+          "label": "Risk R-109",
+          "sub": "Residual 16 > Appetite 8",
+          "x": 140,
+          "y": 255,
+          "tone": "pink"
+        },
+        {
+          "id": "owner",
+          "kind": "user",
+          "label": "Named Risk Owner",
+          "sub": "VP Infrastructure",
+          "x": 330,
+          "y": 205,
+          "tone": "beige"
+        },
+        {
+          "id": "eng",
+          "kind": "laptop",
+          "label": "Engineering Sprint",
+          "sub": "M1: FIDO2 · M2: IP ACL",
+          "x": 515,
+          "y": 310,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Live Verification",
+          "sub": "confirms M1 & M2",
+          "x": 655,
+          "y": 205,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "entry",
+          "to": "owner"
+        },
+        {
+          "from": "owner",
+          "to": "eng"
+        },
+        {
+          "from": "eng",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "entry",
+          "to": "owner",
+          "pill": "16 exceeds 8",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "owner",
+          "to": "eng",
+          "pill": "schedule M1 & M2",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "eng",
+          "to": "siem",
+          "pill": "verify control active",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "GOVERNANCE WORKFLOW",
+          "text": "Owner: Named individual (never 'IT team')\nTreatment: Mitigate, Transfer, Avoid, or Accept\nMilestones: Dated steps tied to live SIEM checks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:02:10",
+          "source": "system",
+          "severity": "info",
+          "message": "R-109 assigned to VP Infrastructure with Milestones M1 (FIDO2) and M2 (ACL)"
+        }
+      ],
+      "narration": {
+        "en": "A risk shared by everyone is fixed by no one. Each row names a single Risk Owner with budget authority, picks a clear treatment like Mitigate, Transfer, Avoid, or Accept, and sets dated remediation milestones checked directly against live telemetry."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "When an Expired Exception Leaves a Door Open",
+      "metrics": [
+        {
+          "label": "R-109 STATUS",
+          "value": "OVERDUE"
+        },
+        {
+          "label": "RESIDUAL SCORE",
+          "value": "16 / 25"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "gw-zone",
+          "label": "Remote Admin Edge · 198.51.100.12 -> 10.10.30.45",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Leaked Cred Test",
+          "sub": "203.0.113.77",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Admin Gateway",
+          "sub": "198.51.100.12 · no FIDO2",
+          "x": 385,
+          "y": 210,
+          "tone": "pink"
+        },
+        {
+          "id": "jump",
+          "kind": "server",
+          "label": "Pay API Host",
+          "sub": "10.10.30.45",
+          "x": 645,
+          "y": 210,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "GRC-Linked SIEM",
+          "sub": "10.10.90.10",
+          "x": 520,
+          "y": 335,
+          "hiddenInitially": true,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "jump"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth + GRC check"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "gw",
+          "pill": "valid cred (T1078)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "gw",
+          "to": "jump",
+          "pill": "remote session (T1021)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "BREACH RISK",
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "TESTER FINDING",
+          "text": "R-109 had a 30-day FIDO2 exception that expired\nMissed milestone allowed T1078 + T1021 access",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "expired exception alert",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "GRC-LINKED SIEM",
+          "tone": "alert",
+          "text": "ALERT: Password-only login on 198.51.100.12\nGRC Flag: R-109 exception EXPIRED · Score 16 > 8",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:03:11",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Legacy gateway 198.51.100.12 accepted single-factor admin login from 203.0.113.77"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "12:03:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "GRC correlation: Risk R-109 overdue milestone triggered priority escalation",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Watch what happens when governance exceptions expire silently. Risk R-109 gave the admin gateway a temporary 30-day exemption from hardware MFA, and the fix milestone slipped. Flip to Defender View to see how linking the Risk Register to the SIEM spots both the login and the overdue exception."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Appetite Breach & Overdue Milestone Escalation",
+      "metrics": [
+        {
+          "label": "THRESHOLD",
+          "value": "EXCEEDED"
+        },
+        {
+          "label": "SLA STATUS",
+          "value": "ESCALATED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "esc-zone",
+          "label": "Risk Telemetry & Governance Escalation · Orbit Bank",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Admin Gateway",
+          "sub": "198.51.100.12",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC + GRC SIEM",
+          "sub": "10.10.90.10",
+          "x": 400,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "ciso",
+          "kind": "user",
+          "label": "Risk Owner & CISO",
+          "sub": "triggers urgent fix",
+          "x": 650,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "gw",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "ciso"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "T1078 / T1021 log",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "ciso",
+          "pill": "escalate R-109 (16 > 8)",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ESCALATION RULE",
+          "tone": "alert",
+          "text": "IF Residual > Appetite (8) AND Milestone Overdue\nTHEN Freeze risky access & notify Risk Committee",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:04:01",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-412: Session terminated on 198.51.100.12; R-109 exceeds Risk Appetite (16 > 8)"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "12:04:04",
+          "source": "system",
+          "severity": "warn",
+          "message": "Automated governance escalation dispatched to VP Infrastructure and CISO"
+        }
+      ],
+      "narration": {
+        "en": "When a Risk Register talks to the SIEM, overdue remediation becomes an immediate operational priority. The SOC kills the suspicious session while the GRC engine escalates R-109 directly to the Risk Owner and CISO because Residual Risk exceeded the board's appetite."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Completing Milestones & Lowering Residual Risk",
+      "metrics": [
+        {
+          "label": "INHERENT",
+          "value": "20 / 25"
+        },
+        {
+          "label": "RESIDUAL",
+          "value": "4 / 25"
+        },
+        {
+          "label": "APPETITE",
+          "value": "WITHIN CAP"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-risk",
+          "label": "Verified Remediation · Residual Risk Below Threshold",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Hardened Gateway",
+          "sub": "FIDO2 + IP allowlist",
+          "x": 145,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "reg",
+          "kind": "server",
+          "label": "Live Risk Register",
+          "sub": "R-109 Residual = 4",
+          "x": 400,
+          "y": 255,
+          "tone": "teal",
+          "progress": {
+            "label": "milestone completion",
+            "value": 50
+          }
+        },
+        {
+          "id": "committee",
+          "kind": "user",
+          "label": "Risk Committee",
+          "sub": "verifies 4 <= 8",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "gw",
+          "to": "reg"
+        },
+        {
+          "from": "reg",
+          "to": "committee"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "gw",
+          "to": "reg",
+          "pill": "M1 + M2 verified",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "gw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "reg",
+          "value": 100,
+          "label": "milestone completion"
+        },
+        {
+          "at": 2.5,
+          "action": "flow",
+          "from": "reg",
+          "to": "committee",
+          "pill": "Residual 4 <= 8",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CLOSURE EVIDENCE",
+          "tone": "defence",
+          "text": "M1 Done: FIDO2 hardware keys enforced on gateway\nM2 Done: Admin access locked to 10.10.90.0/24\nR-109 Score: Inherent 20 -> Residual 4 (Closed)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:05:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "M1 verified: 198.51.100.12 now blocks logins without FIDO2 attestation"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "12:05:04",
+          "source": "system",
+          "severity": "info",
+          "message": "R-109 Residual Risk lowered from 16 to 4 (within Risk Appetite <= 8)"
+        }
+      ],
+      "narration": {
+        "en": "The Risk Owner completes both milestones: FIDO2 hardware keys on the gateway and strict IP allowlisting to the management subnet. Live telemetry proves both controls work, dropping Residual Risk from 16 to 4—comfortably below Orbit Bank's Risk Appetite."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Grounding Risk Likelihood in MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/08"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "SCORING",
+          "value": "EMPIRICAL"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1021",
+          "techniqueName": "Remote Services",
+          "url": "https://attack.mitre.org/techniques/T1021/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Adversary TTPs",
+          "sub": "T1078 · T1021",
+          "x": 165,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Risk & SOC Telemetry",
+          "sub": "updates Likelihood",
+          "x": 415,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "owner",
+          "kind": "user",
+          "label": "Risk Committee",
+          "sub": "approves budget",
+          "x": 655,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "owner",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1078 / T1021",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "owner",
+          "pill": "evidence-backed score",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "THREAT-DRIVEN REGISTER",
+          "tone": "defence",
+          "text": "T1078 Valid Accounts -> Score rises without FIDO2\nT1021 Remote Services -> Score drops with jump ACLs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Calibrated Risk Register likelihood ratings using MITRE ATT&CK T1078 and T1021 trends"
+        }
+      ],
+      "narration": {
+        "en": "Risk scores mean far more when anchored in real adversary techniques. Tagging entries with Valid Accounts (T1078) and Remote Services (T1021) helps Orbit Bank justify why missing MFA or open remote gateways push Inherent Risk high and deserve urgent funding."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: A Risk Register That Drives Real Fixes",
+      "metrics": [
+        {
+          "label": "SCORING",
+          "value": "INH -> RES"
+        },
+        {
+          "label": "GOVERNANCE",
+          "value": "OWNER + CAP"
+        },
+        {
+          "label": "STATUS",
+          "value": "LIVE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "score",
+          "kind": "server",
+          "label": "Inherent vs Residual",
+          "sub": "compare to Appetite",
+          "x": 155,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "owner",
+          "kind": "user",
+          "label": "Accountable Owner",
+          "sub": "tracks milestones",
+          "x": 405,
+          "y": 255,
+          "tone": "beige"
+        },
+        {
+          "id": "live",
+          "kind": "siem",
+          "label": "Telemetry Proof",
+          "sub": "prevents silent drift",
+          "x": 645,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "score",
+          "to": "owner"
+        },
+        {
+          "from": "owner",
+          "to": "live"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "score",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "owner",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "live",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Track Inherent vs Residual Risk against Risk Appetite\n2. Assign one Risk Owner with dated milestones\n3. Connect registers to SIEM alerts so exceptions never rot",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Risk Registers & Governance knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: a Risk Register should never be a dusty spreadsheet. Measure Inherent versus Residual Risk against a clear Risk Appetite, assign one named Risk Owner per item, and wire milestones to live telemetry so exceptions never expire unseen."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the key difference between Inherent Risk and Residual Risk in Orbit Bank's Risk Register?",
+      "options": [
+        "Inherent Risk is the risk level before controls are applied; Residual Risk is the risk remaining after controls operate",
+        "Inherent Risk only applies to physical locks, while Residual Risk only applies to emails",
+        "Residual Risk is always higher than Inherent Risk",
+        "Inherent Risk is calculated only after a breach happens"
+      ],
+      "answer": 0,
+      "why": "Inherent Risk captures baseline exposure prior to controls, whereas Residual Risk reflects remaining exposure once active safeguards are in place."
+    },
+    {
+      "q": "Why must every entry in a Risk Register name a single accountable Risk Owner?",
+      "options": [
+        "So auditors have someone to blame without fixing anything",
+        "To ensure one leader holds authority, budget, and accountability to deliver remediation milestones on time",
+        "To prevent security engineers from reading logs",
+        "So temporary exceptions automatically renew forever"
+      ],
+      "answer": 1,
+      "why": "Clear ownership prevents risks from stalling between teams and ensures funded milestones move toward closure."
+    },
+    {
+      "q": "What should happen when a system's Residual Risk exceeds Orbit Bank's Risk Appetite threshold?",
+      "options": [
+        "Delete the row from the Risk Register",
+        "Wait until the next decade to review it",
+        "Escalate to leadership for funded risk treatment or a time-bound documented exception approval",
+        "Disable SIEM alerting so the dashboard turns green"
+      ],
+      "answer": 2,
+      "why": "Risks above Risk Appetite require active remediation (or transfer/avoidance) or explicit, time-limited executive sign-off."
+    },
+    {
+      "q": "Why does Orbit Bank link its Risk Register to live SIEM telemetry?",
+      "options": [
+        "To turn off firewall logging during weekends",
+        "To catch expired exceptions and broken controls in real time rather than discovering drift months later",
+        "To replace encryption keys with spreadsheets",
+        "To bypass change management"
+      ],
+      "answer": 1,
+      "why": "Continuous verification ensures overdue milestones and control failures surface immediately in SOC and GRC dashboards."
+    }
+  ],
+  "glossary": [
+    "Risk Register",
+    "Inherent Risk",
+    "Residual Risk",
+    "Risk Appetite",
+    "Risk Owner",
+    "Risk Assessment",
+    "Risk Treatment",
+    "Likelihood",
+    "Impact",
+    "Remediation SLA",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/publications/detail/sp/800-30/rev-1/final",
+    "https://www.nist.gov/cyberframework",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1021/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/publications/detail/sp/800-30/rev-1/final",
+    "https://www.nist.gov/cyberframework",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1021/"
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "owasp-top-10",
+  "title": "OWASP Top 10 Defensive Cheat Sheet",
+  "module": "web-security",
+  "tags": ["web", "owasp", "appsec"],
+  "summary": "The OWASP Top 10 highlights the highest-impact web application risks and pairs each category with server-side controls, hardened configurations, and security headers.",
+  "whenToUse": "Use during secure design reviews, pre-release app hardening, or lab verification to audit access controls, headers, dependencies, and logging.",
+  "labWarning": "Verify access controls, header policies, and endpoint tests only against your own lab web targets (such as https://app.lab or 192.168.56.x).",
+  "groups": [
+    {
+      "name": "Access control & cryptography (A01, A02)",
+      "commands": [
+        {
+          "cmd": "authorize(req.user, (doc) => doc.ownerId === req.user.id || req.user.role === \"auditor\")",
+          "explain": "Enforce server-side object-level authorization (A01 Broken Access Control) on every endpoint instead of trusting client-supplied IDs or hidden UI buttons.",
+          "defenderSees": "Authorization middleware logs 403 Forbidden events with actorId, resourceId, and source IP to detect IDOR probing."
+        },
+        {
+          "cmd": "curl -sI https://app.lab/api/admin/users -H \"Authorization: Bearer $USER_TOKEN\" | head -n 1",
+          "explain": "Test in your lab that a standard user token is denied access to administrative routes rather than failing open.",
+          "output": "HTTP/1.1 403 Forbidden",
+          "defenderSees": "API access logs flag repeated 403 responses from 192.168.56.20 targeting /api/admin/* endpoints."
+        },
+        {
+          "cmd": "argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 })",
+          "explain": "Mitigate A02 Cryptographic Failures by hashing credentials with memory-hard Argon2id and serving traffic strictly over TLS 1.2+ / TLS 1.3.",
+          "defenderSees": "Password-store audits confirm no plain MD5/SHA-1 hashes exist and TLS logs reject deprecated protocol handshakes."
+        }
+      ]
+    },
+    {
+      "name": "Injection, secure design & integrity (A03, A04, A06, A08)",
+      "commands": [
+        {
+          "cmd": "db.execute(\"SELECT id, role FROM users WHERE email = ?\", [email])",
+          "explain": "Defeat A03 Injection by binding untrusted input as parameters so database engines never parse data as SQL syntax.",
+          "defenderSees": "Prepared statement logs show bound parameters while WAF telemetry detects raw SQL metacharacters in request probes."
+        },
+        {
+          "cmd": "rateLimit({ windowMs: 60000, max: 5, keyGenerator: (req) => req.body.email || req.ip })",
+          "explain": "Address A04 Insecure Design by building rate limits, lockout thresholds, and state checks directly into login, reset, and checkout flows.",
+          "defenderSees": "Application logs emit 429 Too Many Requests events when automated scripts hammer sensitive workflows."
+        },
+        {
+          "cmd": "npm audit --omit=dev && npm ci --ignore-scripts",
+          "explain": "Reduce A06 Vulnerable Components and A08 Software Integrity risks by scanning production packages, pinning lockfiles, and disabling install-time scripts.",
+          "output": "found 0 vulnerabilities",
+          "defenderSees": "CI/CD pipeline gates fail builds with known high-severity CVEs or tampered package integrity hashes."
+        }
+      ]
+    },
+    {
+      "name": "Security misconfiguration & headers (A05)",
+      "commands": [
+        {
+          "cmd": "curl -sI https://app.lab/ | grep -iE 'strict-transport|content-security|x-content-type|referrer-policy|permissions-policy'",
+          "explain": "Inspect HTTP security response headers on app.lab to verify browser protections are active across pages and API responses.",
+          "output": "strict-transport-security: max-age=31536000; includeSubDomains\ncontent-security-policy: default-src 'self'; frame-ancestors 'none'; object-src 'none'\nx-content-type-options: nosniff\nreferrer-policy: strict-origin-when-cross-origin",
+          "defenderSees": "Baseline configuration checks confirm browsers enforce HTTPS, block MIME sniffing, and deny framing clickjacking."
+        },
+        {
+          "cmd": "server_tokens off; autoindex off; location ~ /\\. { deny all; }",
+          "explain": "Harden Nginx configuration (A05) by hiding version banners, disabling directory indexes, and blocking access to hidden files like .git or .env.",
+          "defenderSees": "Probes for /.env or /.git/config return 403 Forbidden and generate reconnaissance alerts in web server logs."
+        }
+      ]
+    },
+    {
+      "name": "Authentication, logging & SSRF (A07, A09, A10)",
+      "commands": [
+        {
+          "cmd": "logger.warn({ event: \"auth.login_failed\", userId, srcIp: req.ip, requestId: req.id, outcome: \"denied\" })",
+          "explain": "Fix A09 Logging & Monitoring Failures by recording structured authentication, access-denied, and rate-limit events without leaking secrets or tokens.",
+          "defenderSees": "SIEM correlation rules parse structured JSON fields to alert on brute-force bursts and privilege changes."
+        },
+        {
+          "cmd": "fetchAllowedPartnerUrl(url, { schemes: [\"https:\"], allowedHosts: [\"api.partner.lab\"], denyPrivateRanges: true })",
+          "explain": "Prevent A10 Server-Side Request Forgery (SSRF) by allowing only HTTPS URLs on approved partner hosts and blocking internal lab/private IPs.",
+          "defenderSees": "Outbound HTTP client logs ssrf_blocked events whenever a request tries to pivot into internal subnets."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Checking user roles in frontend UI code while leaving backend API endpoints unprotected against direct requests",
+    "Applying security headers only to HTML routes while omitting them on API errors, redirects, or static assets",
+    "Logging raw request bodies or Authorization headers, accidentally storing passwords and session tokens in log files",
+    "Using blocklists instead of strict allowlists for outbound server-side fetches or file uploads"
+  ],
+  "defence": [
+    "Enforce deny-by-default server-side authorization checks on every object and action (A01)",
+    "Automate dependency auditing, lockfile verification, and minimal container hardening in CI/CD (A05, A06, A08)",
+    "Serve strict HSTS, CSP, X-Content-Type-Options, and frame-ancestors headers across every HTTP response (A05)",
+    "Centralize structured security event logs (401/403/429, admin actions, SSRF blocks) into SIEM monitoring (A09, A10)"
+  ],
+  "relatedLessons": [
+    "web-owasp-top-10-overview",
+    "web-broken-access-control",
+    "web-security-misconfiguration"
+  ],
+  "sources": [
+    "https://owasp.org/Top10/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

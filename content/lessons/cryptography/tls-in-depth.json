@@ -1,0 +1,1076 @@
+{
+  "id": "crypto-tls-in-depth",
+  "route": "cryptography/tls-in-depth",
+  "module": "cryptography",
+  "submodule": "",
+  "title": "Cryptography: TLS 1.3 In Depth",
+  "description": "Explore the 1-RTT TLS 1.3 handshake (RFC 8446), mandatory AEAD encryption, ephemeral ECDHE forward secrecy, and why legacy TLS 1.0 and 1.1 are disabled.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's edge proxy and API gateway, 10.10.30.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Securing Orbit Bank's API Connections",
+      "metrics": [
+        {
+          "label": "ENDPOINT",
+          "value": "api.orbitbank.lab"
+        },
+        {
+          "label": "PROTOCOL",
+          "value": "TLS 1.3"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tls-lab",
+          "label": "Orbit Bank Edge & Core · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Client App",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Edge TLS Proxy",
+          "sub": "api.orbitbank.lab:443",
+          "x": 405,
+          "y": 230
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Ledger Backend",
+          "sub": "10.10.30.30",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "proxy",
+          "pill": "TLS 1.3 Session",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "proxy",
+          "to": "api",
+          "pill": "verified traffic",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TLS 1.3 GOALS (RFC 8446)",
+          "text": "1. Authenticate the server with X.509 + signatures\n2. Agree on fresh session keys with Forward Secrecy\n3. Encrypt and integrity-protect records via AEAD",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:10:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Client 192.168.56.15 connected to api.orbitbank.lab:443 using TLSv1.3"
+        }
+      ],
+      "narration": {
+        "en": "Every time a user opens Orbit Bank's API, packets travel across shared networks before reaching our servers. TLS 1.3 wraps those connections in fast, modern cryptography. It authenticates the server, negotiates temporary session keys, and seals every byte against spying or tampering."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "AEAD Ciphers, ECDHE & Why TLS 1.0/1.1 Retired",
+      "metrics": [
+        {
+          "label": "CIPHERS",
+          "value": "AEAD Only"
+        },
+        {
+          "label": "KEY EXCHANGE",
+          "value": "Ephemeral ECDHE"
+        },
+        {
+          "label": "TLS 1.0 / 1.1",
+          "value": "Disabled"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tls-design",
+          "label": "TLS 1.3 Clean Sweep (RFC 8446 & RFC 8996)",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "legacy",
+          "kind": "attacker",
+          "label": "Legacy Crypto Removed",
+          "sub": "Static RSA · CBC · RC4 · SHA-1",
+          "x": 160,
+          "y": 265,
+          "tone": "pink"
+        },
+        {
+          "id": "modern",
+          "kind": "firewall",
+          "label": "TLS 1.3 Core",
+          "sub": "ECDHE + AEAD mandatory",
+          "x": 415,
+          "y": 230,
+          "tone": "beige"
+        },
+        {
+          "id": "ciphers",
+          "kind": "server",
+          "label": "Allowed Suites",
+          "sub": "AES-GCM / ChaCha20-Poly1305",
+          "x": 645,
+          "y": 265,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "legacy",
+          "to": "modern",
+          "dashed": true,
+          "label": "dropped"
+        },
+        {
+          "from": "modern",
+          "to": "ciphers"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "block",
+          "target": "legacy",
+          "pill": "TLS 1.0/1.1 deprecated"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "modern",
+          "to": "ciphers",
+          "pill": "ECDHE + AEAD",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "WHAT TLS 1.3 KEPT vs REMOVED",
+          "text": "Kept: ECDHE (Forward Secrecy) + AEAD (AES-GCM, ChaCha20-Poly1305)\nRemoved: Static RSA key transport, CBC mode, RC4, 3DES, SHA-1\nRFC 8996 formally deprecated TLS 1.0 & TLS 1.1",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "10:11:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Proxy cipher policy verified: AEAD suites and ephemeral ECDHE groups only"
+        }
+      ],
+      "narration": {
+        "en": "Legacy TLS 1.0 and 1.1 carried fragile features like CBC padding modes, SHA-1 hashes, and static RSA key transport with no forward secrecy. RFC 8996 formally deprecated both versions. TLS 1.3 clears away that baggage, allowing only ephemeral ECDHE key exchange and AEAD ciphers like AES-GCM and ChaCha20-Poly1305."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Inside the 1-RTT TLS 1.3 Handshake",
+      "metrics": [
+        {
+          "label": "ROUND TRIPS",
+          "value": "1-RTT"
+        },
+        {
+          "label": "CERT PRIVACY",
+          "value": "Encrypted"
+        },
+        {
+          "label": "KEY LIFE",
+          "value": "Per-Session"
+        }
+      ],
+      "zones": [
+        {
+          "id": "client-zone",
+          "label": "Client Ephemeral Share",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "server-zone",
+          "label": "Server Response & Keys",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Client App",
+          "sub": "X25519 key_share",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "proxy",
+          "kind": "server",
+          "label": "Edge TLS Proxy",
+          "sub": "api.orbitbank.lab",
+          "x": 575,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "proxy"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "proxy",
+          "pill": "1. ClientHello + key_share",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "proxy",
+          "to": "client",
+          "pill": "2. ServerHello + Enc(Cert, Verify, Fin)",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 4.4,
+          "action": "flow",
+          "from": "client",
+          "to": "proxy",
+          "pill": "3. Fin + App Data (1-RTT)",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TLS 1.3 1-RTT FLOW",
+          "text": "Client -> Server: ClientHello + ECDHE key_share\nServer -> Client: ServerHello + key_share + Encrypted(Cert, Finished)\nClient -> Server: Finished + Encrypted HTTP Request",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.2,
+          "timestamp": "10:12:10",
+          "source": "web",
+          "severity": "info",
+          "message": "TLS 1.3 1-RTT handshake completed: X25519 + TLS_AES_256_GCM_SHA384"
+        }
+      ],
+      "narration": {
+        "en": "TLS 1.3 finishes its handshake in one round trip because the client sends its ephemeral ECDHE public key share immediately inside ClientHello. The server sends back its own share and immediately encrypts its certificate and signature. Ephemeral shares are erased once the session ends, giving every connection Forward Secrecy."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Testing Legacy TLS Probes & Downgrade Sentinels",
+      "metrics": [
+        {
+          "label": "PROBE VERSION",
+          "value": "TLS 1.0"
+        },
+        {
+          "label": "OUTCOME",
+          "value": "Testing"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "edge-zone",
+          "label": "TLS Inspection Boundary · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Downgrade Probe",
+          "sub": "192.168.56.99",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Edge TLS Proxy",
+          "sub": "TLS 1.3 sentinel",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Ledger Backend",
+          "sub": "10.10.30.30",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "TLS handshake logs",
+          "x": 535,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "api",
+          "dashed": true
+        },
+        {
+          "from": "proxy",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "proxy",
+          "pill": "ClientHello: TLS 1.0",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "block",
+          "target": "proxy",
+          "pill": "alert: protocol_version",
+          "view": "attacker"
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 1,
+          "value": "Rejected",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DOWNGRADE PROTECTION",
+          "tone": "alert",
+          "text": "Proxy refuses TLS 1.0/1.1 with protocol_version alert.\nRFC 8446 also embeds a downgrade sentinel in ServerHello.random\nso TLS 1.3 clients spot forced downgrade attempts.",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "proxy",
+          "to": "siem",
+          "pill": "alert: legacy TLS probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=192.168.56.99 TARGET=api.orbitbank.lab:443\nOFFERED=TLSv1.0_CBC ACTION=REJECTED\nRule: Legacy TLS downgrade scan detected",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:13:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "Rejected TLSv1.0 handshake attempt from 192.168.56.99 (protocol_version)"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:13:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Alert: Legacy TLS 1.0/1.1 downgrade probe logged at api.orbitbank.lab",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Suppose an adversary tries to force a connection down to TLS 1.0 so they can exploit older CBC padding behavior. Orbit Bank's proxy drops TLS 1.0 and 1.1 immediately, and TLS 1.3 adds a cryptographic sentinel inside ServerHello random bytes to expose tampering. Flip to Defender View to watch the proxy alert the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing Negotiated TLS Versions & Cipher Telemetry",
+      "metrics": [
+        {
+          "label": "TLS 1.3 SHARE",
+          "value": "99.8%"
+        },
+        {
+          "label": "TLS 1.0 / 1.1",
+          "value": "0 Allowed"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Clients",
+          "sub": "192.168.56.0/24",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Edge TLS Proxy",
+          "sub": "logs version + cipher",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Ledger Backend",
+          "sub": "10.10.30.30",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "TLS posture audit",
+          "x": 535,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "api"
+        },
+        {
+          "from": "proxy",
+          "to": "siem",
+          "dashed": true,
+          "label": "TLS logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "proxy",
+          "pill": "TLS probes & handshakes",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "proxy",
+          "to": "siem",
+          "pill": "version & cipher telemetry",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "3"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM TLS MONITORING",
+          "tone": "alert",
+          "text": "Log every handshake: protocol, cipher_suite, curve\nAlert if any internal service still accepts TLS <= 1.1\nTrack passive sniffing & unexpected MitM proxy certs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:14:01",
+          "source": "web",
+          "severity": "info",
+          "message": "TLS telemetry: TLSv1.3 TLS_AES_128_GCM_SHA256 X25519 (client 192.168.56.15)"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:14:03",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Shadow service scan flagged legacy TLS 1.1 listener on dev host 10.10.30.88"
+        }
+      ],
+      "narration": {
+        "en": "Security teams log the negotiated TLS version, cipher suite, and key exchange group at every edge proxy. That telemetry instantly spots old internal services still offering TLS 1.1 as well as external probes trying downgrade scans."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "TLS 1.3 Minimum, HSTS & 0-RTT Replay Guard",
+      "metrics": [
+        {
+          "label": "MIN TLS",
+          "value": "TLS 1.3"
+        },
+        {
+          "label": "HSTS",
+          "value": "Enforced"
+        },
+        {
+          "label": "0-RTT WRITES",
+          "value": "Disabled"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-tls",
+          "label": "Hardened Transport Policy · OWASP & NIST SP 800-52r2",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Hardened Client",
+          "sub": "HSTS pinned",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Edge TLS Proxy",
+          "sub": "TLS 1.3 + AEAD only",
+          "x": 385,
+          "y": 225,
+          "progress": {
+            "label": "TLS hardening score",
+            "value": 50
+          }
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Ledger Backend",
+          "sub": "10.10.30.30",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "proxy",
+          "pill": "TLS 1.3 AES-GCM",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "proxy",
+          "value": 100,
+          "label": "TLS hardening score"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "proxy",
+          "to": "api",
+          "pill": "mTLS + HSTS",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "TLS HARDENING CHECKLIST",
+          "tone": "defence",
+          "text": "ssl_protocols TLSv1.3;  # disable TLS 1.0/1.1\nStrict-Transport-Security: max-age=31536000\n# Disable 0-RTT early data on non-idempotent POST APIs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "10:15:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Applied TLS 1.3-only policy, HSTS header, and 0-RTT replay protection on transfers"
+        }
+      ],
+      "narration": {
+        "en": "To harden Orbit Bank's transport layer, disable TLS 1.0 and 1.1 everywhere and prefer TLS 1.3. Add HSTS headers so browsers never fall back to plain HTTP. Finally, disable TLS 1.3 early 0-RTT data on state-changing routes like money transfers because early data lacks full replay protection."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Sniffing & MitM to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Sniffing / Downgrade",
+          "sub": "T1040 · T1557",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps TLS defenses",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "audits TLS policy",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1040 / T1557",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "hardening playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1040 Network Sniffing -> TLS 1.3 AEAD + ECDHE\nT1557 AitM -> Certificate checks + HSTS + no TLS 1.0/1.1",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped transport encryption and downgrade telemetry to MITRE ATT&CK T1040 & T1557"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, capturing unencrypted or weakly protected traffic maps to T1040 Network Sniffing. Intercepting and downgrading active sessions maps to T1557 Adversary-in-the-Middle. Enforcing TLS 1.3 with AEAD, ECDHE forward secrecy, and HSTS defeats both."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: 1-RTT, ECDHE & AEAD Only",
+      "metrics": [
+        {
+          "label": "HANDSHAKE",
+          "value": "1-RTT"
+        },
+        {
+          "label": "FORWARD SECRECY",
+          "value": "ECDHE"
+        },
+        {
+          "label": "ENCRYPTION",
+          "value": "AEAD Only"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hs",
+          "kind": "laptop",
+          "label": "1-RTT Handshake",
+          "sub": "early ECDHE share",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "aead",
+          "kind": "firewall",
+          "label": "AEAD Ciphers",
+          "sub": "AES-GCM / ChaCha20",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "clean",
+          "kind": "server",
+          "label": "No Legacy TLS",
+          "sub": "TLS 1.0/1.1 retired",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hs",
+          "to": "aead"
+        },
+        {
+          "from": "aead",
+          "to": "clean"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "hs",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "aead",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "clean",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. TLS 1.3 completes in 1-RTT & encrypts server certs\n2. Only AEAD ciphers & ephemeral ECDHE are allowed\n3. Disable TLS 1.0/1.1 (RFC 8996) & turn on HSTS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for TLS 1.3 knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: TLS 1.3 cuts handshake latency to one round trip, encrypts certificates in transit, and mandates ephemeral ECDHE plus AEAD ciphers. Retiring legacy TLS 1.0 and 1.1 and enforcing HSTS keeps Orbit Bank's network traffic fast and private."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How does TLS 1.3 complete its standard handshake in a single round trip (1-RTT)?",
+      "options": [
+        "The client sends its ephemeral ECDHE key_share directly inside the initial ClientHello message",
+        "The server skips sending a certificate during TLS 1.3 connections",
+        "TLS 1.3 uses static RSA keys pre-shared in DNS records",
+        "TLS 1.3 removes all integrity checks from the handshake"
+      ],
+      "answer": 0,
+      "why": "By including an optimistic ECDHE key_share in ClientHello, the server can immediately derive handshake secrets and send its encrypted Certificate and Finished messages on the very first reply."
+    },
+    {
+      "q": "Which property does ephemeral ECDHE key exchange guarantee in every TLS 1.3 session?",
+      "options": [
+        "Forward secrecy—recorded traffic stays protected even if the server's certificate private key leaks later",
+        "Zero-latency DNS resolution",
+        "Automatic revocation of expired client passwords",
+        "Plaintext header compression"
+      ],
+      "answer": 0,
+      "why": "Each connection generates temporary ECDHE keys that are discarded afterward, so long-term signing key exposure cannot decrypt past recorded sessions."
+    },
+    {
+      "q": "Which family of symmetric ciphers is exclusively permitted by RFC 8446 in TLS 1.3?",
+      "options": [
+        "AEAD ciphers such as AES-GCM and ChaCha20-Poly1305",
+        "AES-CBC with HMAC-SHA1",
+        "RC4 stream cipher",
+        "3DES in ECB mode"
+      ],
+      "answer": 0,
+      "why": "TLS 1.3 removes legacy CBC and RC4 modes and permits only Authenticated Encryption with Associated Data (AEAD) cipher suites."
+    },
+    {
+      "q": "Why should organizations disable TLS 1.0 and TLS 1.1 as specified in RFC 8996?",
+      "options": [
+        "They lack modern AEAD ciphers, depend on weak CBC/SHA-1 constructions, and invite downgrade attacks",
+        "They require 4096-bit quantum keys on every packet",
+        "They block HTTPS from running on TCP port 443",
+        "They disable X.509 certificate expiration dates"
+      ],
+      "answer": 0,
+      "why": "TLS 1.0 and 1.1 lack AEAD support and suffer from structural weaknesses; disabling them prevents attackers from forcing connections down to outdated protocols."
+    }
+  ],
+  "glossary": [
+    "TLS 1.3",
+    "TLS",
+    "1-RTT Handshake",
+    "AEAD",
+    "AES-GCM",
+    "ChaCha20-Poly1305",
+    "ECDHE",
+    "Forward Secrecy",
+    "Cipher Suite",
+    "Downgrade Attack",
+    "HTTPS",
+    "HSTS",
+    "X.509 Certificate"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://datatracker.ietf.org/doc/html/rfc8996",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html",
+    "https://csrc.nist.gov/publications/detail/sp/800-52/rev-2/final",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://datatracker.ietf.org/doc/html/rfc8996",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html",
+    "https://csrc.nist.gov/publications/detail/sp/800-52/rev-2/final",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ]
+}

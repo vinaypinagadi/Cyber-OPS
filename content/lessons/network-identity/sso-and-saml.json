@@ -1,0 +1,1123 @@
+{
+  "id": "identity-sso-and-saml",
+  "route": "network-identity/sso-and-saml",
+  "module": "network-identity",
+  "submodule": "",
+  "title": "Identity: Single Sign-On & SAML",
+  "description": "Understand how Single Sign-On separates Identity Providers from Service Providers using SAML 2.0 XML assertions, how XML digital signatures protect integrity, and how defenders detect and prevent assertion tampering.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's federated SaaS and internal portal lab, 10.20.20.0/24 (idp.orbitbank.lab)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1606",
+      "techniqueName": "Forge Web Credentials",
+      "url": "https://attack.mitre.org/techniques/T1606/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1550",
+      "techniqueName": "Use Alternate Authentication Material",
+      "url": "https://attack.mitre.org/techniques/T1550/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Eliminating Password Sprawl at Orbit Bank",
+      "metrics": [
+        {
+          "label": "CONNECTED APPS",
+          "value": "12"
+        },
+        {
+          "label": "CENTRAL IDP",
+          "value": "1",
+          "accent": "success"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-sso-lab",
+          "label": "Orbit Bank Federation Lab · 10.20.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "user",
+          "label": "Bank Employee",
+          "sub": "10.20.20.45",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "hr",
+          "kind": "server",
+          "label": "HR Portal (SP)",
+          "sub": "hr.orbitbank.lab",
+          "x": 430,
+          "y": 195
+        },
+        {
+          "id": "vault",
+          "kind": "server",
+          "label": "Audit App (SP)",
+          "sub": "audit.orbitbank.lab",
+          "x": 430,
+          "y": 335
+        },
+        {
+          "id": "idp",
+          "kind": "cloud",
+          "label": "Orbit IdP",
+          "sub": "idp.orbitbank.lab",
+          "x": 645,
+          "y": 265,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "hr"
+        },
+        {
+          "from": "user",
+          "to": "vault",
+          "dashed": true
+        },
+        {
+          "from": "hr",
+          "to": "idp",
+          "dashed": true
+        },
+        {
+          "from": "vault",
+          "to": "idp",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "idp",
+          "tone": "teal",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "user",
+          "to": "hr",
+          "pill": "access hr.orbitbank.lab",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "IdP: idp.orbitbank.lab (10.20.20.10)\nSPs: hr.orbitbank.lab, audit.orbitbank.lab",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:00:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Unauthenticated request to hr.orbitbank.lab redirected to Orbit IdP for SSO"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank runs twelve internal applications, from HR to audit dashboards. Giving staff twelve separate passwords leads to reuse and slow offboarding. With Single Sign-On, users prove their identity once to one central Identity Provider, and every connected Service Provider trusts that proof."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Identity Provider vs Service Provider",
+      "metrics": [
+        {
+          "label": "IDP ROLE",
+          "value": "PROVES USER"
+        },
+        {
+          "label": "SP ROLE",
+          "value": "GRANTS APP"
+        },
+        {
+          "label": "TRUST LINK",
+          "value": "METADATA",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sp-zone",
+          "label": "Service Provider · hr.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "idp-zone",
+          "label": "Identity Provider · idp.orbitbank.lab",
+          "x": 410,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sp",
+          "kind": "server",
+          "label": "Service Provider",
+          "sub": "Checks signature & role",
+          "x": 205,
+          "y": 270,
+          "tone": "beige"
+        },
+        {
+          "id": "idp",
+          "kind": "cloud",
+          "label": "Identity Provider",
+          "sub": "Checks password + MFA",
+          "x": 580,
+          "y": 270,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "sp",
+          "to": "idp",
+          "label": "SAML metadata trust"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "idp",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "sp",
+          "tone": "beige",
+          "duration": 2.2
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "idp",
+          "to": "sp",
+          "pill": "signed SAML assertion",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "FEDERATION ROLES",
+          "text": "IdP: Authenticates user & signs XML assertion\nSP: Never sees password; verifies IdP X.509 cert",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:01:10",
+          "source": "auth",
+          "severity": "info",
+          "message": "SP hr.orbitbank.lab loaded trusted X.509 certificate from IdP metadata"
+        }
+      ],
+      "narration": {
+        "en": "SAML splits authentication into two clear roles. The Identity Provider verifies your password and FIDO2 key, then signs an XML statement called a SAML Assertion. The Service Provider never touches your password—it simply checks the Identity Provider's signature using a pre-shared X.509 public certificate."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "SAML 2.0 Redirect & Signed Assertion Flow",
+      "metrics": [
+        {
+          "label": "BINDING",
+          "value": "HTTP POST"
+        },
+        {
+          "label": "SIGNATURE",
+          "value": "RSA-SHA256",
+          "accent": "success"
+        },
+        {
+          "label": "VALID WINDOW",
+          "value": "5 MIN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "saml-flow-zone",
+          "label": "SP-Initiated SAML 2.0 Exchange",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "User Browser",
+          "sub": "10.20.20.45",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "sp",
+          "kind": "server",
+          "label": "HR Portal (SP)",
+          "sub": "/saml/acs",
+          "x": 400,
+          "y": 195
+        },
+        {
+          "id": "idp",
+          "kind": "cloud",
+          "label": "Orbit IdP",
+          "sub": "signs XML response",
+          "x": 650,
+          "y": 265,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "sp"
+        },
+        {
+          "from": "browser",
+          "to": "idp"
+        },
+        {
+          "from": "sp",
+          "to": "idp",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sp",
+          "to": "browser",
+          "pill": "1. AuthnRequest",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "browser",
+          "to": "idp",
+          "pill": "2. Login + MFA",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "flow",
+          "from": "idp",
+          "to": "browser",
+          "pill": "3. Signed SAMLResponse",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 5.5,
+          "action": "flow",
+          "from": "browser",
+          "to": "sp",
+          "pill": "4. POST to /saml/acs",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SAML ASSERTION CHECKS",
+          "text": "<ds:SignatureValue> -> valid IdP RSA-SHA256\n<Audience>https://hr.orbitbank.lab</Audience>\nNotBefore <= now < NotOnOrAfter",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.8,
+          "timestamp": "10:02:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "IdP issued SAML Assertion ID _a84f91 for alice@orbitbank.lab (role=hr_viewer)"
+        },
+        {
+          "at": 5.8,
+          "timestamp": "10:02:05",
+          "source": "web",
+          "severity": "info",
+          "message": "SP /saml/acs verified XMLDSig, Audience, and NotOnOrAfter; session cookie issued"
+        }
+      ],
+      "narration": {
+        "en": "Notice how the browser carries messages between both sides. When you visit the HR portal, it redirects your browser to the Identity Provider with an AuthnRequest. After login, the IdP sends back a signed XML SAMLResponse, which your browser posts to the portal's Assertion Consumer Service URL for verification."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Assertion Tampering & Signature Wrapping Risks",
+      "metrics": [
+        {
+          "label": "TAMPER CHECK",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "SIGNATURE RISK",
+          "value": "HIGH",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sp-verify-zone",
+          "label": "Service Provider Validation · 10.20.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Intercepting Proxy",
+          "sub": "10.20.20.99",
+          "x": 135,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "acs",
+          "kind": "firewall",
+          "label": "XML Verifier",
+          "sub": "hr.orbitbank.lab/acs",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "HR Portal",
+          "sub": "reads NameID & role",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.20.50.10",
+          "x": 540,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "acs"
+        },
+        {
+          "from": "acs",
+          "to": "app"
+        },
+        {
+          "from": "acs",
+          "to": "siem",
+          "dashed": true,
+          "label": "SAML errors"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "acs",
+          "pill": "modified NameID XML",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "acs",
+          "to": "app",
+          "pill": "if sig skipped -> admin!",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TAMPERING PATTERNS",
+          "text": "1. Editing <NameID> if SP skips signature check\n2. XML Signature Wrapping (XSW): signed node != parsed node\n3. Replaying an assertion across different SPs",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "block",
+          "target": "acs",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "acs",
+          "to": "siem",
+          "pill": "alert: invalid XMLDSig",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SP VALIDATION LOG",
+          "tone": "alert",
+          "text": "ERR=XMLDSig_Digest_Mismatch ID=_a84f91\nACTION=403_REJECTED SRC=10.20.20.99",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:04:11",
+          "source": "web",
+          "severity": "warn",
+          "message": "Incoming SAML POST to /saml/acs from 10.20.20.99 failed digest verification"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:04:12",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Tampered SAML assertion rejected; digest mismatch on signed Assertion element",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Because the SAML Response passes through the user's browser, a misconfigured Service Provider is dangerous. If an app trusts the XML without strictly verifying the signature—or parses an unsigned duplicate element in an XML Signature Wrapping flaw—an attacker could alter the NameID or role. Flip to Defender View to see strict verification block it."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Forged or Replayed SAML Tokens",
+      "metrics": [
+        {
+          "label": "REJECTED ASSERTIONS",
+          "value": "3",
+          "accent": "alert"
+        },
+        {
+          "label": "REPLAY CHECK",
+          "value": "ACTIVE",
+          "accent": "success"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sp",
+          "kind": "server",
+          "label": "HR Portal (SP)",
+          "sub": "logs ACS failures",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.20.50.10",
+          "x": 415,
+          "y": 225
+        },
+        {
+          "id": "idp",
+          "kind": "cloud",
+          "label": "Orbit IdP",
+          "sub": "checks issued IDs",
+          "x": 655,
+          "y": 225
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "audits cert usage",
+          "x": 540,
+          "y": 340
+        }
+      ],
+      "edges": [
+        {
+          "from": "sp",
+          "to": "siem"
+        },
+        {
+          "from": "idp",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sp",
+          "to": "siem",
+          "pill": "digest mismatch",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "idp",
+          "to": "siem",
+          "pill": "no matching Authn",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "CORRELATION RULE",
+          "tone": "alert",
+          "text": "Alert if SP receives SAML Assertion ID\nnot present in IdP issuance log (forged key risk)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:05:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "SP rejected duplicate Assertion ID _a84f91 (replay cache hit)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:05:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Correlation: SP accepted or saw assertion with no matching IdP login event"
+        }
+      ],
+      "narration": {
+        "en": "Defenders catch SAML attacks in two places. First, Service Providers log every invalid signature, audience mismatch, and replayed assertion ID. Second, comparing SP logins against the IdP's issuance log reveals forged assertions minted outside the Identity Provider."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Hardening SAML Signing & Validation",
+      "metrics": [
+        {
+          "label": "SIG CHECK",
+          "value": "STRICT",
+          "accent": "success"
+        },
+        {
+          "label": "CERT PINNING",
+          "value": "ENABLED",
+          "accent": "success"
+        },
+        {
+          "label": "KEY EXPOSURE",
+          "value": "MINIMISED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-saml",
+          "label": "Hardened SAML 2.0 Stack · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "xml",
+          "kind": "attacker",
+          "label": "Forged / Wrapped XML",
+          "sub": "untrusted payload",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "spguard",
+          "kind": "firewall",
+          "label": "Strict SAML Library",
+          "sub": "pinned IdP cert + C14N",
+          "x": 395,
+          "y": 240,
+          "progress": {
+            "label": "validation checks",
+            "value": 40
+          }
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "HR Portal",
+          "sub": "reads verified node only",
+          "x": 650,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "xml",
+          "to": "spguard"
+        },
+        {
+          "from": "spguard",
+          "to": "app",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "xml",
+          "to": "spguard",
+          "pill": "XSW payload",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "spguard"
+        },
+        {
+          "at": 2.1,
+          "action": "progress",
+          "target": "spguard",
+          "value": 100,
+          "label": "validation checks"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SAML HARDENING",
+          "tone": "defence",
+          "text": "1. Pin IdP cert in SP config (ignore untrusted KeyInfo)\n2. Require signed Assertion + verify Audience & Recipient\n3. Cache Assertion IDs to block replays + protect IdP key",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.1,
+          "timestamp": "10:07:10",
+          "source": "web",
+          "severity": "info",
+          "message": "SAML library enforced strict schema validation and single-Assertion rule"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:07:12",
+          "source": "system",
+          "severity": "info",
+          "message": "IdP token-signing private key protected inside HSM with rotation schedule"
+        }
+      ],
+      "narration": {
+        "en": "Preventing assertion tampering relies on strict validation and strong key custody. Never trust an embedded certificate inside the XML alone—pin the IdP certificate ahead of time. Enforce audience, recipient, and short time windows, cache assertion IDs against replays, and isolate the IdP's signing key."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping SAML Abuse to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006/08"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1606",
+          "techniqueName": "Forge Web Credentials",
+          "url": "https://attack.mitre.org/techniques/T1606/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1550",
+          "techniqueName": "Use Alternate Authentication Material",
+          "url": "https://attack.mitre.org/techniques/T1550/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "forged",
+          "kind": "attacker",
+          "label": "SAML Token Abuse",
+          "sub": "T1606 & T1550",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Correlation",
+          "sub": "IdP vs SP logs",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "hsm",
+          "kind": "firewall",
+          "label": "Key & Cert Controls",
+          "sub": "Pinned XMLDSig",
+          "x": 650,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "forged",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "hsm",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "forged",
+          "to": "siem",
+          "pill": "T1606 / T1550",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "hsm",
+          "pill": "verified trust",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1606.002: Forge Web Credentials (SAML Tokens)\nT1550: Use Alternate Authentication Material\nControl: Guard IdP signing keys + correlate SP/IdP logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:09:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped SAML token forgery and replay rules to MITRE ATT&CK T1606 and T1550"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK tracks forged SAML assertions under T1606 Forge Web Credentials, and replaying stolen authentication tokens across apps under T1550 Use Alternate Authentication Material. Protecting the IdP's signing certificate and correlating IdP and SP logs closes both paths."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Trust Anchored in Signed Assertions",
+      "metrics": [
+        {
+          "label": "ROLES",
+          "value": "IDP + SP"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "XMLDSIG",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "idp",
+          "kind": "cloud",
+          "label": "Identity Provider",
+          "sub": "Signs assertions",
+          "x": 155,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "sp",
+          "kind": "server",
+          "label": "Service Provider",
+          "sub": "Verifies cert & scope",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Audit Visibility",
+          "sub": "IdP + SP correlation",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "idp",
+          "to": "sp"
+        },
+        {
+          "from": "sp",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "idp",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "sp",
+          "duration": 2.0
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. IdP authenticates; SP verifies signed SAML XML\n2. Check signature, Audience, Recipient & time window\n3. Pin IdP certificates and protect signing keys",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:11:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for SAML & SSO knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: SAML Single Sign-On lets Orbit Bank centralise authentication at an Identity Provider while apps act as Service Providers. Because browsers carry SAML assertions, strict XML signature verification, pinned certificates, audience checks, and protected signing keys keep federation trustworthy."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In a SAML 2.0 SSO flow, which party verifies the user's password and MFA before issuing a signed assertion?",
+      "options": [
+        "The Service Provider (SP)",
+        "The Identity Provider (IdP)",
+        "The user's local DNS resolver",
+        "The application's database server"
+      ],
+      "answer": 1,
+      "why": "The Identity Provider handles user authentication and signs the SAML assertion, so individual Service Providers never need to handle passwords."
+    },
+    {
+      "q": "Why must a Service Provider validate both the AudienceRestriction and NotOnOrAfter fields in a SAML assertion?",
+      "options": [
+        "To compress the XML document before storing it in a cookie",
+        "To ensure the assertion was meant for that specific SP and has not expired",
+        "To convert the XML assertion into a Kerberos ticket",
+        "To bypass HTTPS requirements on the Assertion Consumer Service URL"
+      ],
+      "answer": 1,
+      "why": "AudienceRestriction stops an assertion issued for one app from being replayed at another, and NotOnOrAfter limits its valid lifetime."
+    },
+    {
+      "q": "Which weakness allows an attacker to modify attributes inside a SAML payload when an SP parses an unsigned element instead of the signed one?",
+      "options": [
+        "XML Signature Wrapping (XSW)",
+        "ARP Spoofing",
+        "DNS Sinkholing",
+        "Split-Horizon Routing"
+      ],
+      "answer": 0,
+      "why": "XML Signature Wrapping tricks a flawed parser into validating a signed XML subtree while reading user identity from a separate unsigned element."
+    },
+    {
+      "q": "Why should Service Providers pin the Identity Provider's X.509 certificate in configuration rather than blindly trusting any certificate inside <ds:KeyInfo>?",
+      "options": [
+        "Because an attacker could sign a forged assertion with their own key and embed their matching public certificate",
+        "Because X.509 certificates cannot verify RSA-SHA256 signatures",
+        "Because browsers automatically strip <ds:KeyInfo> from POST requests",
+        "Because pinning disables TLS encryption on the IdP"
+      ],
+      "answer": 0,
+      "why": "Trusting an unpinned certificate inside the incoming XML allows an attacker to self-sign forged assertions; pinning ensures only the genuine IdP key is accepted."
+    }
+  ],
+  "glossary": [
+    "SAML",
+    "Identity Provider",
+    "Service Provider",
+    "SAML Assertion",
+    "XML Signature",
+    "MFA",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://docs.oasis-open.org/security/saml/v2.0/",
+    "https://attack.mitre.org/techniques/T1606/",
+    "https://attack.mitre.org/techniques/T1550/"
+  ],
+  "sources": [
+    "https://docs.oasis-open.org/security/saml/v2.0/",
+    "https://attack.mitre.org/techniques/T1606/",
+    "https://attack.mitre.org/techniques/T1550/"
+  ]
+}

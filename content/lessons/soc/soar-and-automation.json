@@ -1,0 +1,1100 @@
+{
+  "id": "soc-soar-and-automation",
+  "route": "soc/soar-and-automation",
+  "module": "soc",
+  "title": "SOC: SOAR & Automated Playbooks",
+  "description": "Design Orbit Bank SOAR playbooks that automatically enrich alerts, open structured tickets, and enforce human-in-the-loop approval before isolating critical hosts.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank SOAR platform orchestrating SIEM, EDR, and ticketing in 10.10.40.0/24",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071",
+      "techniqueName": "Application Layer Protocol",
+      "url": "https://attack.mitre.org/techniques/T1071/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Too Many Repetitive Triage Clicks",
+      "metrics": [
+        {
+          "label": "ENRICH TIME",
+          "value": "15m"
+        },
+        {
+          "label": "MANUAL STEPS",
+          "value": "12"
+        },
+        {
+          "label": "AUTOMATION",
+          "value": "NONE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "manual-soc",
+          "label": "Orbit Bank SOC · Manual Workflow Bottleneck",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Alert",
+          "sub": "suspicious outbound",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "copy-pastes manually",
+          "x": 395,
+          "y": 260
+        },
+        {
+          "id": "cmdb",
+          "kind": "database",
+          "label": "CMDB & Threat Intel",
+          "sub": "slow manual tabs",
+          "x": 645,
+          "y": 195
+        },
+        {
+          "id": "ticket",
+          "kind": "server",
+          "label": "Ticketing & EDR",
+          "sub": "manual case creation",
+          "x": 645,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "siem",
+          "to": "analyst"
+        },
+        {
+          "from": "analyst",
+          "to": "cmdb",
+          "dashed": true
+        },
+        {
+          "from": "analyst",
+          "to": "ticket",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "new alert",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "analyst",
+          "to": "cmdb",
+          "pill": "manual lookup",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "analyst",
+          "to": "ticket",
+          "pill": "type ticket",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "BOTTLENECK",
+          "text": "15 minutes spent copying IPs & asset owners\nDelays true containment when threats move fast",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:10:01",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Queue backlog growing due to manual enrichment lookups"
+        }
+      ],
+      "narration": {
+        "en": "Every time an alert arrives, Orbit Bank analysts spend fifteen minutes checking asset databases, querying threat feeds, and typing tickets by hand. Repetitive copy-pasting steals time from real investigation. That is where SOAR steps in."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "How SOAR Orchestrates Security Tools",
+      "metrics": [
+        {
+          "label": "CONNECTORS",
+          "value": "4"
+        },
+        {
+          "label": "PLAYBOOKS",
+          "value": "YAML/FLOW"
+        },
+        {
+          "label": "ENRICHMENT",
+          "value": "AUTO"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soar-hub",
+          "label": "SOAR Orchestration Hub · 10.10.40.70",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Trigger",
+          "sub": "webhook event",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "soar",
+          "kind": "router",
+          "label": "SOAR Playbook",
+          "sub": "10.10.40.70",
+          "x": 400,
+          "y": 260
+        },
+        {
+          "id": "tools",
+          "kind": "database",
+          "label": "Intel + CMDB + Jira",
+          "sub": "read + ticket APIs",
+          "x": 645,
+          "y": 195
+        },
+        {
+          "id": "edr",
+          "kind": "server",
+          "label": "EDR Action API",
+          "sub": "gated isolation",
+          "x": 645,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "siem",
+          "to": "soar"
+        },
+        {
+          "from": "soar",
+          "to": "tools"
+        },
+        {
+          "from": "soar",
+          "to": "edr",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soar",
+          "pill": "alert JSON",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "soar",
+          "to": "tools",
+          "pill": "auto enrich + ticket",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "soar",
+          "to": "edr",
+          "pill": "wait for approval",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SOAR PILLARS",
+          "text": "Orchestration: connect SIEM, CMDB, Ticket, EDR\nAutomation: run repeatable enrichment playbooks\nResponse: speed up safe containment",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:11:02",
+          "source": "system",
+          "severity": "info",
+          "message": "SOAR connectors healthy: SIEM, CMDB, Threat Intel, Ticketing, EDR"
+        }
+      ],
+      "narration": {
+        "en": "SOAR stands for Security Orchestration, Automation, and Response. It connects your SIEM, asset inventory, ticketing system, and EDR through repeatable playbooks. Safe read-only tasks run instantly, while high-impact actions wait for human approval."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Playbook Decision Gates and Ticket Creation",
+      "metrics": [
+        {
+          "label": "ENRICHMENT",
+          "value": "8s"
+        },
+        {
+          "label": "TICKET",
+          "value": "AUTO-OPENED"
+        },
+        {
+          "label": "ISOLATION",
+          "value": "GATED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pb-zone",
+          "label": "Playbook Execution Flow",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "trigger",
+          "kind": "siem",
+          "label": "1. Trigger",
+          "sub": "alert received",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "enrich",
+          "kind": "database",
+          "label": "2. Enrich & Ticket",
+          "sub": "owner + reputation",
+          "x": 385,
+          "y": 260
+        },
+        {
+          "id": "approve",
+          "kind": "user",
+          "label": "3. Human Gate",
+          "sub": "analyst approves",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "trigger",
+          "to": "enrich"
+        },
+        {
+          "from": "enrich",
+          "to": "approve"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "trigger",
+          "to": "enrich",
+          "pill": "8s auto run",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "enrich",
+          "to": "approve",
+          "pill": "prompt analyst",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PLAYBOOK DESIGN",
+          "text": "Step 1: Enrich IP, user, asset tier (auto)\nStep 2: Create enriched case ticket (auto)\nStep 3: Ask human before host isolation (gated)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:12:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Playbook run #904 enriched host tier and opened ticket SOC-812"
+        }
+      ],
+      "narration": {
+        "en": "A well-built playbook separates safe actions from risky ones. In eight seconds it pulls threat scores, checks asset criticality, and opens a pre-filled ticket. Before isolating any host from the network, it pauses at a human-in-the-loop gate."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Why Blind Auto-Isolation Is Dangerous",
+      "metrics": [
+        {
+          "label": "BEACONS",
+          "value": "0"
+        },
+        {
+          "label": "HOST TIER",
+          "value": "UNKNOWN"
+        },
+        {
+          "label": "OUTAGE RISK",
+          "value": "HIGH"
+        }
+      ],
+      "zones": [
+        {
+          "id": "prod-zone",
+          "label": "Orbit Bank Network · 10.10.20.0/24 & 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "attacker",
+          "label": "External Endpoint",
+          "sub": "198.51.100.77",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "core",
+          "kind": "server",
+          "label": "Payment Core",
+          "sub": "10.10.30.15 · Tier-0",
+          "x": 405,
+          "y": 205
+        },
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Branch Laptop",
+          "sub": "10.10.20.44 · Tier-2",
+          "x": 405,
+          "y": 325
+        },
+        {
+          "id": "soar",
+          "kind": "router",
+          "label": "SOAR Guardrail",
+          "sub": "checks asset tier",
+          "x": 645,
+          "y": 260,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "ext"
+        },
+        {
+          "from": "core",
+          "to": "ext",
+          "dashed": true
+        },
+        {
+          "from": "core",
+          "to": "soar",
+          "dashed": true
+        },
+        {
+          "from": "laptop",
+          "to": "soar",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "laptop",
+          "to": "ext",
+          "pill": "HTTPS beacon",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "action": "metric",
+          "index": 0,
+          "value": "12",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "AVAILABILITY RISK",
+          "text": "If noisy traffic mimics an alert on Payment Core\nBlind auto-isolation causes a bank outage!",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "soar",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "laptop",
+          "to": "soar",
+          "pill": "Tier-2 flagged",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "soar",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "TIER-2",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "GATED",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SOAR CONTEXT GATE",
+          "tone": "alert",
+          "text": "Tier-0 Core: never auto-isolate without sign-off\n10.10.20.44: Enriched ticket + Approve button",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:13:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "Periodic HTTPS connection from 10.10.20.44 to 198.51.100.77"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "10:13:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Suspicious outbound beacon detected on 10.10.20.44"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "10:13:05",
+          "source": "system",
+          "severity": "info",
+          "message": "SOAR enriched host as Tier-2 branch laptop and requested analyst approval",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Without safety checks, blind auto-isolation can disconnect Orbit Bank's Tier-0 Payment Core on a single false positive. Switch to Defender View to see how SOAR reads asset criticality first and requests analyst approval before triggering EDR isolation."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Human-in-the-Loop Containment",
+      "metrics": [
+        {
+          "label": "TICKET",
+          "value": "SOC-812"
+        },
+        {
+          "label": "APPROVAL",
+          "value": "GRANTED"
+        },
+        {
+          "label": "HOST",
+          "value": "ISOLATED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-approve",
+          "label": "Orbit Bank SOC · Approved Isolation",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "soar",
+          "kind": "router",
+          "label": "SOAR Playbook",
+          "sub": "ticket SOC-812 ready",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "clicks Approve Isolate",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "10.10.20.44",
+          "sub": "quarantined via EDR",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "soar",
+          "to": "analyst"
+        },
+        {
+          "from": "analyst",
+          "to": "laptop"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "soar",
+          "to": "analyst",
+          "pill": "enriched summary",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "analyst",
+          "to": "laptop",
+          "pill": "approve isolate",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 2.4,
+          "action": "block",
+          "target": "laptop"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "APPROVAL PROMPT",
+          "tone": "alert",
+          "text": "Host: 10.10.20.44 (Tier-2) | Dest: 198.51.100.77\nAction: EDR network quarantine [Approved by Analyst]",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:14:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Analyst reviewed enriched ticket SOC-812 and approved isolation"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:14:03",
+          "source": "system",
+          "severity": "warn",
+          "message": "EDR quarantined 10.10.20.44; Payment Core 10.10.30.15 untouched"
+        }
+      ],
+      "narration": {
+        "en": "The analyst opens ticket SOC-812, sees all enrichment context neatly attached, and confirms 10.10.20.44 is a branch laptop rather than a core server. One click triggers EDR isolation safely in seconds, with zero disruption to Payment Core."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Guardrails for Safe Automation",
+      "metrics": [
+        {
+          "label": "CIRCUIT BREAKER",
+          "value": "ON"
+        },
+        {
+          "label": "API SCOPE",
+          "value": "LEAST PRIV"
+        },
+        {
+          "label": "AUDIT LOG",
+          "value": "100%"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soar-guard",
+          "label": "SOAR Safety & Governance Controls",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "policy",
+          "kind": "server",
+          "label": "Asset Guardrails",
+          "sub": "Tier-0 protected",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "soar",
+          "kind": "router",
+          "label": "Hardened SOAR",
+          "sub": "rate limits + dry-run",
+          "x": 405,
+          "y": 235,
+          "progress": {
+            "label": "safety controls",
+            "value": 40
+          }
+        },
+        {
+          "id": "audit",
+          "kind": "siem",
+          "label": "Audit Trail",
+          "sub": "who approved what",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "policy",
+          "to": "soar"
+        },
+        {
+          "from": "soar",
+          "to": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "policy",
+          "to": "soar",
+          "pill": "circuit breaker",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "progress",
+          "target": "soar",
+          "value": 95,
+          "label": "safety controls"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "soar",
+          "to": "audit",
+          "pill": "immutable log",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "SOAR SAFETY RULES",
+          "tone": "defence",
+          "text": "1. Require human approval on critical assets\n2. Cap max isolations per hour (circuit breaker)\n3. Scope API keys + log every playbook action",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:15:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Circuit breaker armed: max 5 host isolations per 15m without admin override"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:15:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Playbook execution and analyst approval recorded in SIEM audit log"
+        }
+      ],
+      "narration": {
+        "en": "Safe SOAR setups always include circuit breakers—like capping how many hosts can be quarantined per hour—so a buggy rule never isolates the whole company. Teams also scope connector API keys tightly and log every approval to the SIEM."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Connecting Playbooks to ATT&CK & D3FEND",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "RESPONSE",
+          "value": "GATED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071",
+          "techniqueName": "Application Layer Protocol",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "c2",
+          "kind": "attacker",
+          "label": "C2 / Account Alert",
+          "sub": "T1071 · T1078",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "soar",
+          "kind": "router",
+          "label": "Mapped Playbook",
+          "sub": "enrich -> gate -> act",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Defender",
+          "sub": "isolates or revokes",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "c2",
+          "to": "soar"
+        },
+        {
+          "from": "soar",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "c2",
+          "to": "soar",
+          "pill": "T1071 / T1078",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "soar",
+          "to": "soc",
+          "pill": "D3FEND Isolate",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK -> PLAYBOOK",
+          "tone": "defence",
+          "text": "T1071 C2 traffic -> enrich dest & gate EDR isolate\nT1078 Account abuse -> check geo & gate token revoke",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "SOAR playbook mapped to ATT&CK T1071 and T1078 response steps"
+        }
+      ],
+      "narration": {
+        "en": "Mapping playbooks to MITRE ATT&CK keeps responses tailored. A T1071 outbound C2 alert triggers destination enrichment and gated host isolation, whereas a T1078 Valid Accounts alert checks sign-in context and prepares session revocation."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Automate Toil, Guard Containment",
+      "metrics": [
+        {
+          "label": "ENRICHMENT",
+          "value": "AUTO"
+        },
+        {
+          "label": "ISOLATION",
+          "value": "HUMAN GATE"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "enrich",
+          "kind": "database",
+          "label": "1. Auto Enrich",
+          "sub": "intel + CMDB + ticket",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "user",
+          "label": "2. Human Gate",
+          "sub": "review Tier-0 risk",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "contain",
+          "kind": "siem",
+          "label": "3. Safe Response",
+          "sub": "circuit breakers + audit",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "enrich",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "contain"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "enrich",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "gate",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "contain",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Automate read-only enrichment & ticketing\n2. Require human-in-the-loop before isolating hosts\n3. Enforce circuit breakers & scoped API permissions",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Safe SOAR playbooks reviewed"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: let SOAR playbooks handle repetitive enrichment and ticket creation automatically. Keep human-in-the-loop approval, circuit breakers, and tight API permissions in front of destructive actions like host isolation."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which SOAR playbook steps are safest to run fully automatically with zero human wait?",
+      "options": [
+        "Disabling every domain controller automatically",
+        "Threat-intel lookups, CMDB asset tagging, and structured ticket creation",
+        "Wiping workstation hard drives",
+        "Deleting SIEM audit trails"
+      ],
+      "answer": 1,
+      "why": "Read-only enrichment and ticket formatting save analyst time without risking business outages."
+    },
+    {
+      "q": "Why should Orbit Bank enforce human-in-the-loop approval before isolating a critical Tier-0 payment server?",
+      "options": [
+        "To prevent a false positive from automatically causing a self-inflicted production outage",
+        "Because SOAR cannot connect to ticketing APIs",
+        "To make enrichment queries take longer",
+        "To disable EDR monitoring on servers"
+      ],
+      "answer": 0,
+      "why": "Checking with a human analyst prevents noisy alerts from taking down mission-critical systems automatically."
+    },
+    {
+      "q": "What is the purpose of a circuit breaker inside a SOAR automation playbook?",
+      "options": [
+        "To increase the number of false positives sent to Slack",
+        "To cap how many hosts or accounts can be modified automatically within a time window",
+        "To replace NTP servers on the subnet",
+        "To grant admin API keys to every playbook"
+      ],
+      "answer": 1,
+      "why": "Circuit breakers stop a misconfigured rule or runaway loop from isolating dozens of systems at once."
+    },
+    {
+      "q": "Why should SOAR connectors use least-privilege API scopes and full audit logging?",
+      "options": [
+        "So teams can track every automated decision and limit blast radius if a credential leaks",
+        "So playbooks can bypass change management invisibly",
+        "So analysts do not need SIEM access",
+        "So firewalls allow all outbound ports"
+      ],
+      "answer": 0,
+      "why": "Scoped tokens limit what an integration can modify, and immutable audit logs preserve accountability."
+    }
+  ],
+  "glossary": [
+    "SOAR",
+    "Playbook",
+    "Human-in-the-Loop",
+    "Host Isolation",
+    "EDR",
+    "Containment",
+    "SIEM",
+    "Least Privilege"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://d3fend.mitre.org/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://d3fend.mitre.org/"
+  ]
+}

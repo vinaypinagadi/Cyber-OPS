@@ -1,0 +1,1117 @@
+{
+  "id": "linux-cron-and-automation",
+  "route": "linux/cron-and-automation",
+  "module": "linux",
+  "title": "Linux: Cron Jobs & Persistence Auditing",
+  "description": "Learn how cron jobs and systemd timers automate administration on Orbit Bank's Linux servers, why scheduled tasks are a classic persistence mechanism, and how defenders audit /etc/cron*.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's internal application host app02.orbitbank.lab (10.10.30.42)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Persistence",
+      "techniqueId": "T1053",
+      "techniqueName": "Scheduled Task/Job",
+      "url": "https://attack.mitre.org/techniques/T1053/"
+    },
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1036",
+      "techniqueName": "Masquerading",
+      "url": "https://attack.mitre.org/techniques/T1036/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Nightly Automation on Orbit Bank's App Server",
+      "metrics": [
+        {
+          "label": "ACTIVE JOBS",
+          "value": "6"
+        },
+        {
+          "label": "SYSTEMD TIMERS",
+          "value": "4"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "app-zone",
+          "label": "Application Segment · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Sysadmin",
+          "sub": "10.10.10.25",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "app02",
+          "kind": "server",
+          "label": "app02.orbitbank.lab",
+          "sub": "10.10.30.42",
+          "x": 405,
+          "y": 235
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.40.10",
+          "x": 645,
+          "y": 285
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "app02"
+        },
+        {
+          "from": "app02",
+          "to": "siem",
+          "dashed": true,
+          "label": "auditd + cron"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "app02",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Host: app02.orbitbank.lab (10.10.30.42)\nTask: Audit cron jobs & systemd timers for hidden persistence",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Scheduled-task baseline review initiated on app02.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's intermediate Linux lab. Servers rely on scheduled automation every night for backups, certificate renewals, and log rotation. Because those jobs run unattended, attackers also look for ways to hide persistent tasks inside cron or systemd timers. Today you will learn how both schedulers work and how to audit them."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Cron Tables vs systemd Timers",
+      "metrics": [
+        {
+          "label": "CRON FIELDS",
+          "value": "5"
+        },
+        {
+          "label": "CRON PATHS",
+          "value": "/etc/cron*"
+        },
+        {
+          "label": "TIMER UNITS",
+          "value": ".timer"
+        }
+      ],
+      "zones": [
+        {
+          "id": "scheduler-types",
+          "label": "Linux Task Scheduling Mechanisms",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cron-files",
+          "kind": "database",
+          "label": "Cron Files",
+          "sub": "/etc/crontab & /etc/cron.d/",
+          "x": 165,
+          "y": 235,
+          "tone": "blue"
+        },
+        {
+          "id": "timer-unit",
+          "kind": "database",
+          "label": "systemd Timers",
+          "sub": "*.timer + *.service",
+          "x": 165,
+          "y": 330,
+          "tone": "green"
+        },
+        {
+          "id": "app02",
+          "kind": "server",
+          "label": "Task Runner",
+          "sub": "crond / systemd",
+          "x": 430,
+          "y": 270
+        },
+        {
+          "id": "backup",
+          "kind": "server",
+          "label": "Approved Script",
+          "sub": "/usr/local/sbin/backup.sh",
+          "x": 645,
+          "y": 270,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "cron-files",
+          "to": "app02"
+        },
+        {
+          "from": "timer-unit",
+          "to": "app02"
+        },
+        {
+          "from": "app02",
+          "to": "backup"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "cron-files",
+          "to": "app02",
+          "pill": "0 2 * * * root",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "timer-unit",
+          "to": "app02",
+          "pill": "OnCalendar=daily",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 4.2,
+          "action": "flow",
+          "from": "app02",
+          "to": "backup",
+          "pill": "run backup.sh",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CRON SYNTAX & TIMER UNIT",
+          "text": "# min hr dom mon dow user command\n0 2 * * * root /usr/local/sbin/backup.sh\n# systemd: OnCalendar=*-*-* 02:00:00 -> backup.service",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "02:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "CRON: (root) CMD (/usr/local/sbin/backup.sh)"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "02:00:02",
+          "source": "system",
+          "severity": "info",
+          "message": "systemd: Started Orbit Bank nightly log rotation timer"
+        }
+      ],
+      "narration": {
+        "en": "Linux has two main schedulers. Classic cron reads five time fields—minute, hour, day of month, month, and day of week—from /etc/crontab, /etc/cron.d, hourly or daily folders, and user crontabs. Modern distributions also use systemd timers, pairing a .timer file with a .service unit for richer logging and dependency control."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Where Scheduled Jobs Live on Disk",
+      "metrics": [
+        {
+          "label": "SYSTEM CRON",
+          "value": "/etc/cron*"
+        },
+        {
+          "label": "USER SPOOL",
+          "value": "/var/spool/cron"
+        },
+        {
+          "label": "SYSTEMD",
+          "value": "/etc/systemd"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cron-locations",
+          "label": "Scheduler Search Paths on app02",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "crond",
+          "kind": "server",
+          "label": "cron / systemd",
+          "sub": "polls every minute",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "etc-cron",
+          "kind": "database",
+          "label": "/etc/cron.{d,daily,hourly}",
+          "sub": "root-owned drop-ins",
+          "x": 410,
+          "y": 200
+        },
+        {
+          "id": "spool",
+          "kind": "database",
+          "label": "/var/spool/cron/crontabs",
+          "sub": "per-user crontabs",
+          "x": 410,
+          "y": 325
+        },
+        {
+          "id": "units",
+          "kind": "database",
+          "label": "systemd/system/*.timer",
+          "sub": "systemctl list-timers",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "crond",
+          "to": "etc-cron"
+        },
+        {
+          "from": "crond",
+          "to": "spool"
+        },
+        {
+          "from": "crond",
+          "to": "units",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "crond",
+          "to": "etc-cron",
+          "pill": "read system jobs",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "crond",
+          "to": "spool",
+          "pill": "read user crontabs",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "crond",
+          "to": "units",
+          "pill": "track OnCalendar",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SCHEDULER LOCATIONS",
+          "text": "System: /etc/crontab, /etc/cron.d/, /etc/cron.{hourly,daily,weekly,monthly}\nUsers:  /var/spool/cron/crontabs/<user>  |  Units: /etc/systemd/system/*.timer",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "10:02:00",
+          "source": "system",
+          "severity": "info",
+          "message": "crond reloaded configuration from /etc/cron.d and /var/spool/cron/crontabs"
+        }
+      ],
+      "narration": {
+        "en": "Every minute, crond checks /etc/crontab, drop-in files under /etc/cron.d, periodic folders like cron.daily, and user spools in /var/spool/cron/crontabs. Meanwhile, systemd manages timer units in /etc/systemd/system, /usr/lib/systemd/system, and user config folders. Knowing every directory is essential before auditing."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Legitimate Maintenance vs Persistence Risk",
+      "metrics": [
+        {
+          "label": "UNAPPROVED JOBS",
+          "value": "0"
+        },
+        {
+          "label": "EGRESS DESTINATION",
+          "value": "203.0.113.77",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "server-zone",
+          "label": "App Segment · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 440,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app02",
+          "kind": "server",
+          "label": "app02.orbitbank.lab",
+          "sub": "unapproved cron entry",
+          "x": 155,
+          "y": 240
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Firewall",
+          "sub": "inspects outbound",
+          "x": 385,
+          "y": 240
+        },
+        {
+          "id": "ext",
+          "kind": "attacker",
+          "label": "External Test Host",
+          "sub": "203.0.113.77",
+          "x": 645,
+          "y": 210,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "auditd + firewall logs",
+          "x": 605,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "app02",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "ext",
+          "dashed": true
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "alert"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app02",
+          "to": "fw",
+          "pill": "*/15 * * * * healthcheck",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "fw",
+          "to": "ext",
+          "pill": "periodic check-in",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 0,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "PERSISTENCE RISK CONCEPT",
+          "tone": "alert",
+          "text": "Unapproved job disguised with innocuous name (e.g. sys-update)\nRuns from /tmp or world-writable path to survive reboots",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "unexpected cron egress",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 0,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "auditd: EXECVE under /tmp triggered by cron\nFirewall: Outbound connection from app02 to 203.0.113.77",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:15:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "CRON: (svc-web) CMD (/tmp/.cache-sync.sh) — script path outside /usr/local"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:15:02",
+          "source": "firewall",
+          "severity": "alert",
+          "message": "Blocked unexpected outbound check-in from 10.10.30.42 to 203.0.113.77",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Why do defenders audit scheduled tasks so closely? Because an unapproved cron entry or systemd timer executing every 15 minutes lets an intruder regain access even after a reboot, often masquerading under a routine-sounding name. Toggle to Defender View to see how auditd and egress firewalls flag a task running from /tmp."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing /etc/cron*, User Crontabs & Timers",
+      "metrics": [
+        {
+          "label": "FILES INSPECTED",
+          "value": "14"
+        },
+        {
+          "label": "ROGUE JOBS",
+          "value": "1",
+          "accent": "alert"
+        },
+        {
+          "label": "SIEM CASE",
+          "value": "OPEN"
+        }
+      ],
+      "zones": [
+        {
+          "id": "audit-zone",
+          "label": "Defender Inspection Workflow · app02",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "IR Analyst",
+          "sub": "10.10.10.25",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "app02",
+          "kind": "server",
+          "label": "app02 Cron & Timers",
+          "sub": "/etc/cron* + list-timers",
+          "x": 395,
+          "y": 225
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "auditd file watch",
+          "x": 645,
+          "y": 285
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "app02"
+        },
+        {
+          "from": "app02",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit.log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "admin",
+          "to": "app02",
+          "pill": "ls -la /etc/cron*",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "app02",
+          "to": "siem",
+          "pill": "rogue /etc/cron.d entry",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.6,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "PERSISTENCE AUDIT COMMANDS",
+          "tone": "alert",
+          "text": "ls -la /etc/cron* /var/spool/cron/crontabs/\nsystemctl list-timers --all\nausearch -k cron_watch -ts recent",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "10:18:05",
+          "source": "system",
+          "severity": "warn",
+          "message": "Unapproved file /etc/cron.d/sys-cache-sync created outside change window"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:18:09",
+          "source": "siem",
+          "severity": "critical",
+          "message": "auditd key cron_watch matched write to /etc/cron.d/sys-cache-sync"
+        }
+      ],
+      "narration": {
+        "en": "A thorough persistence sweep checks four places: /etc/crontab and /etc/cron.* directories, user crontabs under /var/spool/cron/crontabs, systemd timers via systemctl list-timers --all, and recent cron execution logs. Pairing this with auditd watches flags any new or edited scheduled task immediately."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Restricting Cron Access & Enforcing Integrity",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "76"
+        },
+        {
+          "label": "CRON.ALLOW",
+          "value": "ENFORCED",
+          "accent": "success"
+        },
+        {
+          "label": "AUDITD WATCH",
+          "value": "ACTIVE",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-cron",
+          "label": "Hardened Scheduler Policy · app02",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "unpriv",
+          "kind": "user",
+          "label": "Non-Admin User",
+          "sub": "not in cron.allow",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "policy",
+          "kind": "firewall",
+          "label": "cron.allow + perms",
+          "sub": "root-only 0600/0700",
+          "x": 395,
+          "y": 235,
+          "progress": {
+            "label": "CIS cron controls",
+            "value": 40
+          }
+        },
+        {
+          "id": "app02",
+          "kind": "server",
+          "label": "app02.orbitbank.lab",
+          "sub": "approved jobs only",
+          "x": 645,
+          "y": 235,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "unpriv",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "app02",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "unpriv",
+          "to": "policy",
+          "pill": "crontab -e",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "policy",
+          "pill": "DENIED"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "policy",
+          "value": 100,
+          "label": "CIS cron controls"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "14"
+        },
+        {
+          "at": 1.3,
+          "action": "code",
+          "header": "CRON HARDENING",
+          "tone": "defence",
+          "text": "echo root > /etc/cron.allow && chmod 600 /etc/cron.allow\nchown root:root /etc/crontab && chmod 600 /etc/crontab\n# auditd: -w /etc/cron.d/ -p wa -k cron_watch",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:22:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "crontab: user svc-web denied access (not listed in /etc/cron.allow)"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:22:10",
+          "source": "system",
+          "severity": "info",
+          "message": "CIS cron permissions and auditd rules verified on app02.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Preventing unauthorised persistence follows least privilege. Create /etc/cron.allow listing only approved accounts such as root so ordinary users cannot schedule personal crontabs. Lock permissions on /etc/crontab and /etc/cron.* to root-only, keep scripts in root-owned directories, and monitor changes with auditd."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Scheduled Persistence to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0003/05"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "VISIBILITY",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Persistence",
+          "techniqueId": "T1053",
+          "techniqueName": "Scheduled Task/Job",
+          "url": "https://attack.mitre.org/techniques/T1053/"
+        },
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1036",
+          "techniqueName": "Masquerading",
+          "url": "https://attack.mitre.org/techniques/T1036/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "telemetry",
+          "kind": "server",
+          "label": "Cron & Timer Logs",
+          "sub": "T1053 & T1036",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detection",
+          "sub": "file + process baseline",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "verifies change ticket",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "telemetry",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "telemetry",
+          "to": "siem",
+          "pill": "T1053 / T1036",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "verify baseline",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1053: Watch /etc/cron*, /var/spool/cron & *.timer units\nT1036: Flag benign names pointing to /tmp or /dev/shm",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:25:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped scheduled-task monitoring to MITRE ATT&CK T1053 and T1036"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, abusing cron or systemd timers falls under T1053 Scheduled Task/Job, often paired with T1036 Masquerading when an entry imitates a normal system service name. Baseline inventories and auditd file watches turn both techniques into loud, actionable alerts."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Trusted Automation Without Blind Spots",
+      "metrics": [
+        {
+          "label": "SCHEDULERS",
+          "value": "AUDITED",
+          "accent": "success"
+        },
+        {
+          "label": "CRON.ALLOW",
+          "value": "LOCKED",
+          "accent": "success"
+        },
+        {
+          "label": "MITRE",
+          "value": "T1053",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "invent",
+          "kind": "database",
+          "label": "Inventory Paths",
+          "sub": "/etc/cron* + timers",
+          "x": 165,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "lock",
+          "kind": "firewall",
+          "label": "Restrict Access",
+          "sub": "cron.allow + 0600",
+          "x": 415,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "audit",
+          "kind": "siem",
+          "label": "Continuous Audit",
+          "sub": "auditd + SIEM",
+          "x": 655,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "invent",
+          "to": "lock"
+        },
+        {
+          "from": "lock",
+          "to": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "invent",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "lock",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "audit",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Know both cron paths and systemd timers\n2. Restrict /etc/cron.allow & enforce root ownership\n3. Watch scheduler directories with auditd & SIEM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:28:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Cron & Persistence knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: both cron jobs and systemd timers are great administrative tools when kept under tight inventory. Restricting who can schedule tasks with /etc/cron.allow, enforcing root-only file permissions, and watching scheduler directories with auditd keep Orbit Bank's automation safe from hidden persistence."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In a standard 5-field crontab line, what does the schedule `0 2 * * *` specify?",
+      "options": [
+        "Run every 2 minutes on Sundays",
+        "Run once every day at 02:00 AM",
+        "Run only on the second day of every month",
+        "Run every 2 hours on weekdays"
+      ],
+      "answer": 1,
+      "why": "The five fields represent minute (0), hour (2), day-of-month (*), month (*), and day-of-week (*), meaning 02:00 every day."
+    },
+    {
+      "q": "Which command lists all active and inactive systemd timers along with their next and last run timestamps?",
+      "options": [
+        "systemctl list-timers --all",
+        "crontab -r",
+        "ufw status verbose",
+        "ssh-keygen -l"
+      ],
+      "answer": 0,
+      "why": "systemctl list-timers --all shows every loaded timer unit, when it will next trigger, and which .service unit it activates."
+    },
+    {
+      "q": "Which finding during a persistence audit of /etc/cron.d/ should immediately raise suspicion?",
+      "options": [
+        "A root-owned logrotate entry pointing to /usr/sbin/logrotate",
+        "An undocumented job executing a hidden script inside /tmp",
+        "A documented nightly backup calling /usr/local/sbin/backup.sh",
+        "Empty placeholder files with 0644 root permissions"
+      ],
+      "answer": 1,
+      "why": "Legitimate system automation lives in root-owned standard paths like /usr/sbin or /usr/local/sbin; executing hidden scripts from /tmp is a strong persistence indicator."
+    },
+    {
+      "q": "How does creating /etc/cron.allow containing only `root` harden a Linux server?",
+      "options": [
+        "It encrypts all scheduled scripts on disk",
+        "It prevents non-listed users from creating or editing personal crontabs",
+        "It disables systemd journald logging",
+        "It opens port 22 on the host firewall"
+      ],
+      "answer": 1,
+      "why": "When /etc/cron.allow exists, only accounts explicitly listed in that file are permitted to use the crontab utility."
+    }
+  ],
+  "glossary": [
+    "Cron",
+    "Crontab",
+    "Systemd Timer",
+    "Persistence",
+    "auditd",
+    "journalctl",
+    "Least Privilege",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://man7.org/linux/man-pages/man5/crontab.5.html",
+    "https://man7.org/linux/man-pages/man5/systemd.timer.5.html",
+    "https://attack.mitre.org/techniques/T1053/",
+    "https://www.cisecurity.org/cis-benchmarks"
+  ],
+  "sources": [
+    "https://man7.org/linux/man-pages/man5/crontab.5.html",
+    "https://man7.org/linux/man-pages/man5/systemd.timer.5.html",
+    "https://attack.mitre.org/techniques/T1053/",
+    "https://www.cisecurity.org/cis-benchmarks"
+  ]
+}

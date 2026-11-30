@@ -1,0 +1,1081 @@
+{
+  "id": "devsecops-supply-chain-attacks",
+  "route": "devsecops/supply-chain-attacks",
+  "module": "devsecops",
+  "submodule": "",
+  "title": "DevSecOps: Supply Chain Security",
+  "description": "Defend Orbit Bank's build pipeline against dependency confusion and pipeline tampering using SLSA provenance, cryptographic artifact signing, and pinned SHA-256 digests.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank CI/CD build farm and internal package registry (10.20.60.0/24)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1195.001",
+      "techniqueName": "Supply Chain Compromise: Compromise Software Dependencies and Development Tools",
+      "url": "https://attack.mitre.org/techniques/T1195/001/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1195.002",
+      "techniqueName": "Supply Chain Compromise: Compromise Software Supply Chain",
+      "url": "https://attack.mitre.org/techniques/T1195/002/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Software Supply Chain",
+      "metrics": [
+        {
+          "label": "REGISTRIES",
+          "value": "2"
+        },
+        {
+          "label": "BUILD NODES",
+          "value": "EPHEMERAL"
+        },
+        {
+          "label": "TRUST CHECK",
+          "value": "PENDING"
+        }
+      ],
+      "zones": [
+        {
+          "id": "build-zone",
+          "label": "Orbit Bank Build Infrastructure · 10.20.60.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "git",
+          "kind": "laptop",
+          "label": "Git Source",
+          "sub": "git.orbitbank.internal",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "reg",
+          "kind": "database",
+          "label": "Internal Registry",
+          "sub": "10.20.60.20",
+          "x": 385,
+          "y": 185
+        },
+        {
+          "id": "ci",
+          "kind": "server",
+          "label": "CI Build Farm",
+          "sub": "10.20.60.15",
+          "x": 385,
+          "y": 325
+        },
+        {
+          "id": "prod",
+          "kind": "cloud",
+          "label": "Staging Cluster",
+          "sub": "pulls built images",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "git",
+          "to": "ci"
+        },
+        {
+          "from": "reg",
+          "to": "ci"
+        },
+        {
+          "from": "ci",
+          "to": "prod"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "reg",
+          "duration": 2.0
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "ci",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "BUILD ARCHITECTURE",
+          "text": "Internal packages: registry.orbitbank.internal\nGoal: Trust both dependencies and build outputs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Build pipeline initialised on isolated runner 10.20.60.15"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's build farm. Every application we ship blends internal source code, third-party packages, and automated CI builds. Because production trusts whatever CI produces, securing the software supply chain is just as vital as guarding production firewalls."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Dependency Confusion & Compromised Pipelines",
+      "metrics": [
+        {
+          "label": "THREAT VECTORS",
+          "value": "2"
+        },
+        {
+          "label": "INTERNAL PKG",
+          "value": "v1.4.2"
+        },
+        {
+          "label": "RISK",
+          "value": "HIGH"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dep-zone",
+          "label": "Vector 1: Dependency Confusion",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "pipe-zone",
+          "label": "Vector 2: Compromised Build Pipeline",
+          "x": 410,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pub-reg",
+          "kind": "cloud",
+          "label": "Public Registry",
+          "sub": "unscoped name v99.0.0",
+          "x": 140,
+          "y": 215,
+          "tone": "threat"
+        },
+        {
+          "id": "resolver",
+          "kind": "laptop",
+          "label": "Pkg Installer",
+          "sub": "picks highest version",
+          "x": 310,
+          "y": 310
+        },
+        {
+          "id": "runner",
+          "kind": "server",
+          "label": "Shared Runner",
+          "sub": "tampered build step",
+          "x": 495,
+          "y": 215,
+          "tone": "threat"
+        },
+        {
+          "id": "artifact",
+          "kind": "database",
+          "label": "Shipped Binary",
+          "sub": "differs from Git",
+          "x": 655,
+          "y": 310
+        }
+      ],
+      "edges": [
+        {
+          "from": "pub-reg",
+          "to": "resolver"
+        },
+        {
+          "from": "runner",
+          "to": "artifact"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "pub-reg",
+          "to": "resolver",
+          "pill": "name collision",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "runner",
+          "to": "artifact",
+          "pill": "unverified artifact",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TWO CORE RISKS",
+          "text": "1) Dependency confusion: public pkg hijacks name\n2) Pipeline tampering: build alters clean Git code",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:01:08",
+          "source": "system",
+          "severity": "warn",
+          "message": "Supply chain threat review: unverified upstream resolution vs runner integrity"
+        }
+      ],
+      "narration": {
+        "en": "Supply chain threats hit two main spots. In dependency confusion, an external package shares an unscoped internal library name with a higher version number so naive installers fetch the wrong source. In pipeline compromise, clean source code in Git gets altered during an untrusted build."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "SLSA Provenance, Signatures & Digest Pinning",
+      "metrics": [
+        {
+          "label": "SLSA LEVEL",
+          "value": "BUILD L3"
+        },
+        {
+          "label": "PROVENANCE",
+          "value": "SIGNED"
+        },
+        {
+          "label": "IMAGE PIN",
+          "value": "SHA-256"
+        }
+      ],
+      "zones": [
+        {
+          "id": "slsa-zone",
+          "label": "SLSA v1.0 Verified Build & Deploy Flow",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "src",
+          "kind": "laptop",
+          "label": "Signed Commit",
+          "sub": "git sha 8f1a2c",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "hosted",
+          "kind": "server",
+          "label": "Hardened CI (L3)",
+          "sub": "isolated build + OIDC",
+          "x": 395,
+          "y": 255
+        },
+        {
+          "id": "verify",
+          "kind": "firewall",
+          "label": "Admission Gate",
+          "sub": "verifies sig + digest",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "src",
+          "to": "hosted"
+        },
+        {
+          "from": "hosted",
+          "to": "verify"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "src",
+          "to": "hosted",
+          "pill": "exact commit",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "hosted",
+          "to": "verify",
+          "pill": "artifact + SLSA attestation",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SLSA v1.0 BUILD",
+          "text": "L1: Provenance exists | L2: Signed hosted build\nL3: Hardened isolation prevents forgery\nPin: image@sha256:4a9c... (never floating tags)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "12:02:05",
+          "source": "system",
+          "severity": "info",
+          "message": "SLSA Build L3 provenance attestation signed via OIDC for sha256:4a9c..."
+        }
+      ],
+      "narration": {
+        "en": "SLSA—Supply-chain Levels for Software Artifacts—solves build tampering in clear tiers. At SLSA v1.0 Build Level 3, an isolated hosted runner builds the software and signs unforgeable provenance linking the SHA-256 artifact back to its exact Git commit."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "How Unscoped Names & Mutable Tags Fail",
+      "metrics": [
+        {
+          "label": "INTERNAL VER",
+          "value": "1.4.2"
+        },
+        {
+          "label": "RESOLVED VER",
+          "value": "1.4.2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "resolver-zone",
+          "label": "CI Build Environment · 10.20.60.15",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "attacker",
+          "label": "External Registry",
+          "sub": "orbit-tax-calc@99.0.0",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Egress Proxy",
+          "sub": "checks registry host",
+          "x": 380,
+          "y": 210
+        },
+        {
+          "id": "ci",
+          "kind": "server",
+          "label": "Build Runner",
+          "sub": "installs deps",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "egress + hash monitor",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "ci",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "ext"
+        },
+        {
+          "from": "proxy",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ci",
+          "to": "ext",
+          "pill": "lookup orbit-tax-calc",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "ext",
+          "to": "ci",
+          "pill": "offers v99.0.0",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "99.0.0",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "RESOLVER RISK",
+          "text": "Internal package: orbit-tax-calc@1.4.2\nUnscoped resolver sees 99.0.0 > 1.4.2 publicly!",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "proxy",
+          "to": "siem",
+          "pill": "unapproved external pkg",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "SIEM + PROXY GUARD",
+          "tone": "alert",
+          "text": "ALERT: Internal name queried outside private repo\nBlocked: Signature & lockfile digest mismatch",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:04:10",
+          "source": "web",
+          "severity": "warn",
+          "message": "Package installer attempted external lookup for internal name orbit-tax-calc"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "12:04:12",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Dependency confusion attempt: external v99.0.0 blocked by lockfile & proxy policy",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Without scoping or lockfile digests, a build tool checks public mirrors and spots version 99.0.0 sitting outside Orbit Bank. Flip to Defender View to watch the egress proxy and lockfile check catch the mismatch before an untrusted package ever runs."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Catching Unsigned Artifacts & Hash Drift",
+      "metrics": [
+        {
+          "label": "SIG CHECK",
+          "value": "FAIL"
+        },
+        {
+          "label": "DIGEST DRIFT",
+          "value": "CAUGHT"
+        },
+        {
+          "label": "DEPLOYS BLOCKED",
+          "value": "1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "verify-zone",
+          "label": "Defender Telemetry · Registry & Admission",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue-img",
+          "kind": "attacker",
+          "label": "Tampered Tag",
+          "sub": ":latest digest changed",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "Cluster Gate",
+          "sub": "verifies Cosign + SLSA",
+          "x": 385,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "integrity alert",
+          "x": 640,
+          "y": 210
+        },
+        {
+          "id": "proxy",
+          "kind": "database",
+          "label": "Artifact Proxy",
+          "sub": "audit trail",
+          "x": 510,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue-img",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "siem"
+        },
+        {
+          "from": "proxy",
+          "to": "siem",
+          "dashed": true,
+          "label": "digest log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue-img",
+          "to": "gate",
+          "pill": "missing signature",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "gate",
+          "to": "siem",
+          "pill": "admission denied",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ADMISSION AUDIT",
+          "tone": "alert",
+          "text": "DENY: No valid SLSA provenance signature\nReason: Tag mutated without OIDC CI attestation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:05:01",
+          "source": "auth",
+          "severity": "alert",
+          "message": "Admission controller rejected image missing trusted OIDC SLSA signature"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "12:05:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Alert #OB-302: Unapproved artifact digest change detected on staging deploy"
+        }
+      ],
+      "narration": {
+        "en": "Even if someone pushes a tampered image tag to a registry, Orbit Bank's cluster admission controller refuses to run it unless its cryptographic signature and SLSA provenance match our trusted CI identity. Every failed verification triggers a SIEM alert."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Scoping, Pinning Digests & Verifying Provenance",
+      "metrics": [
+        {
+          "label": "SCOPED PKGS",
+          "value": "100%"
+        },
+        {
+          "label": "SHA PINNING",
+          "value": "ENFORCED"
+        },
+        {
+          "label": "SLSA CHECK",
+          "value": "ACTIVE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-pipe",
+          "label": "Hardened Supply Chain Controls",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "unverified",
+          "kind": "attacker",
+          "label": "Unverified Pkg",
+          "sub": "unsigned / unpinned",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "policy",
+          "kind": "firewall",
+          "label": "Registry + Gate",
+          "sub": "scope + SHA-256 + sig",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "verification rules",
+            "value": 40
+          }
+        },
+        {
+          "id": "cluster",
+          "kind": "cloud",
+          "label": "Orbit Staging",
+          "sub": "signed SLSA L3 only",
+          "x": 645,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "unverified",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "cluster",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "unverified",
+          "to": "policy",
+          "pill": "unscoped fetch",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "policy",
+          "pill": "digest + sig required"
+        },
+        {
+          "at": 2.2,
+          "action": "progress",
+          "target": "policy",
+          "value": 100,
+          "label": "verification rules"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "HARDENING CHECKLIST",
+          "tone": "defence",
+          "text": "1. Scope private names: @orbitbank/* -> internal\n2. Pin deps & base images by immutable @sha256\n3. Verify SLSA provenance + signatures pre-deploy",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:06:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Private @orbitbank scope locked to registry.orbitbank.internal; public fallback disabled"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank locks down its supply chain with three clean rules. Reserve scoped namespaces like @orbitbank/* exclusively on your private registry proxy, pin dependencies and base images to immutable SHA-256 digests, and require valid SLSA provenance signatures before anything deploys."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Stopping Supply Chain Compromise (T1195)",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "VERIFIED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1195.001",
+          "techniqueName": "Supply Chain Compromise: Compromise Software Dependencies and Development Tools",
+          "url": "https://attack.mitre.org/techniques/T1195/001/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1195.002",
+          "techniqueName": "Supply Chain Compromise: Compromise Software Supply Chain",
+          "url": "https://attack.mitre.org/techniques/T1195/002/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sc",
+          "kind": "attacker",
+          "label": "Upstream Tamper",
+          "sub": "T1195.001 / .002",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Provenance + Proxy",
+          "sub": "verifies SLSA & scope",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Platform + SOC",
+          "sub": "zero unverified code",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "sc",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sc",
+          "to": "siem",
+          "pill": "T1195.001 / T1195.002",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "digest + sig check",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1195.001: Private scope + lockfile SHA pinning\nT1195.002: Isolated CI + SLSA L3 signed provenance",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Supply chain controls mapped to MITRE ATT&CK T1195.001 and T1195.002"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK splits this area cleanly. Dependency confusion and poisoned third-party packages fall under T1195.001, while tampered build pipelines and release artifacts fall under T1195.002. Scoped registries, pinned hashes, and SLSA signatures defend both."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: End-to-End Supply Chain Integrity",
+      "metrics": [
+        {
+          "label": "NAMESPACES",
+          "value": "SCOPED",
+          "accent": "success"
+        },
+        {
+          "label": "DIGESTS",
+          "value": "PINNED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "ATTESTED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scope",
+          "kind": "database",
+          "label": "1. Scoped Repos",
+          "sub": "block confusion",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "pin",
+          "kind": "server",
+          "label": "2. Digest Pinning",
+          "sub": "immutable SHA-256",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "slsa",
+          "kind": "firewall",
+          "label": "3. SLSA + Sigs",
+          "sub": "verify pre-deploy",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "scope",
+          "to": "pin"
+        },
+        {
+          "from": "pin",
+          "to": "slsa"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "scope",
+          "duration": 1.8
+        },
+        {
+          "at": 1.7,
+          "action": "highlight",
+          "target": "pin",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "slsa",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Scope private packages & block public fallback\n2. Pin images & dependencies to SHA-256 digests\n3. Verify SLSA provenance & signatures at deploy",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Supply Chain Security quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: never rely on floating version tags or unscoped package names. Lock internal namespaces to private registries, pin dependencies by immutable SHA-256 digests, and require verified SLSA provenance signatures before deploying to production."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How does a dependency confusion risk happen when Orbit Bank builds an internal package without scoping?",
+      "options": [
+        "A package manager sees a higher version number on a public registry under the same unscoped name and installs the external package instead",
+        "Git deletes the internal package automatically at midnight",
+        "TLS certificates change package names to lowercase",
+        "Developers forget to add comments inside YAML files"
+      ],
+      "answer": 0,
+      "why": "Unscoped internal names can be registered on public registries with high version numbers, tricking unconfigured resolvers into fetching the public copy."
+    },
+    {
+      "q": "Why should Orbit Bank pin container base images by immutable SHA-256 digest rather than relying only on a tag like :v2.1 or :latest?",
+      "options": [
+        "Tags are mutable pointers that can be overwritten, whereas a SHA-256 digest guarantees the exact bit-for-bit image contents",
+        "SHA-256 digests compress images to half their size",
+        "Tags only work on Windows laptops",
+        "Digests skip all security scanning"
+      ],
+      "answer": 0,
+      "why": "A mutable tag can later point to modified contents, while a content-addressable SHA-256 digest ensures the exact bytes you tested are what runs."
+    },
+    {
+      "q": "What does SLSA v1.0 Build Level 3 provenance give Orbit Bank's deployment admission gate?",
+      "options": [
+        "Cryptographically signed, unforgeable proof from an isolated build platform linking the binary digest back to its source repository and commit",
+        "Automatic database schema migrations",
+        "Free unlimited cloud bandwidth",
+        "Passwordless SSH access to every developer workstation"
+      ],
+      "answer": 0,
+      "why": "SLSA Build L3 requires hardened build isolation so provenance signatures cannot be forged by untrusted build steps and reliably prove artifact origin."
+    },
+    {
+      "q": "Which MITRE ATT&CK sub-technique specifically covers compromising software dependencies and development tools?",
+      "options": [
+        "T1195.001 — Compromise Software Dependencies and Development Tools",
+        "T1595.002 — Vulnerability Scanning",
+        "T1046 — Network Service Discovery",
+        "T1552.001 — Credentials In Files"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1195.001 captures adversary tampering with third-party libraries, registries, or developer tooling prior to delivery."
+    }
+  ],
+  "glossary": [
+    "Dependency Confusion",
+    "SLSA",
+    "Build Provenance",
+    "Artifact Signing",
+    "Digest Pinning",
+    "Supply Chain",
+    "SBOM",
+    "OIDC Federation",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://slsa.dev/spec/v1.0/levels",
+    "https://slsa.dev/spec/v1.0/provenance",
+    "https://owasp.org/www-project-top-10-ci-cd-security-risks/",
+    "https://attack.mitre.org/techniques/T1195/001/",
+    "https://attack.mitre.org/techniques/T1195/002/"
+  ],
+  "sources": [
+    "https://slsa.dev/spec/v1.0/levels",
+    "https://slsa.dev/spec/v1.0/provenance",
+    "https://owasp.org/www-project-top-10-ci-cd-security-risks/",
+    "https://attack.mitre.org/techniques/T1195/001/",
+    "https://attack.mitre.org/techniques/T1195/002/"
+  ]
+}

@@ -1,0 +1,1015 @@
+{
+  "id": "linux-text-tools",
+  "route": "linux/text-tools",
+  "module": "linux",
+  "title": "Linux: Text Tools (grep, sed, awk)",
+  "description": "Use grep, sed, and awk inside Orbit Bank's lab to filter authentication logs, redact sensitive tokens safely, and summarise web access trails.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's Linux log triage workstation and web/auth servers, 10.10.20.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1083",
+      "techniqueName": "File and Directory Discovery"
+    },
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1070",
+      "techniqueName": "Indicator Removal"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Triaging Orbit Bank's Web and Auth Logs",
+      "metrics": [
+        {
+          "label": "LOG LINES",
+          "value": "48,200"
+        },
+        {
+          "label": "MATCHES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "app-tier",
+          "label": "Orbit Bank App Tier · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "analyst",
+          "kind": "laptop",
+          "label": "SOC Triage Host",
+          "sub": "10.10.20.50",
+          "x": 150,
+          "y": 260
+        },
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "web-01.orbitbank.lab",
+          "sub": "10.10.20.10",
+          "x": 420,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Central Log Copy",
+          "sub": "10.10.40.10",
+          "x": 640,
+          "y": 295
+        }
+      ],
+      "edges": [
+        {
+          "from": "analyst",
+          "to": "web"
+        },
+        {
+          "from": "web",
+          "to": "siem",
+          "dashed": true,
+          "label": "read-only copy"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "analyst",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TRIAGE BRIEF",
+          "text": "Targets: /var/log/auth.log & access.log\nRule: Inspect read-only copies safely",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:00:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Read-only log snapshot mounted on 10.10.20.50 for triage"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's Linux triage lab. A web server collects tens of thousands of log lines every hour, far too many to read by eye. Today you will use grep, sed, and awk to pull out suspicious logins and web requests without modifying original evidence."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "What grep, sed, and awk Each Do",
+      "metrics": [
+        {
+          "label": "LOG LINES",
+          "value": "48,200"
+        },
+        {
+          "label": "MATCHES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pipeline-zone",
+          "label": "Text Processing Roles",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "raw",
+          "kind": "server",
+          "label": "Raw Log Stream",
+          "sub": "auth.log / access.log",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "filter",
+          "kind": "laptop",
+          "label": "grep + sed",
+          "sub": "filter & transform",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "report",
+          "kind": "siem",
+          "label": "awk Summary",
+          "sub": "extract columns",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "raw",
+          "to": "filter"
+        },
+        {
+          "from": "filter",
+          "to": "report"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "raw",
+          "to": "filter",
+          "pill": "grep -i failed",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "filter",
+          "to": "report",
+          "pill": "awk '{print $1}'",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CORE ROLES",
+          "text": "grep: match lines by pattern\nsed:  stream edit/redact text\nawk:  split fields & summarise",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:01:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Pipeline stage: grep selects lines, sed masks secrets, awk prints fields"
+        }
+      ],
+      "narration": {
+        "en": "Think of these three tools as a focused assembly line. Grep searches text and prints only lines matching a pattern. Sed is a stream editor that transforms or redacts text as it flows past. Awk splits each line into numbered columns so you can extract IPs, usernames, or HTTP status codes cleanly."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Unix Pipes and Read-Only Safety",
+      "metrics": [
+        {
+          "label": "LOG LINES",
+          "value": "48,200"
+        },
+        {
+          "label": "MATCHES",
+          "value": "142"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pipe-flow",
+          "label": "Standard Output Pipeline (Non-Destructive)",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "log",
+          "kind": "database",
+          "label": "access.log",
+          "sub": "read-only source",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "grep-node",
+          "kind": "laptop",
+          "label": "grep ' 401 '",
+          "sub": "keeps 401 lines",
+          "x": 395,
+          "y": 205
+        },
+        {
+          "id": "awk-node",
+          "kind": "server",
+          "label": "awk '{print $1}'",
+          "sub": "extracts client IP",
+          "x": 640,
+          "y": 255
+        },
+        {
+          "id": "sed-node",
+          "kind": "siem",
+          "label": "sed s/token=.../",
+          "sub": "masks stdout only",
+          "x": 395,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "log",
+          "to": "grep-node"
+        },
+        {
+          "from": "grep-node",
+          "to": "awk-node"
+        },
+        {
+          "from": "log",
+          "to": "sed-node",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "log",
+          "to": "grep-node",
+          "pill": "stdin",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "grep-node",
+          "to": "awk-node",
+          "pill": "pipe |",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "metric",
+          "index": 1,
+          "value": "142"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SAFE PIPELINE",
+          "text": "grep ' 401 ' access.log | awk '{print $1}' | sort | uniq -c\n# Never pass sed -i on live evidence logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "10:02:05",
+          "source": "web",
+          "severity": "info",
+          "message": "Filtered 48,200 access.log entries down to 142 HTTP 401 lines via pipe"
+        }
+      ],
+      "narration": {
+        "en": "The Unix pipe symbol sends one tool's output directly into the next tool's input without touching the original file on disk. Notice we avoid sed minus i during an investigation, because in-place editing overwrites original evidence and changes file timestamps."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "File Discovery vs Log Tampering Signals",
+      "metrics": [
+        {
+          "label": "LOG LINES",
+          "value": "48,200"
+        },
+        {
+          "label": "MATCHES",
+          "value": "142"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "host-zone",
+          "label": "web-01.orbitbank.lab · 10.10.20.10",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "actor",
+          "kind": "attacker",
+          "label": "Untrusted Session",
+          "sub": "192.168.56.99",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "web-01 Host",
+          "sub": "/etc & /var/log",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit Bank SIEM",
+          "sub": "auditd stream",
+          "x": 635,
+          "y": 325,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "actor",
+          "to": "web"
+        },
+        {
+          "from": "web",
+          "to": "siem",
+          "dashed": true,
+          "label": "auditd"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "actor",
+          "to": "web",
+          "pill": "broad file search",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "THREAT CONCEPT",
+          "text": "# High-level risk: recursive text search for config paths\n# or attempting in-place log edits to erase source IP",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "web",
+          "to": "siem",
+          "pill": "alert: log tamper",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "auditd: write attempt on /var/log/auth.log\nRemote SIEM already holds unmodified copy",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:03:18",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Unusual broad filesystem text search executed from interactive shell"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:03:20",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Denied write attempt targeting /var/log/auth.log; central log copy intact",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "The same text tools can also reveal risky behaviour when misused. An intruder might search directories for sensitive files or try to edit a local log line in place to hide their IP. Toggle to Defender View to see how auditd and remote log forwarding catch tampering immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Pinpointing Top Offenders in auth.log",
+      "metrics": [
+        {
+          "label": "LOG LINES",
+          "value": "48,200"
+        },
+        {
+          "label": "FAILED LOGINS",
+          "value": "142"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Triage · Orbit Bank SOC",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "authlog",
+          "kind": "server",
+          "label": "auth.log Snapshot",
+          "sub": "read-only copy",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "triage",
+          "kind": "laptop",
+          "label": "grep + awk",
+          "sub": "counts source IPs",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Case #OB-210",
+          "sub": "192.168.56.99 flagged",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "authlog",
+          "to": "triage"
+        },
+        {
+          "from": "triage",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "authlog",
+          "to": "triage",
+          "pill": "Failed password",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "triage",
+          "to": "siem",
+          "pill": "142 hits / 1 IP",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "TRIAGE COMMANDS",
+          "tone": "alert",
+          "text": "grep 'Failed password' auth.log | awk '{print $(NF-3)}' | sort | uniq -c\n# Output: 142 192.168.56.99",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:04:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "142 Failed password entries extracted for source 192.168.56.99"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:04:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Confirmed single-source login spike from 192.168.56.99 in web/auth trails"
+        }
+      ],
+      "narration": {
+        "en": "In Defender View, a two-step pipeline isolates the noisy source in seconds. Grep filters for Failed password lines, and awk prints the field holding the client IP before sort and uniq count the repeats. One lab IP accounts for all 142 failures."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Protecting Logs and Redacting Secrets",
+      "metrics": [
+        {
+          "label": "LOG INTEGRITY",
+          "value": "LOCKED"
+        },
+        {
+          "label": "MASKED TOKENS",
+          "value": "100%"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-logs",
+          "label": "Hardened Logging & Sharing Workflow",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "web-01.orbitbank.lab",
+          "sub": "0640 root:adm logs",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "sed-mask",
+          "kind": "firewall",
+          "label": "sed Redaction",
+          "sub": "strips session tokens",
+          "x": 405,
+          "y": 255,
+          "progress": {
+            "label": "controls active",
+            "value": 45
+          }
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Remote SIEM",
+          "sub": "append-only archive",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "sed-mask"
+        },
+        {
+          "from": "sed-mask",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "web",
+          "to": "sed-mask",
+          "pill": "log snippet",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "sed-mask",
+          "to": "siem",
+          "pill": "token=REDACTED",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "sed-mask",
+          "value": 100,
+          "label": "controls active"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "HARDENING & REDACTION",
+          "tone": "defence",
+          "text": "sed 's/token=[^& ]*/token=REDACTED/g' sample.log\n# Lock /var/log permissions + forward off-host",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:05:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Log permissions verified (0640 root:adm); remote forwarding active"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "10:05:12",
+          "source": "siem",
+          "severity": "info",
+          "message": "Incident sample sanitised with sed before ticket attachment"
+        }
+      ],
+      "narration": {
+        "en": "Good log hygiene protects both integrity and privacy. Restrict local log permissions to root and adm, ship copies off-host to a SIEM, and use sed without minus i to mask bearer tokens or session IDs before pasting excerpts into tickets."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping File Search and Log Evasion",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1083 / T1070"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1083",
+          "techniqueName": "File and Directory Discovery"
+        },
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1070",
+          "techniqueName": "Indicator Removal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "search",
+          "kind": "laptop",
+          "label": "Text Search",
+          "sub": "T1083 · Discovery",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detections",
+          "sub": "T1083 & T1070",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "verifies integrity",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "search",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "search",
+          "to": "siem",
+          "pill": "T1083 / T1070",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "audit alert",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1083: File and Directory Discovery\nT1070: Indicator Removal (log tampering)\nControl: Central logging + auditd watches",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped file discovery and log tampering alerts to MITRE ATT&CK T1083 and T1070"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, enumerating files on a host maps to T1083 File and Directory Discovery, while altering or deleting logs maps to T1070 Indicator Removal. Central log forwarding ensures local edits cannot erase the defender's timeline."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Fast, Non-Destructive Log Triage",
+      "metrics": [
+        {
+          "label": "TOOLS",
+          "value": "grep/sed/awk"
+        },
+        {
+          "label": "EVIDENCE",
+          "value": "PRESERVED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "COMPLETE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "grep",
+          "kind": "laptop",
+          "label": "grep",
+          "sub": "filter matching lines",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "sed",
+          "kind": "firewall",
+          "label": "sed",
+          "sub": "redact safely on stdout",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "awk",
+          "kind": "siem",
+          "label": "awk",
+          "sub": "extract & count fields",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "grep",
+          "to": "sed"
+        },
+        {
+          "from": "sed",
+          "to": "awk"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "grep",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "sed",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "awk",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Pipe grep -> awk to isolate IPs & codes\n2. Use sed without -i to redact secrets\n3. Ship logs off-host so local edits fail",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for text-tools knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: grep filters log lines, sed transforms or redacts streams safely without overwriting files, and awk extracts columns for rapid counting. Combined with remote log forwarding, these tools turn noisy logs into clear incident answers."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which tool is best suited for printing the first whitespace-separated column (client IP) from every line of an Nginx access log?",
+      "options": [
+        "awk '{print $1}' access.log",
+        "grep -c access.log",
+        "sed -i '1p' access.log",
+        "chmod 640 access.log"
+      ],
+      "answer": 0,
+      "why": "awk automatically splits each line into numbered fields ($1, $2, ...) so printing $1 extracts the client IP column."
+    },
+    {
+      "q": "Why should responders avoid passing -i to sed when inspecting incident log files?",
+      "options": [
+        "sed -i encrypts the log file with a random key",
+        "sed -i edits the file in place, altering original evidence and timestamps",
+        "sed -i forwards logs to external hosts",
+        "sed -i deletes the /var/log directory automatically"
+      ],
+      "answer": 1,
+      "why": "In-place editing (-i) overwrites the original log file; streaming to stdout preserves evidentiary integrity."
+    },
+    {
+      "q": "Which command pipeline counts repeated HTTP 401 client IPs in access.log?",
+      "options": [
+        "grep ' 401 ' access.log | awk '{print $1}' | sort | uniq -c",
+        "sed 's/401/200/' access.log | wc -l",
+        "awk -F: '{print $0}' access.log",
+        "grep -v '401' access.log"
+      ],
+      "answer": 0,
+      "why": "grep selects 401 lines, awk extracts the IP column, sort groups identical IPs, and uniq -c counts occurrences."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique covers attempting to alter or delete local Linux log files to hide activity?",
+      "options": [
+        "T1070 — Indicator Removal",
+        "T1046 — Network Service Discovery",
+        "T1110 — Brute Force",
+        "T1021 — Remote Services"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1070 (Indicator Removal) describes deleting or modifying system logs and artifacts to evade detection."
+    }
+  ],
+  "glossary": ["grep", "sed", "awk", "Unix Pipe", "SIEM", "MITRE ATT&CK"],
+  "references": [
+    "https://www.man7.org/linux/man-pages/man1/grep.1.html",
+    "https://www.man7.org/linux/man-pages/man1/sed.1.html",
+    "https://www.man7.org/linux/man-pages/man1/gawk.1.html",
+    "https://attack.mitre.org/techniques/T1083/",
+    "https://attack.mitre.org/techniques/T1070/"
+  ],
+  "sources": [
+    "https://www.man7.org/linux/man-pages/man1/grep.1.html",
+    "https://www.man7.org/linux/man-pages/man1/sed.1.html",
+    "https://www.man7.org/linux/man-pages/man1/gawk.1.html",
+    "https://attack.mitre.org/techniques/T1083/",
+    "https://attack.mitre.org/techniques/T1070/"
+  ]
+}

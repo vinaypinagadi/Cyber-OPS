@@ -1,0 +1,63 @@
+{
+  "id": "security-foundations",
+  "title": "Security Foundations & CIA Triad Cheat Sheet",
+  "module": "security-foundations",
+  "tags": ["foundations", "cia", "architecture"],
+  "summary": "Quick engineering reference mapping Confidentiality, Integrity, and Availability to practical defensive controls and telemetry.",
+  "whenToUse": "Use during architecture design reviews, threat modeling, and control checklists.",
+  "labWarning": "Verify defensive controls inside staging or test networks before altering production firewalls or lockouts.",
+  "groups": [
+    {
+      "name": "Confidentiality verification",
+      "commands": [
+        {
+          "cmd": "openssl s_client -connect portal.orbitbank.lab:443 -tls1_3",
+          "explain": "Verify that a lab service enforces TLS 1.3 transport encryption.",
+          "output": "Protocol  : TLSv1.3\nCipher    : TLS_AES_256_GCM_SHA384",
+          "defenderSees": "Normal TLS handshake recorded in reverse-proxy access logs."
+        }
+      ]
+    },
+    {
+      "name": "Integrity verification",
+      "commands": [
+        {
+          "cmd": "sha256sum ledger-export.csv",
+          "explain": "Compute a cryptographic digest to detect accidental corruption or silent file tampering.",
+          "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ledger-export.csv"
+        }
+      ]
+    },
+    {
+      "name": "Availability & resilience checks",
+      "commands": [
+        {
+          "cmd": "ufw status verbose",
+          "explain": "Review active firewall allowlists and rate-limit rules protecting a Linux host."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Treating encryption (Confidentiality) as a substitute for integrity digests or backups",
+    "Setting aggressive lockout thresholds that break Availability for legitimate users",
+    "Never testing backup restores"
+  ],
+  "defence": [
+    "Combine TLS 1.3, least-privilege RBAC, and MFA for Confidentiality",
+    "Use SHA-256 digests, HMACs, and append-only audit logs for Integrity",
+    "Deploy rate limiting, multi-zone redundancy, and offline backups for Availability"
+  ],
+  "relatedLessons": [
+    "cia-triad",
+    "foundations-stride-threat-modeling",
+    "foundations-risk-likelihood-impact",
+    "foundations-attack-kill-chain",
+    "foundations-mitre-attack-and-d3fend"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/glossary/term/cia_triad",
+    "https://attack.mitre.org/tactics/TA0040/"
+  ],
+  "lastReviewed": "2026-11-29"
+}

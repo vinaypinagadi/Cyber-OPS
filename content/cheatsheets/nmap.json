@@ -1,0 +1,78 @@
+{
+  "id": "nmap",
+  "title": "Nmap Cheat Sheet",
+  "module": "tools",
+  "tags": ["tool", "recon", "network"],
+  "summary": "Nmap maps lab networks by identifying live hosts, reachable ports, and listening service versions.",
+  "whenToUse": "Use during authorised asset inventory or lab verification to check what ports are exposed before hardening.",
+  "labWarning": "Scan only networks you own or have written permission to test (such as 192.168.56.0/24 in VirtualBox/VMware).",
+  "groups": [
+    {
+      "name": "Host discovery",
+      "commands": [
+        {
+          "cmd": "nmap -sn 192.168.56.0/24",
+          "explain": "Ping sweep: list live hosts on the subnet without scanning ports.",
+          "output": "Nmap scan report for 192.168.56.10\nHost is up (0.00042s latency).",
+          "defenderSees": "Burst of ARP who-has requests on the local LAN or ICMP/TCP probes across routers."
+        },
+        {
+          "cmd": "nmap -Pn 192.168.56.10",
+          "explain": "Skip host discovery and treat the target as online when ping is filtered.",
+          "defenderSees": "Immediate TCP SYN packets to default ports without prior ICMP ping."
+        }
+      ]
+    },
+    {
+      "name": "Port scanning",
+      "commands": [
+        {
+          "cmd": "nmap -sS -p 22,80,443 192.168.56.10",
+          "explain": "TCP SYN check against specific SSH and web ports.",
+          "output": "PORT    STATE    SERVICE\n22/tcp  filtered ssh\n80/tcp  open     http\n443/tcp open     https",
+          "defenderSees": "Half-open SYN probes logged by host firewalls and IDS port-sweep thresholds."
+        },
+        {
+          "cmd": "nmap -sT 192.168.56.10",
+          "explain": "Full TCP connect scan when raw packet privileges are not available.",
+          "defenderSees": "Complete 3-way TCP handshakes recorded in server accept/application logs."
+        },
+        {
+          "cmd": "nmap -sU --top-ports 20 192.168.56.10",
+          "explain": "Check the 20 most common UDP services such as DNS (53) and SNMP (161)."
+        }
+      ]
+    },
+    {
+      "name": "Service detection & output",
+      "commands": [
+        {
+          "cmd": "nmap -sV 192.168.56.10",
+          "explain": "Probe open ports to identify service versions for patch tracking.",
+          "defenderSees": "Application banner grabs and probe strings visible in web/SSH server logs."
+        },
+        {
+          "cmd": "nmap -oN lab-inventory.txt 192.168.56.10",
+          "explain": "Save human-readable scan output for audit documentation."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Scanning targets outside written lab scope",
+    "Forgetting UDP services like DNS or NTP exist",
+    "Assuming 'filtered' means a service is stopped rather than blocked by a firewall"
+  ],
+  "defence": [
+    "Close unused listening ports and remove unnecessary services",
+    "Apply firewall rate limits and segment sensitive subnets with VLANs",
+    "Alert in the SIEM when a single source touches many ports in seconds"
+  ],
+  "relatedLessons": [
+    "nmap-host-discovery",
+    "nmap-service-version-and-nse",
+    "nmap-detecting-and-slowing-scans"
+  ],
+  "sources": ["https://nmap.org/book/man.html", "https://attack.mitre.org/techniques/T1046/"],
+  "lastReviewed": "2026-11-29"
+}

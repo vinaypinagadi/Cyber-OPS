@@ -1,0 +1,1098 @@
+{
+  "id": "stego-audio-and-video",
+  "route": "steganography/audio-and-video",
+  "module": "steganography",
+  "submodule": "",
+  "title": "Steganography: Audio & Video Media Methods",
+  "description": "Explore how audio sample LSBs, echo and spectral masking, and video keyframe or motion-vector embedding conceal data in large media streams, and how media re-encoding defeats fragile payloads.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's call-centre & training media pipeline, 10.10.40.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1027",
+      "techniqueName": "Obfuscated Files or Information",
+      "url": "https://attack.mitre.org/techniques/T1027/"
+    },
+    {
+      "tactic": "Exfiltration",
+      "techniqueId": "T1048",
+      "techniqueName": "Exfiltration Over Alternative Protocol",
+      "url": "https://attack.mitre.org/techniques/T1048/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "High-Volume Audio & Video at Orbit Bank",
+      "metrics": [
+        {
+          "label": "SAMPLE RATE",
+          "value": "44.1 kHz"
+        },
+        {
+          "label": "AUDIO DEPTH",
+          "value": "16-bit PCM"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "media-lab",
+          "label": "Orbit Bank Media Pipeline · 10.10.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "studio",
+          "kind": "laptop",
+          "label": "Training Studio",
+          "sub": "10.10.40.15",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Media Gateway",
+          "sub": "checks codecs",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "archive",
+          "kind": "database",
+          "label": "Media Vault",
+          "sub": "10.10.40.25",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "studio",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "archive"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "studio",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "studio",
+          "to": "archive",
+          "pill": "briefing.wav / clip.mp4",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "MEDIA STREAM SCALE",
+          "text": "16-bit Audio: 44,100 samples/sec per channel\n30 fps Video: 1,800 frames per minute\nHuge carrier space makes manual listening useless",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:20:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Training recording archived to media-vault.orbitbank.internal (10.10.40.25)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank archives thousands of support call recordings and staff training clips every month. Because a single minute of audio holds millions of samples and a short video holds thousands of frames, media streams offer massive hiding capacity. Listening or watching by hand cannot detect subtle bit tweaks."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Audio Sample LSB & Psychoacoustic Limits",
+      "metrics": [
+        {
+          "label": "SAMPLE RANGE",
+          "value": "-32768..32767"
+        },
+        {
+          "label": "LSB STEP",
+          "value": "1 / 65535"
+        },
+        {
+          "label": "AUDIBILITY",
+          "value": "Silent"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pcm-zone",
+          "label": "16-Bit PCM Sample Representation",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mic",
+          "kind": "laptop",
+          "label": "PCM Sample Stream",
+          "sub": "16-bit signed ints",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "bit0",
+          "kind": "server",
+          "label": "Sample LSB",
+          "sub": "replaces bit 0",
+          "x": 400,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "ear",
+          "kind": "user",
+          "label": "Human Listener",
+          "sub": "cannot hear 1-step",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "mic",
+          "to": "bit0"
+        },
+        {
+          "from": "bit0",
+          "to": "ear"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "mic",
+          "to": "bit0",
+          "pill": "sample=0x2A4[0]",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "bit0",
+          "to": "ear",
+          "pill": "sample=0x2A4[1]",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "AUDIO SAMPLE LSB",
+          "text": "16-bit PCM amplitude: 65,536 discrete levels\nFlipping bit 0 shifts volume by ~0.0015%\nWAV / FLAC preserve LSB; MP3 / AAC quantise it away",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:21:05",
+          "source": "system",
+          "severity": "info",
+          "message": "16-bit PCM LSB modulation stays ~96 dB below peak signal level"
+        }
+      ],
+      "narration": {
+        "en": "Just like image pixels, uncompressed 16-bit PCM audio represents sound waves as integers between minus 32,768 and 32,767. Replacing each sample's Least Significant Bit shifts amplitude by a tiny fraction buried well beneath room noise and human hearing limits. Like PNG for images, lossless WAV or FLAC retains those exact bits, whereas lossy MP3 or AAC discards them."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Echo Masking, Spectral Hiding & Video Frames",
+      "metrics": [
+        {
+          "label": "ECHO HIDE",
+          "value": "d0 vs d1 ms"
+        },
+        {
+          "label": "SPECTRAL",
+          "value": "Masked Bands"
+        },
+        {
+          "label": "VIDEO",
+          "value": "I-Frames / MV"
+        }
+      ],
+      "zones": [
+        {
+          "id": "methods-zone",
+          "label": "Resilient Media Hiding Concepts",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "echo",
+          "kind": "server",
+          "label": "Echo Masking",
+          "sub": "tiny delay = 0 / 1",
+          "x": 155,
+          "y": 195,
+          "tone": "blue"
+        },
+        {
+          "id": "spec",
+          "kind": "server",
+          "label": "Spectral Masking",
+          "sub": "inaudible freq bands",
+          "x": 155,
+          "y": 325,
+          "tone": "teal"
+        },
+        {
+          "id": "video",
+          "kind": "cloud",
+          "label": "Video Frames",
+          "sub": "keyframes + motion",
+          "x": 415,
+          "y": 260,
+          "tone": "green"
+        },
+        {
+          "id": "stream",
+          "kind": "laptop",
+          "label": "Stego Media",
+          "sub": "natural playback",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "echo",
+          "to": "video"
+        },
+        {
+          "from": "spec",
+          "to": "video"
+        },
+        {
+          "from": "video",
+          "to": "stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "echo",
+          "to": "video",
+          "pill": "delay d0 / d1",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 0.4,
+          "action": "flow",
+          "from": "spec",
+          "to": "video",
+          "pill": "masked frequencies",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "video",
+          "to": "stream",
+          "pill": "MP4 / WAV output",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "AUDIO & VIDEO TECHNIQUES",
+          "text": "Echo Masking: tiny sub-millisecond echo encodes bits\nSpectral Masking: hides energy beside loud tones\nVideo: alters keyframe (I-frame) pixels or motion residuals",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:22:12",
+          "source": "system",
+          "severity": "info",
+          "message": "Psychoacoustic and keyframe embedding survive mild playback scaling better than raw LSB"
+        }
+      ],
+      "narration": {
+        "en": "Beyond simple LSB flipping, media steganography uses human perception tricks. Echo masking injects imperceptibly short echoes whose delay encodes zeros and ones, while spectral masking hides bits inside frequencies drowned out by louder sounds. In video, payloads sit inside keyframe pixels or subtle motion-vector tweaks across frames."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Covert Exfiltration Inside Uncompressed WAV",
+      "metrics": [
+        {
+          "label": "CODEC",
+          "value": "Raw PCM WAV"
+        },
+        {
+          "label": "SILENCE FLOOR",
+          "value": "Noisy"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "egress-zone",
+          "label": "Media Export Boundary · 10.10.40.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "attacker",
+          "label": "Compromised Host",
+          "sub": "10.10.40.19",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Media Egress GW",
+          "sub": "expects Opus/MP4",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "ext",
+          "kind": "cloud",
+          "label": "External Drop",
+          "sub": "203.0.113.30",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "codec & noise audit",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "ext"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "media audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "ext",
+          "pill": "POST call-export.wav (28 MB)",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "host",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 1,
+          "value": "44 kbps hidden",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "MEDIA COVERT EXPORT",
+          "tone": "alert",
+          "text": "Uncompressed WAV chosen intentionally over MP3\nSilent pauses still hold full 16-bit sample slots\nPlayback sounds like normal briefing audio",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "alert: raw WAV + silent noise",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=10.10.40.19 DST=203.0.113.30\nFLAG=Unapproved raw PCM WAV egress\nANOMALY=High bit-0 entropy during silent gaps",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:23:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "Endpoint 10.10.40.19 attempted 28 MB uncompressed WAV upload to 203.0.113.30"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:23:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Audio anomaly: random LSB distribution detected across zero-speech intervals",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "To protect fragile LSB bits, an insider or malware avoids compressed formats and exports an uncompressed WAV recording instead. Even silent pauses between sentences hold thousands of bit slots. Switch to Defender View to see how policy checks on raw codecs and silence-floor entropy trigger alerts."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Silence-Floor & Codec Anomalies",
+      "metrics": [
+        {
+          "label": "SILENCE ENTROPY",
+          "value": "High"
+        },
+        {
+          "label": "CODEC POLICY",
+          "value": "Violated"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "host",
+          "kind": "laptop",
+          "label": "Media Endpoint",
+          "sub": "10.10.40.19",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "scanner",
+          "kind": "firewall",
+          "label": "Media Inspector",
+          "sub": "codec + silence check",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "av",
+          "kind": "server",
+          "label": "Spectral Profiler",
+          "sub": "flags echo spikes",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates media alerts",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "host",
+          "to": "scanner"
+        },
+        {
+          "from": "scanner",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "av",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "host",
+          "to": "scanner",
+          "pill": "inspect WAV/MP4",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "scanner",
+          "to": "siem",
+          "pill": "unapproved lossless export",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "av",
+          "to": "siem",
+          "pill": "cepstrum echo spike",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "MEDIA STEGO SIGNALS",
+          "tone": "alert",
+          "text": "1. Unexpected uncompressed WAV/AVI instead of Opus/H.264\n2. Uniformly random LSBs inside quiet silence gaps\n3. Periodic cepstrum echo spikes or abnormal I-frame bitrate",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:24:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Media inspector flagged non-standard RIFF chunk padding and noisy silence samples"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:24:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-308: Unapproved uncompressed media egress flagged for quarantine"
+        }
+      ],
+      "narration": {
+        "en": "Defenders catch hidden audio and video payloads by examining encoding choices and quiet gaps. Unapproved uncompressed WAV or raw video exports immediately break corporate codec baselines. Spectral and silence-floor analysis then spots artificial randomness in quiet intervals or unnatural echo spikes."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Mandatory Media Re-Encoding & Sanitisation",
+      "metrics": [
+        {
+          "label": "TRANSCODING",
+          "value": "Opus / H.264"
+        },
+        {
+          "label": "METADATA",
+          "value": "Stripped"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "Low"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Sanitised Media Gateway · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "src",
+          "kind": "laptop",
+          "label": "Media Export",
+          "sub": "untrusted WAV/MP4",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "transcoder",
+          "kind": "firewall",
+          "label": "CDR Transcoder",
+          "sub": "lossy normalise + strip",
+          "x": 395,
+          "y": 255,
+          "progress": {
+            "label": "media scrubbed",
+            "value": 45
+          }
+        },
+        {
+          "id": "partner",
+          "kind": "server",
+          "label": "Approved Portal",
+          "sub": "clean Opus / MP4",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "src",
+          "to": "transcoder"
+        },
+        {
+          "from": "transcoder",
+          "to": "partner"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "src",
+          "to": "transcoder",
+          "pill": "raw stego media",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "transcoder"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "transcoder",
+          "value": 100,
+          "label": "media scrubbed"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "transcoder",
+          "to": "partner",
+          "pill": "normalised Opus/MP4",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Transcode audio/video at boundary (Opus / H.264)\n2. Strip extra RIFF/MP4 chunks & custom metadata\n3. Block unapproved raw WAV/AVI egress at proxy",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:25:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Gateway transcoded inbound audio to normalised 64 kbps Opus and stripped unused chunks"
+        },
+        {
+          "at": 2.3,
+          "timestamp": "09:25:04",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Egress policy denied raw uncompressed WAV transfer to external host"
+        }
+      ],
+      "narration": {
+        "en": "Mandatory media re-encoding is the strongest safeguard against hidden audio and video data. Transcoding audio to bitrate-normalised Opus or video to standard H.264 strips extra container chunks, alters frame residuals, and obliterates sample-level LSBs. Humans hear and see no loss in quality, while concealed payloads cannot survive."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Media Hiding to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0005/10"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1027",
+          "techniqueName": "Obfuscated Files or Information",
+          "url": "https://attack.mitre.org/techniques/T1027/"
+        },
+        {
+          "tactic": "Exfiltration",
+          "techniqueId": "T1048",
+          "techniqueName": "Exfiltration Over Alternative Protocol",
+          "url": "https://attack.mitre.org/techniques/T1048/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "media",
+          "kind": "attacker",
+          "label": "Stego Audio/Video",
+          "sub": "T1027 · T1048",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1027 & T1048",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "transcode + block",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "media",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "media",
+          "to": "siem",
+          "pill": "T1027 / T1048",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "FRAMEWORK ALIGNMENT",
+          "tone": "defence",
+          "text": "ATT&CK T1027: Concealing payloads inside audio/video\nATT&CK T1048: Moving hidden data out via media files\nNIST SP 800-53 SI-3 & SC-7: Inspect & normalise media",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:26:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped media anomaly telemetry to MITRE ATT&CK T1027 & T1048"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, embedding hidden bytes inside audio or video streams falls under T1027 Obfuscated Files or Information. Exporting sensitive records disguised as routine media maps to T1048 Exfiltration Over Alternative Protocol. Aligning transcoding gateways with NIST SP 800-53 SI-3 and SC-7 closes both paths."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Audio & Video Steganography",
+      "metrics": [
+        {
+          "label": "AUDIO METHODS",
+          "value": "LSB & Echo"
+        },
+        {
+          "label": "VIDEO METHODS",
+          "value": "I-Frame/MV"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "audio",
+          "kind": "laptop",
+          "label": "Sample & Masking",
+          "sub": "LSB / echo / spectral",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "video",
+          "kind": "server",
+          "label": "Video Frames",
+          "sub": "keyframes & vectors",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "reencode",
+          "kind": "siem",
+          "label": "Transcode & Audit",
+          "sub": "strip + normalise",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "audio",
+          "to": "video"
+        },
+        {
+          "from": "video",
+          "to": "reencode"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "audio",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "video",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "reencode",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. 16-bit audio LSB, echo & spectral masking hide bits subtly\n2. Video stego targets keyframes and motion residuals\n3. Forced transcoding & metadata stripping break payloads",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:27:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: audio steganography can tweak 16-bit PCM LSBs or exploit echo and spectral masking, while video steganography hides bits inside keyframes and motion residuals. Defenders detect unexpected uncompressed exports and silence-floor randomness. Automated boundary transcoding destroys fragile hidden streams while keeping media sharp."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does modifying the Least Significant Bit of 16-bit PCM audio go unnoticed by human listeners?",
+      "options": [
+        "Changing bit 0 alters sample amplitude by 1 part in 65,535, far below natural noise and hearing limits",
+        "Human ears can only hear frequencies encoded in the Most Significant Bit",
+        "WAV players skip reading the last bit of every audio frame",
+        "Audio LSB changes double the playback speed automatically"
+      ],
+      "answer": 0,
+      "why": "A 1-step change across 65,536 levels is roughly 96 dB below full scale, completely masked by normal acoustic and digital noise."
+    },
+    {
+      "q": "How does echo masking conceal data inside an audio track?",
+      "options": [
+        "By inserting visible text subtitles into the audio file",
+        "By adding tiny sub-perceptual echo delays where different delay intervals represent 0 and 1 bits",
+        "By muting the entire recording to zero volume",
+        "By changing the filename from .wav to .mp3"
+      ],
+      "answer": 1,
+      "why": "Echo masking exploits psychoacoustic masking by introducing very short, quiet echo delays (such as d0 vs d1 milliseconds) to encode binary values."
+    },
+    {
+      "q": "Which inspection signal suggests an uncompressed WAV recording may carry a hidden LSB payload?",
+      "options": [
+        "The speaker pauses sound quieter than normal speech",
+        "Silent gaps contain high-entropy, uniformly random LSB values alongside unapproved raw WAV egress",
+        "The file uses standard 44.1 kHz playback rate",
+        "The file size is smaller than a compressed MP3 of the same clip"
+      ],
+      "answer": 1,
+      "why": "During silence, clean microphone samples vary gently or stay near zero, whereas LSB embedding injects random noise across bit 0 even in silent intervals."
+    },
+    {
+      "q": "What is the most practical boundary defence against audio and video steganography across a corporate gateway?",
+      "options": [
+        "Letting all endpoints export uncompressed WAV and raw AVI files freely",
+        "Blocking only files larger than 1 GB",
+        "Enforcing mandatory lossy transcoding (e.g., Opus/H.264) and stripping unused container metadata chunks",
+        "Checking only whether the audio plays without crashing"
+      ],
+      "answer": 2,
+      "why": "Re-encoding media through a standardised lossy codec and stripping custom metadata chunks alters exact sample/pixel values and destroys concealed payloads."
+    }
+  ],
+  "glossary": [
+    "Least Significant Bit (LSB)",
+    "Echo Masking",
+    "Lossless Compression",
+    "Lossy Compression",
+    "Steganography",
+    "Cover Medium",
+    "Entropy",
+    "Exfiltration",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1048/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1048/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ]
+}

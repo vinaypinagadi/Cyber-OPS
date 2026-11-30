@@ -1,0 +1,1097 @@
+{
+  "id": "stego-image-lsb",
+  "route": "steganography/image-lsb",
+  "module": "steganography",
+  "submodule": "",
+  "title": "Steganography: Image LSB Representation",
+  "description": "See how 24-bit RGB pixels store hidden Least Significant Bit (LSB) changes invisibly to human eyes, why lossless PNG preserves LSBs while lossy JPEG destroys them, and how defenders detect and scrub image carriers.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's graphic design & upload sandbox, 192.168.56.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1027",
+      "techniqueName": "Obfuscated Files or Information",
+      "url": "https://attack.mitre.org/techniques/T1027/"
+    },
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071",
+      "techniqueName": "Application Layer Protocol",
+      "url": "https://attack.mitre.org/techniques/T1071/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Pixels Inside Orbit Bank's Web Assets",
+      "metrics": [
+        {
+          "label": "IMAGE FORMAT",
+          "value": "24-bit PNG"
+        },
+        {
+          "label": "CHANNELS",
+          "value": "R / G / B"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "design-lab",
+          "label": "Orbit Bank Design Sandbox · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "designer",
+          "kind": "laptop",
+          "label": "Design Host",
+          "sub": "192.168.56.18",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Asset Gateway",
+          "sub": "receives PNGs",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "cdn",
+          "kind": "server",
+          "label": "Media Server",
+          "sub": "192.168.56.12",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "designer",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "cdn"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "designer",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "designer",
+          "to": "cdn",
+          "pill": "logo-24bit.png",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PIXEL ANATOMY",
+          "text": "1 RGB Pixel = 3 Bytes (24 bits)\nRed: 0..255 | Green: 0..255 | Blue: 0..255",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:10:02",
+          "source": "web",
+          "severity": "info",
+          "message": "Asset logo-24bit.png staged on media.orbitbank.lab (192.168.56.12)"
+        }
+      ],
+      "narration": {
+        "en": "Digital images are grids of pixels, and every standard RGB pixel stores three bytes: one for Red, one for Green, and one for Blue. Inside Orbit Bank's media sandbox, even a small logo contains tens of thousands of these colour bytes. Next, let us zoom into a single byte to see why changing its smallest bit goes completely unnoticed."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Why Least Significant Bits Stay Invisible",
+      "metrics": [
+        {
+          "label": "MSB WEIGHT",
+          "value": "+/- 128"
+        },
+        {
+          "label": "LSB WEIGHT",
+          "value": "+/- 1"
+        },
+        {
+          "label": "VISUAL SHIFT",
+          "value": "< 0.4%"
+        }
+      ],
+      "zones": [
+        {
+          "id": "bit-zone",
+          "label": "8-Bit Colour Channel Scale (0..255)",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "orig",
+          "kind": "laptop",
+          "label": "Original Pixel",
+          "sub": "R=180 (10110100)",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "lsb",
+          "kind": "server",
+          "label": "LSB Bit Flip",
+          "sub": "rightmost bit only",
+          "x": 405,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "stego",
+          "kind": "cloud",
+          "label": "Stego Pixel",
+          "sub": "R=181 (10110101)",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "orig",
+          "to": "lsb"
+        },
+        {
+          "from": "lsb",
+          "to": "stego"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "orig",
+          "to": "lsb",
+          "pill": "1011010[0]",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "lsb",
+          "to": "stego",
+          "pill": "1011010[1]",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "MSB VS LSB",
+          "text": "MSB flip: 10110100 (180) -> 00110100 (52)  [Huge jump!]\nLSB flip: 10110100 (180) -> 10110101 (181) [Invisible!]\n3 channels x 1 LSB = 3 hidden bits per pixel",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:11:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Channel delta +/-1 out of 255 falls below human contrast sensitivity"
+        }
+      ],
+      "narration": {
+        "en": "In an 8-bit number, the leftmost bit is the Most Significant Bit, worth 128, so flipping it swings brightness dramatically. The rightmost bit is the Least Significant Bit, worth only 1. Adjusting Red from 180 to 181 alters brightness by less than half a percent, letting each RGB pixel carry three secret bits without changing how the photo looks."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Lossless PNG vs Lossy JPEG Compression",
+      "metrics": [
+        {
+          "label": "PNG (DEFLATE)",
+          "value": "Exact Bits"
+        },
+        {
+          "label": "JPEG (DCT)",
+          "value": "Approximated"
+        },
+        {
+          "label": "LSB SURVIVAL",
+          "value": "PNG Only"
+        }
+      ],
+      "zones": [
+        {
+          "id": "png-zone",
+          "label": "Lossless Carrier · PNG",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "green"
+        },
+        {
+          "id": "jpeg-zone",
+          "label": "Lossy Carrier · JPEG",
+          "x": 410,
+          "y": 120,
+          "width": 340,
+          "height": 300,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "raw",
+          "kind": "laptop",
+          "label": "LSB Pixel Grid",
+          "sub": "3 bits/pixel",
+          "x": 130,
+          "y": 265
+        },
+        {
+          "id": "png",
+          "kind": "server",
+          "label": "PNG Encoder",
+          "sub": "lossless DEFLATE",
+          "x": 310,
+          "y": 265,
+          "tone": "green"
+        },
+        {
+          "id": "jpg",
+          "kind": "server",
+          "label": "JPEG Encoder",
+          "sub": "DCT quantisation",
+          "x": 495,
+          "y": 265,
+          "tone": "pink"
+        },
+        {
+          "id": "out",
+          "kind": "database",
+          "label": "Decoded Pixels",
+          "sub": "LSB scrambled",
+          "x": 665,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "raw",
+          "to": "png"
+        },
+        {
+          "from": "png",
+          "to": "jpg",
+          "dashed": true
+        },
+        {
+          "from": "jpg",
+          "to": "out"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "raw",
+          "to": "png",
+          "pill": "LSB preserved 100%",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "jpg",
+          "to": "out",
+          "pill": "rounding wrecks LSB",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "COMPRESSION EFFECT",
+          "text": "PNG / BMP: lossless -> exact bit values kept intact\nJPEG: converts RGB to frequency blocks & rounds coefficients\nRe-saving LSB PNG as JPEG destroys spatial LSB bits",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:12:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Lossless PNG decode matched 100% of LSB bits; lossy JPEG re-save corrupted spatial LSB stream"
+        }
+      ],
+      "narration": {
+        "en": "Format choice makes or breaks spatial LSB hiding. Lossless formats like PNG compress pixels without losing a single bit, so embedded LSB data survives saving and downloading untouched. By contrast, lossy JPEG compression transforms pixels into frequency blocks and rounds away tiny details, wiping out spatial LSB bits immediately."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Hiding Payload Bits in a Support Icon",
+      "metrics": [
+        {
+          "label": "FILE TYPE",
+          "value": "Valid PNG"
+        },
+        {
+          "label": "PAYLOAD",
+          "value": "Hidden"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-zone",
+          "label": "Asset Publishing Flow · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sender",
+          "kind": "attacker",
+          "label": "Compromised Host",
+          "sub": "192.168.56.33",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Image Gateway",
+          "sub": "checks magic bytes",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "cdn",
+          "kind": "server",
+          "label": "Web Cache",
+          "sub": "10.10.30.40",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "asset integrity",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "sender",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "cdn"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "asset log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sender",
+          "to": "cdn",
+          "pill": "HTTPS GET/PUT icon.png",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "sender",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 1,
+          "value": "3 LSB/px",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "LSB EMBEDDING VIEW",
+          "tone": "alert",
+          "text": "Valid PNG header + valid dimensions\nRGB LSBs carry hidden C2 config bytes\nThumbnail renders cleanly for web users",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "alert: hash & LSB noise",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "ASSET=icon.png SHA256_MISMATCH=true\nLSB_PLANE=Uniform white noise in flat banner\nSOURCE=192.168.56.33 -> Escalate to SOC",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:13:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "Unapproved replacement of icon.png over HTTPS from 192.168.56.33"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:13:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Bit-plane inspection flagged unnatural random LSB distribution on icon.png",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In a covert channel test, hidden configuration bits sit inside the LSBs of a valid PNG icon transmitted over ordinary web traffic. Because dimensions and headers stay valid, basic file checks let it pass. Switch to Defender View to see how asset hash checks and bit-plane inspections expose the tampering."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Inspecting Bit Planes & Asset Checksums",
+      "metrics": [
+        {
+          "label": "HASH CHECK",
+          "value": "Mismatch"
+        },
+        {
+          "label": "LSB PLANE",
+          "value": "Noisy"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cdn",
+          "kind": "server",
+          "label": "Media Cache",
+          "sub": "10.10.30.40",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "inspector",
+          "kind": "firewall",
+          "label": "Bit-Plane Scanner",
+          "sub": "checks bit-0 noise",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "edr",
+          "kind": "laptop",
+          "label": "Endpoint Sensor",
+          "sub": "watches script load",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates alerts",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "cdn",
+          "to": "inspector"
+        },
+        {
+          "from": "inspector",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "edr",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "cdn",
+          "to": "inspector",
+          "pill": "extract bit-0 plane",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "inspector",
+          "to": "siem",
+          "pill": "solid region has random LSBs",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "edr",
+          "to": "siem",
+          "pill": "host parsed PNG pixels",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "BIT-PLANE DETECTION",
+          "tone": "alert",
+          "text": "Clean graphic: flat sky has smooth, zero-noise bit-0\nStego graphic: flat sky shows sharp salt-and-pepper noise\nAlert if backend host fetches external PNG & spawns shell",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:14:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Bit-plane visual slice on icon.png shows artificial salt-and-pepper LSB noise in solid regions"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:14:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "SOC alert: unexpected PNG download by server workload followed by script execution"
+        }
+      ],
+      "narration": {
+        "en": "When analysts isolate only the lowest bit plane of an image, hidden payloads leap off the screen. A clean corporate logo has smooth uniform regions in bit zero, while an LSB-stuffed file shows sharp salt-and-pepper noise. Combining bit-plane checks with SHA-256 asset manifests and process monitoring catches tampering fast."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Re-Encoding & Signing Official Images",
+      "metrics": [
+        {
+          "label": "ASSET INTEGRITY",
+          "value": "SHA-256"
+        },
+        {
+          "label": "CDR REBUILD",
+          "value": "Active"
+        },
+        {
+          "label": "RISK SCORE",
+          "value": "Low"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Hardened Media Pipeline · Orbit Bank",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "upload",
+          "kind": "laptop",
+          "label": "User Upload",
+          "sub": "untrusted PNG",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "cdr",
+          "kind": "firewall",
+          "label": "CDR Transcoder",
+          "sub": "resample + strip",
+          "x": 395,
+          "y": 255,
+          "progress": {
+            "label": "re-encoded uploads",
+            "value": 40
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "server",
+          "label": "Clean Storage",
+          "sub": "signed manifest",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "upload",
+          "to": "cdr"
+        },
+        {
+          "from": "cdr",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "upload",
+          "to": "cdr",
+          "pill": "LSB carrier",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "cdr"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "cdr",
+          "value": 100,
+          "label": "re-encoded uploads"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "cdr",
+          "to": "vault",
+          "pill": "clean re-sampled image",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Re-encode user uploads (slight resize/lossy pass)\n2. Strip ancillary PNG chunks & metadata\n3. Verify SHA-256 digests on static web icons",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:15:01",
+          "source": "system",
+          "severity": "info",
+          "message": "CDR pipeline decoded and re-sampled uploaded avatar; spatial LSBs invalidated"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:15:03",
+          "source": "web",
+          "severity": "info",
+          "message": "Static asset checksum verification enforced on 10.10.30.40"
+        }
+      ],
+      "narration": {
+        "en": "Re-encoding user uploads is one of the simplest ways to neutralise LSB steganography. Running an upload through a Content Disarm and Reconstruction pipeline that decodes, slightly resamples, and re-encodes the image ruins exact bit alignment. For official site graphics, enforce SHA-256 integrity checks and block unapproved image fetches from server subnets."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Image Stego to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0005/11"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1027",
+          "techniqueName": "Obfuscated Files or Information",
+          "url": "https://attack.mitre.org/techniques/T1027/"
+        },
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071",
+          "techniqueName": "Application Layer Protocol",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "img",
+          "kind": "attacker",
+          "label": "LSB Stego PNG",
+          "sub": "T1027 · T1071",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1027 & T1071",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "CDR + egress check",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "img",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "img",
+          "to": "siem",
+          "pill": "T1027 / T1071",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "quarantine & hunt",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1027: Payload hidden inside image pixel bytes\nT1071: Retrieved over standard HTTP/HTTPS web requests\nNIST SP 800-53 SI-4: Watch backend HTTP media pulls",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped image stego alert to MITRE ATT&CK T1027 & T1071"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK tracks pixel-embedded payloads under T1027 Obfuscated Files or Information. Fetching or posting those stego images over normal web traffic maps to T1071 Application Layer Protocol. Following SANS guidance, defenders watch for servers making unexpected external HTTPS image requests."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Image LSBs & Compression",
+      "metrics": [
+        {
+          "label": "RGB LSB",
+          "value": "3 bits/px"
+        },
+        {
+          "label": "FRAGILITY",
+          "value": "Lossy JPEG"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bits",
+          "kind": "laptop",
+          "label": "RGB Bit 0",
+          "sub": "+/- 1 imperceptible",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "compress",
+          "kind": "server",
+          "label": "PNG vs JPEG",
+          "sub": "lossless vs lossy",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "cdr",
+          "kind": "siem",
+          "label": "Bit-Plane + CDR",
+          "sub": "detect & sanitise",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "bits",
+          "to": "compress"
+        },
+        {
+          "from": "compress",
+          "to": "cdr"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "bits",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "compress",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "cdr",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. LSB changes +/-1 per RGB byte stay visually hidden\n2. Lossless PNG keeps LSBs; lossy JPEG wipes them out\n3. Detect via bit-planes/hashes & scrub via CDR",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: modifying the Least Significant Bit of each RGB channel hides three bits per pixel with virtually zero visible change. Lossless formats like PNG preserve those exact bits, whereas lossy JPEG compression destroys them. Defenders catch and neutralise LSB payloads using bit-plane inspection, asset hashing, and CDR re-encoding."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why are Least Significant Bit (LSB) changes in a 24-bit RGB image hard for humans to see?",
+      "options": [
+        "Changing bit 0 alters a colour channel by only 1 out of 255, far below visual contrast thresholds",
+        "Human eyes cannot perceive Red, Green, or Blue channels at all",
+        "LSB pixels are stored outside the visible canvas area",
+        "Monitors automatically skip reading the last bit of every pixel"
+      ],
+      "answer": 0,
+      "why": "A +/-1 shift on an 8-bit channel (0..255) changes brightness by less than 0.4%, which looks identical to the human eye."
+    },
+    {
+      "q": "What typically happens if an image holding spatial LSB data in a PNG is converted and saved as a lossy JPEG?",
+      "options": [
+        "The hidden payload doubles in capacity automatically",
+        "DCT quantisation and rounding alter pixel values and destroy the hidden LSB stream",
+        "JPEG moves the LSB payload cleanly into an encrypted EXIF block",
+        "Every LSB value becomes locked as read-only"
+      ],
+      "answer": 1,
+      "why": "Lossy JPEG compression discards fine high-frequency differences and rounds pixel values on decode, ruining exact spatial LSB bit alignment."
+    },
+    {
+      "q": "Which inspection helps a defender spot sequential LSB embedding inside an image with solid flat backgrounds?",
+      "options": [
+        "Renaming the file from .png to .txt",
+        "Checking only the image width and height in pixels",
+        "Extracting bit-plane 0 to look for unnatural salt-and-pepper noise and checking SHA-256 asset hashes",
+        "Increasing screen brightness to 100%"
+      ],
+      "answer": 2,
+      "why": "Natural flat regions have smooth, correlated LSBs, whereas embedded payloads introduce sharp salt-and-pepper noise in bit-plane 0 and alter file SHA-256 digests."
+    },
+    {
+      "q": "How does Content Disarm & Reconstruction (CDR) neutralise spatial LSB steganography on user uploads?",
+      "options": [
+        "It hides the uploaded image inside a second PNG",
+        "It decodes, resamples or re-encodes the visual image into a fresh file, disrupting exact bit-0 values",
+        "It disables HTTPS on the upload gateway",
+        "It relies strictly on file extension allowlists"
+      ],
+      "answer": 1,
+      "why": "Decoding, slightly resampling, and rebuilding the image changes low-order bits and strips extraneous chunks while keeping the clean picture usable."
+    }
+  ],
+  "glossary": [
+    "Least Significant Bit (LSB)",
+    "Lossless Compression",
+    "Lossy Compression",
+    "Steganography",
+    "Stego-Object",
+    "Content Disarm & Reconstruction (CDR)",
+    "SHA-256",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ],
+  "sources": [
+    "https://attack.mitre.org/techniques/T1027/",
+    "https://attack.mitre.org/techniques/T1071/",
+    "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+    "https://www.sans.org/"
+  ]
+}

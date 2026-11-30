@@ -1,0 +1,111 @@
+{
+  "id": "sqli-and-xss-defences",
+  "title": "Injection, XSS, CSRF & SSRF Defences Sheet",
+  "module": "web-security",
+  "tags": ["web", "appsec", "defence"],
+  "summary": "Practical secure-coding controls eliminate injection, cross-site scripting, request forgery, and server-side pivoting by separating data from code and enforcing strict origin and network allowlists.",
+  "whenToUse": "Use when reviewing backend queries, frontend rendering sinks, session cookie flags, CSRF middleware, or outbound URL fetchers.",
+  "labWarning": "Run validation probes only against your own lab web applications (such as https://app.lab or 192.168.56.x) and verify fixes with unit and integration tests.",
+  "groups": [
+    {
+      "name": "Parameterised queries & allowlists (SQLi)",
+      "commands": [
+        {
+          "cmd": "const res = await db.query(\"SELECT id, username FROM accounts WHERE email = $1 AND status = $2\", [email, \"active\"]);",
+          "explain": "Use parameterised queries (prepared statements) so database drivers bind user input as literal values that can never alter SQL syntax.",
+          "defenderSees": "Query logs record bound placeholders ($1, $2) instead of concatenated user strings."
+        },
+        {
+          "cmd": "const sortCol = ({ name: \"name\", created: \"created_at\" }[req.query.sort]) ?? \"created_at\";",
+          "explain": "Because SQL placeholders cannot bind column or table identifiers, map dynamic ORDER BY inputs through a fixed server-side allowlist.",
+          "defenderSees": "Unrecognized sort keys default safely or return 400 Bad Request before reaching the SQL layer."
+        },
+        {
+          "cmd": "curl -sS -X POST https://app.lab/api/search -H \"Content-Type: application/json\" -d '{\"term\":\"test\\' OR 1=1--\"}'",
+          "explain": "Verify in the lab that SQL metacharacters are treated as plain search text rather than returning unauthorized rows or database stack traces.",
+          "output": "{\"results\":[],\"count\":0}",
+          "defenderSees": "WAF or app logs record the probe payload while database logs show clean parameter execution with zero syntax errors."
+        }
+      ]
+    },
+    {
+      "name": "Contextual encoding & strict CSP (XSS)",
+      "commands": [
+        {
+          "cmd": "commentEl.textContent = userComment;",
+          "explain": "Prevent DOM XSS by writing untrusted strings to safe text sinks (textContent) rather than HTML-parsing sinks like innerHTML or document.write.",
+          "defenderSees": "Static analysis (SAST) checks flag unsafe innerHTML assignments during pull-request reviews."
+        },
+        {
+          "cmd": "const cleanHtml = DOMPurify.sanitize(richInput, { ALLOWED_TAGS: [\"b\", \"i\", \"p\", \"a\"], ALLOWED_ATTR: [\"href\"] });",
+          "explain": "When formatted HTML is required, sanitize untrusted markup with DOMPurify and disallow inline event handlers and javascript: URIs.",
+          "defenderSees": "Automated XSS regression tests confirm <script> tags and onerror= attributes are stripped before rendering."
+        },
+        {
+          "cmd": "Content-Security-Policy: default-src 'self'; script-src 'nonce-R4nd0mLabN0nc3' 'strict-dynamic'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+          "explain": "Enforce a strict nonce-based Content Security Policy as defense-in-depth so injected inline scripts cannot execute in the browser.",
+          "output": "Refused to execute inline script because it violates the following Content Security Policy directive: \"script-src 'nonce-R4nd0mLabN0nc3'\"",
+          "defenderSees": "Browser CSP violation reports notify defenders immediately if un-nonced script execution is attempted."
+        }
+      ]
+    },
+    {
+      "name": "CSRF tokens & SameSite cookies",
+      "commands": [
+        {
+          "cmd": "Set-Cookie: sid=9f8e7d6c; Path=/; HttpOnly; Secure; SameSite=Lax",
+          "explain": "Harden session cookies with HttpOnly (blocks JS document.cookie access), Secure (HTTPS only), and SameSite=Lax (withholds cookies on cross-site POSTs).",
+          "defenderSees": "Cross-site state-changing requests arrive without a session cookie and are rejected with 401 Unauthorized."
+        },
+        {
+          "cmd": "app.post(\"/api/profile\", verifyCsrfToken, verifyFetchMetadata, updateProfile);",
+          "explain": "Require both a cryptographically random per-session CSRF token and Origin/Sec-Fetch-Site validation on every state-changing endpoint.",
+          "output": "HTTP/1.1 403 Forbidden {\"error\":\"invalid_csrf_token\"}",
+          "defenderSees": "Application security logs record csrf_mismatch or cross-site Origin anomalies for SOC inspection."
+        }
+      ]
+    },
+    {
+      "name": "SSRF allowlists & IP validation",
+      "commands": [
+        {
+          "cmd": "const url = new URL(inputUrl); if (url.protocol !== \"https:\" || !ALLOWED_HOSTS.has(url.hostname)) throw new Error(\"Blocked host\");",
+          "explain": "Restrict server-side HTTP fetches to explicit HTTPS hostnames (such as hooks.partner.lab) instead of letting users supply arbitrary URLs.",
+          "defenderSees": "Rejected hostnames emit ssrf_host_denied alerts in application logs before any socket opens."
+        },
+        {
+          "cmd": "resolveAndConnect(url, { blockCidrs: [\"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\"], blockLoopbackAndLinkLocal: true, redirect: \"error\" })",
+          "explain": "Validate resolved IP addresses right before connecting—blocking RFC 1918 private, loopback, and cloud metadata link-local ranges—and disable HTTP redirects.",
+          "defenderSees": "Egress proxy and app logs flag DNS-rebinding or redirect attempts targeting internal services or metadata endpoints."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Using string interpolation inside SQL queries or forgetting allowlists for dynamic ORDER BY columns",
+    "Relying on regex blacklists (like stripping <script>) instead of safe text sinks, contextual encoding, and strict CSP",
+    "Setting SameSite=None on session cookies or omitting anti-CSRF tokens on state-changing GET/POST routes",
+    "Checking an SSRF URL string before DNS resolution without verifying the connected IP or disabling HTTP 30x redirects"
+  ],
+  "defence": [
+    "Mandate parameterised queries across all data layers and enforce strict allowlists for SQL identifiers",
+    "Default to safe DOM text sinks, contextual escaping, DOMPurify for rich HTML, and strict nonce-based CSP",
+    "Combine HttpOnly + Secure + SameSite cookies with per-session CSRF tokens and Sec-Fetch-Site origin checks",
+    "Enforce HTTPS host allowlists, post-DNS IP range validation, and disabled redirects on all server-side outbound fetchers"
+  ],
+  "relatedLessons": [
+    "web-injection-and-sqli",
+    "web-xss",
+    "web-csrf-and-ssrf",
+    "web-auth-and-session-flaws",
+    "web-secure-coding-validation"
+  ],
+  "sources": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"
+  ],
+  "lastReviewed": "2026-11-30"
+}

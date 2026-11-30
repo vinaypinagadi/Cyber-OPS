@@ -1,0 +1,1115 @@
+{
+  "id": "aircrack-weak-passphrases-concept",
+  "route": "tools/aircrack-ng/weak-passphrases-concept",
+  "module": "tools",
+  "submodule": "aircrack-ng",
+  "title": "Aircrack-ng: Why Weak Passphrases Fail",
+  "description": "Understand conceptually why short or predictable WPA2 passphrases fail offline mathematical verification, why access point lockouts cannot stop offline checks, and how entropy and WPA3 close the gap.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's wireless security review lab, 192.168.89.0/24 (SSID: OrbitGuest-Test)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1110",
+      "techniqueName": "Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Reviewing Orbit Bank's Guest Wi-Fi Policy",
+      "metrics": [
+        {
+          "label": "LAB SSID",
+          "value": "OrbitGuest"
+        },
+        {
+          "label": "MIN LENGTH",
+          "value": "8 chars"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "policy-lab",
+          "label": "Orbit Bank Wireless Review Lab · 192.168.89.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "user",
+          "label": "Security Reviewer",
+          "sub": "audits passphrase policy",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "Lab Guest AP",
+          "sub": "OrbitGuest-Test · WPA2",
+          "x": 405,
+          "y": 225
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Policy Validator",
+          "sub": "192.168.89.10",
+          "x": 645,
+          "y": 225
+        },
+        {
+          "id": "guest",
+          "kind": "laptop",
+          "label": "Test Laptop",
+          "sub": "192.168.89.30",
+          "x": 405,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "ap"
+        },
+        {
+          "from": "ap",
+          "to": "portal"
+        },
+        {
+          "from": "guest",
+          "to": "ap"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ap",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "POLICY QUESTION",
+          "text": "Legacy rule: 8-character WPA2 passphrase\nQuestion: Why do short or common phrases fail offline checks?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Policy audit started on isolated SSID OrbitGuest-Test (192.168.89.0/24)"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's wireless policy allows an eight-character passphrase on a legacy WPA2 test network. On a web login page, five wrong guesses trigger an account lockout. Why does a weak Wi-Fi passphrase behave completely differently once a four-way handshake has been observed?"
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Online Rate Limits vs Offline Verification",
+      "metrics": [
+        {
+          "label": "ONLINE LIMIT",
+          "value": "AP throttled"
+        },
+        {
+          "label": "OFFLINE LIMIT",
+          "value": "CPU / GPU"
+        },
+        {
+          "label": "AP LOGS",
+          "value": "None"
+        }
+      ],
+      "zones": [
+        {
+          "id": "online-zone",
+          "label": "Online Guess · Needs AP Reply",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 297,
+          "tone": "green"
+        },
+        {
+          "id": "offline-zone",
+          "label": "Offline Math Check · Local Only",
+          "x": 410,
+          "y": 115,
+          "width": 345,
+          "height": 310,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Client Radio",
+          "sub": "asks AP each try",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "Lab AP",
+          "sub": "rate-limits auth",
+          "x": 315,
+          "y": 265
+        },
+        {
+          "id": "trace",
+          "kind": "database",
+          "label": "Captured Handshake",
+          "sub": "ANonce + SNonce + MIC",
+          "x": 490,
+          "y": 265
+        },
+        {
+          "id": "verifier",
+          "kind": "server",
+          "label": "Local Math Engine",
+          "sub": "recomputes MIC",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "ap"
+        },
+        {
+          "from": "trace",
+          "to": "verifier",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "ap",
+          "pill": "1 guess / sec",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "trace",
+          "to": "verifier",
+          "pill": "local MIC check",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "THE CORE DIFFERENCE",
+          "text": "Online: AP enforces timeouts & logs failed joins\nOffline: Handshake already holds a public proof (MIC)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:01:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "Online authentication check throttled by AP timer"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "10:01:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Conceptual note: offline MIC verification requires zero radio contact with AP"
+        }
+      ],
+      "narration": {
+        "en": "Here is why WPA2 passphrases cannot rely on router lockouts. Trying a password live against the access point is slow and noisy, because the AP controls the pace. However, once a valid four-way handshake is captured, every mathematical ingredient needed to verify a candidate passphrase—the nonces, MAC addresses, SSID, and final MIC—is already sitting inside that file."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "From Candidate Passphrase to MIC Match",
+      "metrics": [
+        {
+          "label": "PBKDF2 ROUNDS",
+          "value": "4,096"
+        },
+        {
+          "label": "KEY SIZE",
+          "value": "256-bit"
+        },
+        {
+          "label": "MATCH RULE",
+          "value": "MIC == MIC"
+        }
+      ],
+      "zones": [
+        {
+          "id": "kdf-pipeline",
+          "label": "WPA2 Key Derivation Pipeline · Mathematical Verification",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "guess",
+          "kind": "laptop",
+          "label": "Candidate Phrase",
+          "sub": "+ SSID salt",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "kdf",
+          "kind": "server",
+          "label": "PBKDF2-SHA1",
+          "sub": "4,096 iterations -> PMK",
+          "x": 335,
+          "y": 265
+        },
+        {
+          "id": "ptk",
+          "kind": "router",
+          "label": "PTK Builder",
+          "sub": "+ ANonce, SNonce, MACs",
+          "x": 510,
+          "y": 265
+        },
+        {
+          "id": "mic",
+          "kind": "database",
+          "label": "MIC Check",
+          "sub": "compare frame tag",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "guess",
+          "to": "kdf"
+        },
+        {
+          "from": "kdf",
+          "to": "ptk"
+        },
+        {
+          "from": "ptk",
+          "to": "mic"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "guess",
+          "to": "kdf",
+          "pill": "Phrase + SSID",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "kdf",
+          "to": "ptk",
+          "pill": "256-bit PMK",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "ptk",
+          "to": "mic",
+          "pill": "Test MIC",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "KEY DERIVATION MATH",
+          "text": "PMK = PBKDF2-HMAC-SHA1(passphrase, SSID, 4096 rounds)\nPTK = PRF(PMK, ANonce, SNonce, AP_MAC, Client_MAC)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:02:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Step 1: PBKDF2-HMAC-SHA1 stretches passphrase with SSID salt over 4,096 rounds"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "10:02:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Step 2: Nonces and MACs bind PMK into candidate PTK; MIC equality confirms match"
+        }
+      ],
+      "narration": {
+        "en": "Let us trace the math step by step. WPA2 stretches a passphrase using PBKDF2 with HMAC-SHA1 for 4,096 rounds, using the network name as a salt, to produce the 256-bit PMK. Combining that PMK with the captured nonces and MAC addresses yields a candidate PTK. Computing the Message Integrity Code and comparing it to the captured frame proves immediately whether a candidate matches—which is why predictable phrases collapse so quickly."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Why Predictable Keys Fail Offline Checks",
+      "metrics": [
+        {
+          "label": "ENTROPY LEVEL",
+          "value": "Low"
+        },
+        {
+          "label": "SSID SALT",
+          "value": "Static"
+        },
+        {
+          "label": "SOC ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "audit-zone",
+          "label": "Offline Risk Model · WPA2-PSK Weak Passphrase",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Offline Verifier",
+          "sub": "tests small search space",
+          "x": 130,
+          "y": 265
+        },
+        {
+          "id": "handshake",
+          "kind": "database",
+          "label": "Handshake Trace",
+          "sub": "SSID: OrbitGuest-Test",
+          "x": 345,
+          "y": 215
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "OrbitGuest AP",
+          "sub": "unaware of offline test",
+          "x": 605,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "needs proactive audit",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "handshake",
+          "to": "tester",
+          "dashed": true
+        },
+        {
+          "from": "ap",
+          "to": "handshake",
+          "dashed": true
+        },
+        {
+          "from": "ap",
+          "to": "siem",
+          "dashed": true,
+          "label": "policy audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "handshake",
+          "to": "tester",
+          "pill": "captured MIC + nonces",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "tester",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "RISK MECHANISM",
+          "text": "Common words/dates shrink search space dramatically\n4,096 SHA1 rounds was designed in 2004, fast on modern GPUs",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "ap",
+          "to": "siem",
+          "pill": "audit: weak PSK policy",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER INSIGHT",
+          "tone": "alert",
+          "text": "Common SSIDs + short words let precomputed PMKs match fast\nNo AP log fires during offline verification",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:03:05",
+          "source": "system",
+          "severity": "warn",
+          "message": "Policy check: 8-char dictionary passphrase has insufficient entropy against offline GPU testing"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:03:07",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Audit finding: Legacy WPA2-PSK network lacks length/complexity and unique SSID protection",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Four thousand ninety-six PBKDF2 rounds slowed down hardware in 2004, but modern parallel processors evaluate huge numbers of short or predictable patterns every second. Worse, if a network uses a common default SSID, precomputed PMK tables already exist for popular phrases. Toggle to Defender View to see why defenders cannot wait for a SIEM alert—the policy itself must be audited."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing Wireless Policy and Auth Telemetry",
+      "metrics": [
+        {
+          "label": "CONFIG CHECK",
+          "value": "Failed"
+        },
+        {
+          "label": "SHARED PSK",
+          "value": "114 devices"
+        },
+        {
+          "label": "SIEM ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "audit-soc",
+          "label": "Orbit Bank Governance & SIEM Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "wlc",
+          "kind": "router",
+          "label": "WLAN Controller",
+          "sub": "exports AP config",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "scanner",
+          "kind": "server",
+          "label": "Config Auditor",
+          "sub": "checks cipher & PSK age",
+          "x": 385,
+          "y": 220
+        },
+        {
+          "id": "nac",
+          "kind": "firewall",
+          "label": "Guest Isolation",
+          "sub": "VLAN 89 egress only",
+          "x": 385,
+          "y": 335
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "flags weak profiles",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "wlc",
+          "to": "scanner"
+        },
+        {
+          "from": "wlc",
+          "to": "nac"
+        },
+        {
+          "from": "scanner",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "nac",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "wlc",
+          "to": "scanner",
+          "pill": "WLAN profile dump",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "scanner",
+          "to": "siem",
+          "pill": "weak PSK policy",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "4"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "TELEMETRY FINDINGS",
+          "tone": "alert",
+          "text": "Finding 1: PSK unchanged for 420 days\nFinding 2: Shared PSK grants access without per-user audit trail",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:04:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "WLAN Config Auditor: OrbitGuest-Test using static WPA2-PSK older than 365 days"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:04:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Recommendation: Migrate corporate WLAN to 802.1X and guest WLAN to WPA3-SAE"
+        }
+      ],
+      "narration": {
+        "en": "Since offline verification leaves no radio footprint, Orbit Bank's SOC inspects wireless controller configurations directly. Audits look for stale shared passphrases, weak minimum-length policies, default SSIDs, and missing VLAN isolation, alerting engineers before a single handshake is ever abused."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "High-Entropy Passphrases & WPA3-SAE",
+      "metrics": [
+        {
+          "label": "ENTROPY",
+          "value": "> 80 bits"
+        },
+        {
+          "label": "HANDSHAKE",
+          "value": "WPA3 SAE"
+        },
+        {
+          "label": "OFFLINE TEST",
+          "value": "Blocked"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sae-zone",
+          "label": "Hardened Key Exchange · WPA3-SAE & Long Random Passphrases",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Offline Engine",
+          "sub": "no static MIC proof",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "ap",
+          "kind": "access-point",
+          "label": "WPA3-SAE AP",
+          "sub": "Dragonfly handshake",
+          "x": 405,
+          "y": 250,
+          "progress": {
+            "label": "key resilience",
+            "value": 35
+          }
+        },
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Client Device",
+          "sub": "forward secrecy",
+          "x": 645,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "ap",
+          "dashed": true
+        },
+        {
+          "from": "ap",
+          "to": "client"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ap",
+          "to": "client",
+          "pill": "SAE Dragonfly commit",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "ap"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "ap",
+          "value": 96,
+          "label": "key resilience"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "MATHEMATICAL DEFENCE",
+          "tone": "defence",
+          "text": "1. WPA3-SAE forces 1 live interaction per guess (no offline test)\n2. On legacy WPA2, use 16+ random chars & a unique SSID\n3. Rotate PSKs and isolate guest VLANs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:05:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "WPA3-SAE session established with forward secrecy; offline verification prevented"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:05:03",
+          "source": "system",
+          "severity": "info",
+          "message": "Fallback WPA2 segment upgraded to unique SSID + 20-character random passphrase"
+        }
+      ],
+      "narration": {
+        "en": "Defenders break offline guessing in two ways. First, upgrading to WPA3-SAE replaces the static handshake with the Dragonfly exchange, forcing every single password guess to happen live against the access point and adding forward secrecy. Second, wherever legacy WPA2 devices still remain, a unique network name paired with a long, truly random passphrase multiplies the search space beyond practical reach."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Password Risks to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1110",
+          "techniqueName": "Brute Force",
+          "url": "https://attack.mitre.org/techniques/T1110/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "capture",
+          "kind": "laptop",
+          "label": "Handshake Capture",
+          "sub": "T1040 · Sniffing",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Control Matrix",
+          "sub": "maps T1110 & T1040",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Security Architect",
+          "sub": "enforces WPA3 / 802.1X",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "capture",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "capture",
+          "to": "siem",
+          "pill": "T1040 -> T1110",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "hardening standard",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1040: Capturing handshake headers over air\nT1110: Brute force / offline password guessing\nMitigation: M1027 Password Policies + WPA3-SAE",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped wireless PSK risk controls to MITRE ATT&CK T1110 & T1040"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, capturing authentication traffic maps to T1040 Network Sniffing, and testing candidate passwords maps to T1110 Brute Force under Credential Access. Pairing strong password policies with WPA3-SAE or per-device 802.1X certificates eliminates the entire offline verification chain."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Entropy, Salt, and SAE",
+      "metrics": [
+        {
+          "label": "PBKDF2",
+          "value": "4,096 rounds"
+        },
+        {
+          "label": "WEAKNESS",
+          "value": "Offline MIC"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "math",
+          "kind": "server",
+          "label": "PBKDF2 & MIC",
+          "sub": "enables offline verify",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "entropy",
+          "kind": "database",
+          "label": "Length & Randomness",
+          "sub": "unique SSID + 16+ chars",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "wpa3",
+          "kind": "access-point",
+          "label": "WPA3-SAE",
+          "sub": "stops offline guessing",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "math",
+          "to": "entropy"
+        },
+        {
+          "from": "entropy",
+          "to": "wpa3"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "math",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "entropy",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "wpa3",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. WPA2 handshakes permit offline MIC verification\n2. Short words and common SSIDs fail quickly\n3. Use WPA3-SAE or long random keys + 802.1X",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To summarise: WPA2-PSK handshakes include everything needed to test candidate passphrases offline without triggering router lockouts. Predictable words and common SSIDs are verified rapidly by modern hardware. Upgrading to WPA3-SAE stops offline verification outright, while high-entropy random passphrases protect legacy devices."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why can't an access point's rate limit stop offline verification of a captured WPA2-PSK handshake?",
+      "options": [
+        "Because the captured handshake already contains the nonces, MACs, and MIC needed to test guesses locally",
+        "Because access points disable their antennas after a handshake",
+        "Because WPA2 transmits the plaintext password inside beacons",
+        "Because routers share their admin credentials in ARP frames"
+      ],
+      "answer": 0,
+      "why": "Once EAPOL handshake frames are recorded, all inputs required to compute a candidate PMK, PTK, and MIC exist locally without contacting the AP."
+    },
+    {
+      "q": "What role does the network name (SSID) play in WPA2-PSK key derivation?",
+      "options": [
+        "It acts as the salt in PBKDF2-HMAC-SHA1 so identical passwords produce different PMKs on different SSIDs",
+        "It replaces the MAC address inside Ethernet frames",
+        "It encrypts DNS lookups across the internet",
+        "It disables 802.11 management frames"
+      ],
+      "answer": 0,
+      "why": "PBKDF2 hashes the passphrase together with the SSID over 4,096 iterations; unique SSIDs prevent reuse of precomputed tables built for common default names."
+    },
+    {
+      "q": "How does WPA3-SAE improve on WPA2-PSK regarding weak passphrases?",
+      "options": [
+        "It removes encryption completely to speed up connections",
+        "It requires live interactive key exchange per guess and provides forward secrecy, blocking offline verification",
+        "It increases PBKDF2 rounds to 5,000",
+        "It broadcasts passphrases only on 5 GHz channels"
+      ],
+      "answer": 1,
+      "why": "WPA3's Simultaneous Authentication of Equals (Dragonfly) handshake prevents offline dictionary checks and keeps past traffic safe via forward secrecy."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes testing candidate passwords against authentication material?",
+      "options": [
+        "T1110 — Brute Force",
+        "T1018 — Remote System Discovery",
+        "T1566 — Phishing",
+        "T1071 — Application Layer Protocol"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1110 (Brute Force) covers systematic password guessing and offline credential verification under Credential Access."
+    }
+  ],
+  "glossary": [
+    "PBKDF2",
+    "PMK",
+    "PTK",
+    "MIC",
+    "Entropy",
+    "Salt",
+    "WPA3-SAE",
+    "Forward Secrecy",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.aircrack-ng.org/doku.php",
+    "https://www.wi-fi.org/discover-wi-fi/security",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ],
+  "sources": [
+    "https://www.aircrack-ng.org/doku.php",
+    "https://www.wi-fi.org/discover-wi-fi/security",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1040/"
+  ]
+}

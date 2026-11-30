@@ -1,0 +1,1144 @@
+{
+  "id": "web-security-misconfiguration",
+  "route": "web-security/security-misconfiguration",
+  "module": "web-security",
+  "title": "Web Security: Security Misconfiguration",
+  "description": "Identify common web misconfigurations—verbose stack traces, default credentials, open directory listings, and permissive CORS—in Orbit Bank's lab, and fix them with automated hardening baselines.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's staging web server app.orbitbank.lab (10.10.30.70) and API service api.orbitbank.lab (10.10.30.72)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1083",
+      "techniqueName": "File and Directory Discovery",
+      "url": "https://attack.mitre.org/techniques/T1083/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "A Newly Deployed Orbit Bank App with Unsafe Defaults",
+      "metrics": [
+        {
+          "label": "DEBUG MODE",
+          "value": "ON",
+          "accent": "alert"
+        },
+        {
+          "label": "CORS POLICY",
+          "value": "WILDCARD",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-zone",
+          "label": "Orbit Bank Web Zone · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Lab Reviewer",
+          "sub": "198.51.100.77",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "Web App",
+          "sub": "10.10.30.70 (debug=true)",
+          "x": 405,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Account API",
+          "sub": "10.10.30.72 (CORS *)",
+          "x": 405,
+          "y": 330
+        },
+        {
+          "id": "admin",
+          "kind": "database",
+          "label": "Admin Console",
+          "sub": "default account active",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "web"
+        },
+        {
+          "from": "browser",
+          "to": "api"
+        },
+        {
+          "from": "web",
+          "to": "admin",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "web",
+          "duration": 2.2
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "api",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "app.orbitbank.lab (10.10.30.70) & api.orbitbank.lab (10.10.30.72)\nPre-launch audit: settings, defaults, listings & CORS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:20:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Pre-release configuration audit started on 10.10.30.70 and 10.10.30.72"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's pre-launch audit. A web application can have cleanly written business logic and still be vulnerable if it ships with unsafe settings. Here, a new portal was promoted from staging with debug traces enabled, directory indexing left on, a default console account, and an overly permissive CORS policy."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "What Security Misconfiguration Means",
+      "metrics": [
+        {
+          "label": "STACK LAYERS",
+          "value": "WEB+API+OS"
+        },
+        {
+          "label": "ROOT CAUSE",
+          "value": "DEFAULTS"
+        },
+        {
+          "label": "FIX",
+          "value": "BASELINES"
+        }
+      ],
+      "zones": [
+        {
+          "id": "stack-zone",
+          "label": "Configuration Surface Across the Web Stack",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Framework",
+          "sub": "debug errors & headers",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "httpd",
+          "kind": "router",
+          "label": "Web Server",
+          "sub": "directory listings",
+          "x": 405,
+          "y": 265
+        },
+        {
+          "id": "cloud",
+          "kind": "cloud",
+          "label": "Platform & Auth",
+          "sub": "default creds & CORS",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "httpd"
+        },
+        {
+          "from": "httpd",
+          "to": "cloud"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "app",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "httpd",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "cloud",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE IDEA",
+          "text": "Misconfiguration = insecure defaults, leftover debug flags,\nunused open features, or missing hardening policies",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:21:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Configuration drift often spans framework, web server, and cloud layers"
+        }
+      ],
+      "narration": {
+        "en": "Security misconfiguration covers any insecure default, leftover developer option, or overly broad permission across your application framework, web server, or cloud environment. Because manual setup easily drifts between staging and production, teams rely on repeatable hardening baselines."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Four Everyday Misconfigurations in Action",
+      "metrics": [
+        {
+          "label": "STACK TRACE",
+          "value": "LEAKED"
+        },
+        {
+          "label": "AUTOINDEX",
+          "value": "ON"
+        },
+        {
+          "label": "CORS",
+          "value": "REFLECTED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "findings",
+          "label": "High-Risk Configuration Gaps",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "trace",
+          "kind": "server",
+          "label": "Verbose Errors",
+          "sub": "exposes paths & versions",
+          "x": 160,
+          "y": 215
+        },
+        {
+          "id": "dir",
+          "kind": "database",
+          "label": "Open Directory",
+          "sub": "lists /backups/",
+          "x": 160,
+          "y": 325
+        },
+        {
+          "id": "creds",
+          "kind": "user",
+          "label": "Default Creds",
+          "sub": "admin console unchanged",
+          "x": 415,
+          "y": 265
+        },
+        {
+          "id": "cors",
+          "kind": "laptop",
+          "label": "Permissive CORS",
+          "sub": "echoes untrusted Origin",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "trace",
+          "to": "creds",
+          "dashed": true
+        },
+        {
+          "from": "dir",
+          "to": "creds",
+          "dashed": true
+        },
+        {
+          "from": "creds",
+          "to": "cors",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "trace",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "highlight",
+          "target": "dir",
+          "duration": 1.6
+        },
+        {
+          "at": 2.8,
+          "action": "highlight",
+          "target": "creds",
+          "duration": 1.6
+        },
+        {
+          "at": 4.2,
+          "action": "highlight",
+          "target": "cors",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "WHAT EACH ONE EXPOSES",
+          "text": "Stack Trace -> internal file paths & DB driver versions\nDirectory Listing -> backup files | Default Creds -> admin access\nPermissive CORS -> cross-origin sites reading authenticated APIs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:22:09",
+          "source": "web",
+          "severity": "warn",
+          "message": "CORS config reflects arbitrary Origin alongside Access-Control-Allow-Credentials: true"
+        }
+      ],
+      "narration": {
+        "en": "Let us inspect all four pitfalls. Verbose stack traces hand attackers exact file paths and library versions. Open directory listings let anyone browse backup folders. Default credentials on admin panels provide instant access if never rotated. Finally, a permissive CORS policy that echoes any Origin with credentials enabled lets untrusted websites read private API responses."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Probing Error Pages, Listings & CORS Headers",
+      "metrics": [
+        {
+          "label": "500 TRACES",
+          "value": "0",
+          "accent": "alert"
+        },
+        {
+          "label": "OPEN DIRS",
+          "value": "0",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "target-zone",
+          "label": "Orbit Bank Web Zone · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "External Probe",
+          "sub": "198.51.100.77",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Edge Proxy",
+          "sub": "logs HTTP anomalies",
+          "x": 370,
+          "y": 215
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "App & API",
+          "sub": "10.10.30.70 / .72",
+          "x": 635,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "monitors 500s & scans",
+          "x": 505,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "app"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "access logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "app",
+          "pill": "GET /backups/ + Origin probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "app",
+          "to": "tester",
+          "pill": "500 stack + Index of /backups",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 0,
+          "value": "3",
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "HTTP 500 returned full framework traceback\nAccess-Control-Allow-Origin echoed untrusted Origin",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "500 burst + dir enum",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "SIEM: Spike in HTTP 500 + directory probing (/backups/, /.env)\nScanner flagged non-compliant CORS header on 10.10.30.72",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:23:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "198.51.100.77 requested /backups/ and triggered HTTP 500 traceback on 10.10.30.70"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "11:23:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Automated directory enumeration detected against app.orbitbank.lab",
+          "view": "defender"
+        },
+        {
+          "at": 2.3,
+          "timestamp": "11:23:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Baseline drift alert: debug error page and permissive CORS detected in web tier",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Watch what happens when an external probe checks the unhardened site. In Tester View, malformed input triggers a full stack trace, /backups/ returns a file list, and the API reflects an untrusted Origin header. Switch to Defender View to see how HTTP 500 spikes, path enumeration, and configuration scanners alert the SOC."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Catching Drift with Logs & Baseline Scanners",
+      "metrics": [
+        {
+          "label": "500 RESPONSES",
+          "value": "11",
+          "accent": "alert"
+        },
+        {
+          "label": "DRIFT CHECKS",
+          "value": "3 FAILED",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4",
+          "accent": "alert"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc",
+          "label": "Orbit Bank SOC & Config Monitoring",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "Web & API Logs",
+          "sub": "500s + 404/200 dir hits",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "scanner",
+          "kind": "laptop",
+          "label": "Baseline Auditor",
+          "sub": "checks headers & flags",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "raises drift ticket",
+          "x": 640,
+          "y": 265
+        },
+        {
+          "id": "eng",
+          "kind": "user",
+          "label": "Platform Team",
+          "sub": "remediates config",
+          "x": 385,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "siem"
+        },
+        {
+          "from": "scanner",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "eng",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "web",
+          "to": "siem",
+          "pill": "path scan + 500s",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "flow",
+          "from": "scanner",
+          "to": "siem",
+          "pill": "CORS & autoindex fail",
+          "tone": "pink",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "1. Access logs: bursts to /admin, /backups/, /.env\n2. Config audit: debug=true, default users, wildcard CORS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "11:24:01",
+          "source": "web",
+          "severity": "warn",
+          "message": "198.51.100.77 probed 18 common admin and backup paths in 4s"
+        },
+        {
+          "at": 1.5,
+          "timestamp": "11:24:02",
+          "source": "system",
+          "severity": "alert",
+          "message": "Automated baseline check failed: autoindex enabled and debug mode active"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:24:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Ticket #OB-412 opened: Lock down staging-promoted web configuration"
+        }
+      ],
+      "narration": {
+        "en": "Defenders spot misconfigurations in two ways: passively in web logs when visitors trigger bursts of 500 errors or probe paths like /backups/ and /admin, and proactively through scheduled baseline scanners that test response headers, debug flags, and default accounts before attackers do."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Automated Hardening Baselines & Strict CORS",
+      "metrics": [
+        {
+          "label": "DEBUG MODE",
+          "value": "OFF",
+          "accent": "success"
+        },
+        {
+          "label": "CORS ORIGIN",
+          "value": "ALLOWLIST",
+          "accent": "success"
+        },
+        {
+          "label": "AUTOINDEX",
+          "value": "OFF",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pipeline",
+          "label": "Hardened Deployment & Web Tier",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ci",
+          "kind": "laptop",
+          "label": "Hardening Baseline",
+          "sub": "CIS / IaC checks",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "Hardened Web App",
+          "sub": "generic errors + no index",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "baseline compliance",
+            "value": 45
+          }
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Hardened API",
+          "sub": "exact CORS allowlist",
+          "x": 645,
+          "y": 235
+        },
+        {
+          "id": "siem",
+          "kind": "database",
+          "label": "Rotated Secrets",
+          "sub": "zero default logins",
+          "x": 515,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "ci",
+          "to": "web"
+        },
+        {
+          "from": "web",
+          "to": "api"
+        },
+        {
+          "from": "web",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ci",
+          "to": "web",
+          "pill": "enforce hardened config",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "web",
+          "value": 100,
+          "label": "baseline compliance"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "HARDENING POLICY",
+          "tone": "defence",
+          "text": "1. Production errors: generic page only (log trace internally)\n2. Disable autoindex & remove all default credentials\n3. CORS: explicit trusted Origin allowlist (never blind reflect)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:25:10",
+          "source": "web",
+          "severity": "info",
+          "message": "Disabled debug mode, disabled directory indexing, and rotated default admin credentials"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "11:25:12",
+          "source": "web",
+          "severity": "info",
+          "message": "CORS restricted strictly to https://portal.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Preventing misconfiguration relies on repeatable automation. Disable debug error pages so users see only a calm generic message while detailed traces go to secure server logs. Turn off directory listings, replace or delete every default password, restrict CORS to an explicit allowlist of trusted origins, and verify the whole baseline automatically in CI/CD."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Misconfigurations to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/07"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1083",
+          "techniqueName": "File and Directory Discovery",
+          "url": "https://attack.mitre.org/techniques/T1083/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Misconfigured App",
+          "sub": "T1190 & T1078",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detections",
+          "sub": "T1190 / T1078 / T1083",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "baseline",
+          "kind": "firewall",
+          "label": "Hardened Baseline",
+          "sub": "closes drift gaps",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "baseline",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "siem",
+          "pill": "T1190 / T1078 / T1083",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "baseline",
+          "pill": "automated audit",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1190 -> Exploiting misconfigured public services\nT1078 -> Default accounts | T1083 -> Open directory browsing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:26:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped misconfiguration detections to MITRE ATT&CK T1190, T1078, and T1083"
+        }
+      ],
+      "narration": {
+        "en": "When teams map misconfigurations to MITRE ATT&CK, abusing an exposed service setting falls under T1190, signing in with unchanged default credentials maps to T1078 Valid Accounts, and browsing open directories or backup files maps to T1083 File and Directory Discovery."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Harden Defaults Before Going Live",
+      "metrics": [
+        {
+          "label": "ERRORS",
+          "value": "GENERIC",
+          "accent": "success"
+        },
+        {
+          "label": "CORS",
+          "value": "ALLOWLIST",
+          "accent": "success"
+        },
+        {
+          "label": "BASELINES",
+          "value": "AUTOMATED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "errors",
+          "kind": "server",
+          "label": "Safe Errors & Dirs",
+          "sub": "debug & autoindex off",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "cors",
+          "kind": "firewall",
+          "label": "Strict CORS & Creds",
+          "sub": "allowlist + no defaults",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "auto",
+          "kind": "siem",
+          "label": "Automated Checks",
+          "sub": "CI/CD + SIEM drift",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "errors",
+          "to": "cors"
+        },
+        {
+          "from": "cors",
+          "to": "auto"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "errors",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "cors",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "auto",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Turn off debug traces and open directory listings\n2. Eliminate default credentials before deployment\n3. Restrict CORS to trusted origins & automate baselines",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:27:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Security Misconfiguration quiz"
+        }
+      ],
+      "narration": {
+        "en": "In summary: keep stack traces in private server logs, remove default accounts, turn off directory listings, restrict CORS to exact trusted origins, and automate hardening baselines so every deployment matches your security standard. Let us check what you learned."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why should verbose stack traces be hidden from end users in production?",
+      "options": [
+        "They reveal internal file paths, framework versions, and database details useful for planning attacks",
+        "They disable TLS encryption on the browser",
+        "They automatically reset administrator passwords",
+        "They prevent the SIEM from recording server logs"
+      ],
+      "answer": 0,
+      "why": "Users should see only a calm generic error message, while detailed stack traces are logged securely on the backend for engineers."
+    },
+    {
+      "q": "What risk arises when an API reflects any incoming Origin header in Access-Control-Allow-Origin alongside Access-Control-Allow-Credentials: true?",
+      "options": [
+        "Browsers stop sending cookies to the site's own domain",
+        "Untrusted third-party websites can instruct a signed-in user's browser to read sensitive API responses across origins",
+        "The web server automatically enables directory indexing",
+        "It replaces the need for server-side authentication"
+      ],
+      "answer": 1,
+      "why": "Blindly echoing untrusted origins with credentials allowed bypasses the browser's Same-Origin Policy protection for authenticated responses."
+    },
+    {
+      "q": "Which combination best prevents open directory listings and default credential abuse across deployments?",
+      "options": [
+        "Leaving staging defaults active and hiding links from the homepage",
+        "Disabling auto-indexing, removing or rotating default accounts, and verifying settings automatically with hardening baselines",
+        "Setting Access-Control-Allow-Origin to *",
+        "Displaying stack traces only on Tuesdays"
+      ],
+      "answer": 1,
+      "why": "Turning off auto-indexing, eliminating default credentials, and enforcing automated baselines prevents human oversight from reaching production."
+    },
+    {
+      "q": "Can CORS headers alone replace server-side authentication and authorisation checks on an API?",
+      "options": [
+        "Yes, CORS blocks curl and scripts automatically",
+        "No—CORS is enforced by browsers, so non-browser clients can still call the API directly unless server-side auth is enforced",
+        "Yes, if Access-Control-Allow-Methods includes GET",
+        "Only when directory listings are enabled"
+      ],
+      "answer": 1,
+      "why": "CORS relaxes or guards cross-origin access inside web browsers; non-browser HTTP clients ignore CORS, so APIs must always enforce authentication and authorisation on the server."
+    }
+  ],
+  "glossary": [
+    "Security Misconfiguration",
+    "Stack Trace",
+    "Directory Listing",
+    "CORS",
+    "Same-Origin Policy",
+    "Hardening Baseline",
+    "Least Privilege",
+    "SIEM"
+  ],
+  "references": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/cors",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1083/"
+  ],
+  "sources": [
+    "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
+    "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+    "https://portswigger.net/web-security/cors",
+    "https://attack.mitre.org/techniques/T1190/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1083/"
+  ]
+}

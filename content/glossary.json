@@ -1,0 +1,2392 @@
+{
+  "ARP": {
+    "term": "ARP",
+    "short": "Address Resolution Protocol",
+    "detail": "Maps an IPv4 address (like 192.168.56.10) to a physical MAC address on the same local network segment."
+  },
+  "CIDR": {
+    "term": "CIDR",
+    "short": "Classless Inter-Domain Routing",
+    "detail": "Compact notation like 192.168.56.0/24 specifying a network prefix and how many host addresses belong to the subnet."
+  },
+  "ICMP": {
+    "term": "ICMP",
+    "short": "Internet Control Message Protocol",
+    "detail": "Diagnostic protocol used by tools like ping (Echo Request / Echo Reply) to test whether a host is reachable."
+  },
+  "SYN": {
+    "term": "SYN",
+    "short": "Synchronize TCP Flag",
+    "detail": "The first packet in a TCP three-way handshake asking a target port to open a connection."
+  },
+  "SYN-ACK": {
+    "term": "SYN-ACK",
+    "short": "Synchronize-Acknowledge Flag",
+    "detail": "The server reply confirming a TCP port is open and ready to establish a session."
+  },
+  "TCP Handshake": {
+    "term": "TCP Handshake",
+    "short": "Three-Step Session Setup",
+    "detail": "SYN, SYN-ACK, and ACK packets exchanged between client and server before reliable application data flows."
+  },
+  "DNS": {
+    "term": "DNS",
+    "short": "Domain Name System",
+    "detail": "Translates human-readable hostnames like portal.orbitbank.lab into IP addresses."
+  },
+  "PCAP": {
+    "term": "PCAP",
+    "short": "Packet Capture File",
+    "detail": "A saved recording of raw network frames captured by Wireshark or tcpdump for inspection and incident investigation."
+  },
+  "Confidentiality": {
+    "term": "Confidentiality",
+    "short": "Data Privacy Pillar",
+    "detail": "Ensuring sensitive information is readable only by authorised users and systems, using encryption and access controls."
+  },
+  "Integrity": {
+    "term": "Integrity",
+    "short": "Data Trustworthiness Pillar",
+    "detail": "Protecting data against unauthorised or undetected modification using checksums, signatures, and audit trails."
+  },
+  "Availability": {
+    "term": "Availability",
+    "short": "Service Reliability Pillar",
+    "detail": "Keeping critical systems and data accessible when legitimate users need them through redundancy, rate limits, and backups."
+  },
+  "SIEM": {
+    "term": "SIEM",
+    "short": "Security Information & Event Management",
+    "detail": "Central platform that collects logs from firewalls, servers, and DNS to correlate suspicious activity into alerts."
+  },
+  "IDS": {
+    "term": "IDS",
+    "short": "Intrusion Detection System",
+    "detail": "Monitors network traffic or host events for signatures and anomalies, raising alerts without necessarily blocking traffic."
+  },
+  "Least Privilege": {
+    "term": "Least Privilege",
+    "short": "Minimal Access Principle",
+    "detail": "Granting users, services, and network segments only the minimum permissions required to perform their job."
+  },
+  "MITRE ATT&CK": {
+    "term": "MITRE ATT&CK",
+    "short": "Adversarial Tactics & Techniques Matrix",
+    "detail": "A standard knowledge base of real-world adversary behaviours used by defenders to map detections and close security gaps."
+  },
+  "Service Version Detection": {
+    "term": "Service Version Detection",
+    "short": "Application & Version Probing (-sV)",
+    "detail": "An Nmap technique (-sV) that sends protocol probes to open ports and compares responses against nmap-service-probes to identify the exact application and version."
+  },
+  "OS Fingerprinting": {
+    "term": "OS Fingerprinting",
+    "short": "TCP/IP Stack OS Detection (-O)",
+    "detail": "Remote estimation of a target host's operating system (-O) by analysing subtle TCP/IP stack behaviours such as TTL, window size, and TCP options against nmap-os-db."
+  },
+  "NSE": {
+    "term": "NSE",
+    "short": "Nmap Scripting Engine",
+    "detail": "Nmap's Lua-based scripting framework for automating discovery, version checks, and safe inventory tasks (e.g., --script safe)."
+  },
+  "Banner Grabbing": {
+    "term": "Banner Grabbing",
+    "short": "Reading Service Greeting Metadata",
+    "detail": "Connecting to an open port to read its initial service greeting or HTTP Server header so administrators can inventory software versions."
+  },
+  "Rate Limiting": {
+    "term": "Rate Limiting",
+    "short": "Packet & Connection Throttling",
+    "detail": "A firewall or host policy that caps how many packets, SYNs, or error replies are permitted per second, slowing automated network scans."
+  },
+  "Port Security": {
+    "term": "Port Security",
+    "short": "Layer 2 Switch Access Control",
+    "detail": "Switch-level access controls such as MAC address limits and IEEE 802.1X authentication that prevent unauthorised devices from plugging into a LAN port."
+  },
+  "Honeypot Port": {
+    "term": "Honeypot Port",
+    "short": "Decoy Canary Listener Port",
+    "detail": "An unused TCP or UDP port kept open purely as a tripwire; because legitimate users never connect to it, any probe generates a high-confidence alert."
+  },
+  "Timing Template": {
+    "term": "Timing Template",
+    "short": "Nmap Scan Speed Preset (-T0..-T5)",
+    "detail": "Nmap presets (-T0 Paranoid through -T5 Insane) that control probe delays, timeouts, and parallelism between consecutive scan packets."
+  },
+  "HTTP": {
+    "term": "HTTP",
+    "short": "Unencrypted Web Protocol",
+    "detail": "Hypertext Transfer Protocol; sends web requests and form submissions in plaintext unless wrapped inside TLS (HTTPS)."
+  },
+  "TLS": {
+    "term": "TLS",
+    "short": "Transport Layer Security Encryption",
+    "detail": "Transport Layer Security; cryptographic protocol that encrypts data in transit (such as HTTPS) so passive sniffers only see ciphertext."
+  },
+  "ARP Spoofing": {
+    "term": "ARP Spoofing",
+    "short": "Forged Layer 2 ARP Replies",
+    "detail": "Sending forged ARP replies on a local LAN so another device's IP address maps to an attacker's MAC address, enabling traffic interception."
+  },
+  "Dynamic ARP Inspection": {
+    "term": "Dynamic ARP Inspection",
+    "short": "Switch ARP Validation Control",
+    "detail": "A managed switch security feature (DAI) that validates ARP packets against trusted DHCP Snooping bindings and drops forged ARP replies."
+  },
+  "Follow Stream": {
+    "term": "Follow Stream",
+    "short": "Reassembling a Session in Wireshark",
+    "detail": "A Wireshark feature (Analyze -> Follow -> TCP/HTTP Stream) that reassembles packets from one session into an ordered, readable conversation."
+  },
+  "Beaconing": {
+    "term": "Beaconing",
+    "short": "Periodic Automated Check-In Traffic",
+    "detail": "Automated, periodic outbound network check-ins (for example, every 30 seconds) used by malware or implants to contact command-and-control infrastructure."
+  },
+  "Exfiltration": {
+    "term": "Exfiltration",
+    "short": "Unauthorised Outbound Data Transfer",
+    "detail": "The unauthorised transfer of data out of an internal network to an external destination."
+  },
+  "Conversations": {
+    "term": "Conversations",
+    "short": "Wireshark Endpoint Pair Summary",
+    "detail": "A Wireshark statistics window that groups packets and bytes between pairs of endpoints so analysts can spot top outbound talkers quickly."
+  },
+  "Time Delta": {
+    "term": "Time Delta",
+    "short": "Inter-Packet Elapsed Time",
+    "detail": "The elapsed time between consecutive packets (Seconds Since Previous Displayed Packet in Wireshark), useful for spotting machine-like beaconing intervals."
+  },
+  "DNS Sinkhole": {
+    "term": "DNS Sinkhole",
+    "short": "Protective Internal DNS Block Rule",
+    "detail": "A protective internal DNS rule that resolves suspicious or malicious domains to a harmless sinkhole address and logs affected hosts."
+  },
+  "Intercepting Proxy": {
+    "term": "Intercepting Proxy",
+    "short": "Browser-to-Server Traffic Inspector",
+    "detail": "A local proxy sitting between a browser and web server to pause, inspect, forward, drop, or replay HTTP/HTTPS requests inside an authorised lab."
+  },
+  "HTTP Header": {
+    "term": "HTTP Header",
+    "short": "HTTP Request/Response Metadata",
+    "detail": "Key-value metadata lines sent in HTTP requests and responses (such as Host, Cookie, Content-Security-Policy, or Set-Cookie) that guide client and server behaviour."
+  },
+  "Cookie": {
+    "term": "Cookie",
+    "short": "Browser State Token",
+    "detail": "A small name-value token stored by the browser and sent back to the originating server on subsequent HTTP requests to maintain state."
+  },
+  "Burp Repeater": {
+    "term": "Burp Repeater",
+    "short": "Manual HTTP Replay Tool",
+    "detail": "A Burp Suite tool used to manually edit and resend individual HTTP requests multiple times to compare server responses side by side."
+  },
+  "HSTS": {
+    "term": "HSTS",
+    "short": "HTTPS-Only Browser Policy",
+    "detail": "HTTP Strict Transport Security response header instructing browsers to communicate with a site exclusively over HTTPS."
+  },
+  "SQL Injection": {
+    "term": "SQL Injection",
+    "short": "Database Query Manipulation Flaw",
+    "detail": "A vulnerability where untrusted input is concatenated into a database command instead of being bound as data, allowing query logic manipulation."
+  },
+  "Cross-Site Scripting": {
+    "term": "Cross-Site Scripting",
+    "short": "Client-Side Script Injection Flaw",
+    "detail": "A web flaw (XSS) where unescaped untrusted input is rendered into a page and interpreted by the victim browser as executable script."
+  },
+  "Parameterised Query": {
+    "term": "Parameterised Query",
+    "short": "Prepared SQL Statement",
+    "detail": "A prepared database statement that separates SQL syntax from user-supplied values so input is always treated strictly as literal data."
+  },
+  "Output Encoding": {
+    "term": "Output Encoding",
+    "short": "Context-Aware Character Escaping",
+    "detail": "Converting untrusted characters into safe context-specific representations (HTML, attributes, JavaScript) before rendering in a browser."
+  },
+  "Content Security Policy": {
+    "term": "Content Security Policy",
+    "short": "Browser Script Allowlist Header",
+    "detail": "An HTTP response header (CSP) restricting which script sources and inline executions a browser allows, limiting XSS impact."
+  },
+  "WAF": {
+    "term": "WAF",
+    "short": "HTTP Layer Filtering Control",
+    "detail": "Web Application Firewall that inspects HTTP requests and blocks or alerts on suspicious injection and XSS patterns at the perimeter."
+  },
+  "Session Cookie": {
+    "term": "Session Cookie",
+    "short": "Authenticated Session Identifier",
+    "detail": "A cookie carrying a temporary identifier issued after login so the server recognises an authenticated user across stateless HTTP requests."
+  },
+  "HttpOnly": {
+    "term": "HttpOnly",
+    "short": "Script-Inaccessible Cookie Flag",
+    "detail": "A Set-Cookie attribute preventing client-side JavaScript (document.cookie) from reading the cookie, mitigating session theft via XSS."
+  },
+  "Secure Flag": {
+    "term": "Secure Flag",
+    "short": "HTTPS-Only Cookie Attribute",
+    "detail": "A Set-Cookie attribute ensuring the browser transmits the cookie only over encrypted HTTPS connections."
+  },
+  "SameSite": {
+    "term": "SameSite",
+    "short": "Cross-Site Cookie Policy Flag",
+    "detail": "A Set-Cookie attribute (Strict or Lax) controlling whether cookies are sent on cross-site requests to reduce CSRF exposure."
+  },
+  "Entropy": {
+    "term": "Entropy",
+    "short": "Unpredictability / Randomness Strength",
+    "detail": "Measure of cryptographic unpredictability; high-entropy session IDs generated by a CSPRNG prevent guessing active sessions."
+  },
+  "MFA": {
+    "term": "MFA",
+    "short": "Multi-Factor Authentication",
+    "detail": "Multi-Factor Authentication requiring two or more independent verification factors beyond a password alone."
+  },
+  "Metasploit Module": {
+    "term": "Metasploit Module",
+    "short": "Modular Framework Component",
+    "detail": "A self-contained software component in the Metasploit Framework dedicated to a specific role such as scanning, validation, payload handling, or post-session enumeration."
+  },
+  "Auxiliary Module": {
+    "term": "Auxiliary Module",
+    "short": "Non-Exploit Check Module",
+    "detail": "A Metasploit module designed for reconnaissance, service verification, or administrative checks without executing an exploitation payload."
+  },
+  "Payload": {
+    "term": "Payload",
+    "short": "Post-Validation Task Concept",
+    "detail": "The conceptual action or task associated with a validation test, structured as either a standalone single or a two-part stager and stage."
+  },
+  "Handler": {
+    "term": "Handler",
+    "short": "Session Connection Listener",
+    "detail": "A framework listener component that accepts or initiates transport connections and wraps them into a managed session channel."
+  },
+  "Egress Filtering": {
+    "term": "Egress Filtering",
+    "short": "Outbound Traffic Control",
+    "detail": "Restricting outbound network traffic from servers and internal segments so only approved destinations and ports are reachable."
+  },
+  "Cyber Kill Chain": {
+    "term": "Cyber Kill Chain",
+    "short": "Intrusion Stage Model",
+    "detail": "A stage-based model describing the progression of an intrusion from reconnaissance and delivery through execution and post-session actions, used to identify where controls break the chain."
+  },
+  "Exploit Lifecycle": {
+    "term": "Exploit Lifecycle",
+    "short": "Chained Vulnerability Progression",
+    "detail": "The progression from service discovery and precondition checks to execution and session establishment, where breaking any dependency stops the attempt."
+  },
+  "Patch Management": {
+    "term": "Patch Management",
+    "short": "Timely Vulnerability Remediation",
+    "detail": "Scheduled testing, prioritisation, and deployment of security updates to eliminate known software vulnerabilities before they can be exploited."
+  },
+  "EDR": {
+    "term": "EDR",
+    "short": "Endpoint Detection & Response",
+    "detail": "Security software on hosts that monitors process trees, script execution, and runtime behaviour to detect and contain suspicious activity even when traffic is encrypted."
+  },
+  "Network Segmentation": {
+    "term": "Network Segmentation",
+    "short": "Isolated Zone Architecture",
+    "detail": "Dividing a network into isolated zones or VLANs with strict firewall policies so a compromise in one area cannot reach sensitive systems like databases."
+  },
+  "Post-Exploitation": {
+    "term": "Post-Exploitation",
+    "short": "Post-Session Activity Concept",
+    "detail": "Conceptual activity occurring after a session is established, such as host enumeration or internal reachability checks, which generates process, auth, and east-west network telemetry."
+  },
+  "Incident Response": {
+    "term": "Incident Response",
+    "short": "Structured Incident Handling",
+    "detail": "A structured methodology (such as NIST SP 800-61) for detecting, containing, eradicating, and recovering from security events."
+  },
+  "Containment": {
+    "term": "Containment",
+    "short": "Blast-Radius Isolation",
+    "detail": "Isolating an affected host or network segment to halt lateral spread while preserving volatile forensic evidence."
+  },
+  "Eradication": {
+    "term": "Eradication",
+    "short": "Root-Cause Removal",
+    "detail": "Removing threat artifacts, patching the entry flaw, and rotating exposed credentials before bringing systems back online."
+  },
+  "Recovery": {
+    "term": "Recovery",
+    "short": "Verified System Restoration",
+    "detail": "Restoring systems from verified clean images or backups and monitoring closely before returning them to production service."
+  },
+  "SSID": {
+    "term": "SSID",
+    "short": "Service Set Identifier",
+    "detail": "Human-readable wireless network name broadcast inside 802.11 beacon frames and used as the salt in WPA2-PSK key derivation."
+  },
+  "BSSID": {
+    "term": "BSSID",
+    "short": "Basic Service Set Identifier",
+    "detail": "The MAC address of a specific wireless access point radio interface, used to distinguish individual APs advertising the same SSID."
+  },
+  "Monitor Mode": {
+    "term": "Monitor Mode",
+    "short": "Passive 802.11 Capture Mode",
+    "detail": "A passive wireless interface mode that receives all raw 802.11 frames on a tuned channel without associating to an access point."
+  },
+  "Beacon Frame": {
+    "term": "Beacon Frame",
+    "short": "Wi-Fi Advertisement Frame",
+    "detail": "Periodic 802.11 management frame broadcast by an access point to announce its SSID, channel, and supported security capabilities."
+  },
+  "WPA2": {
+    "term": "WPA2",
+    "short": "Wi-Fi Protected Access 2",
+    "detail": "Wi-Fi Protected Access 2 security standard using AES-CCMP encryption and a 4-way handshake for session key establishment."
+  },
+  "4-Way Handshake": {
+    "term": "4-Way Handshake",
+    "short": "WPA2 Session Key Exchange",
+    "detail": "The EAPOL key exchange between an access point and client that exchanges nonces and verifies knowledge of the PMK without transmitting the passphrase."
+  },
+  "PMK": {
+    "term": "PMK",
+    "short": "Pairwise Master Key",
+    "detail": "A 256-bit shared master key derived in WPA2-PSK by running PBKDF2-HMAC-SHA1 for 4,096 rounds over the passphrase and SSID."
+  },
+  "PTK": {
+    "term": "PTK",
+    "short": "Pairwise Transient Key",
+    "detail": "Per-session encryption and integrity keys derived from the PMK, AP nonce, client nonce, and both MAC addresses during the 4-way handshake."
+  },
+  "MIC": {
+    "term": "MIC",
+    "short": "Message Integrity Code",
+    "detail": "A cryptographic tag computed with the session key to prove handshake authenticity and frame integrity without revealing the secret passphrase."
+  },
+  "PBKDF2": {
+    "term": "PBKDF2",
+    "short": "Password-Based Key Derivation Function 2",
+    "detail": "Key-stretching function using HMAC-SHA1 for 4,096 iterations in WPA2-PSK to derive the 256-bit PMK from a passphrase and SSID salt."
+  },
+  "Salt": {
+    "term": "Salt",
+    "short": "Key Derivation Input",
+    "detail": "A public value—such as the Wi-Fi SSID—mixed into key derivation so identical passphrases yield different master keys across networks."
+  },
+  "WPA3-SAE": {
+    "term": "WPA3-SAE",
+    "short": "Simultaneous Authentication of Equals",
+    "detail": "WPA3-Personal's Dragonfly key exchange that requires live interaction per guess and blocks offline dictionary verification."
+  },
+  "Forward Secrecy": {
+    "term": "Forward Secrecy",
+    "short": "Per-Session Key Isolation",
+    "detail": "Cryptographic property ensuring captured past traffic cannot be decrypted even if a network passphrase is compromised later."
+  },
+  "802.11w PMF": {
+    "term": "802.11w PMF",
+    "short": "Protected Management Frames",
+    "detail": "IEEE standard that adds cryptographic integrity checks to 802.11 management frames, blocking forged deauthentication and disassociation attacks."
+  },
+  "Evil Twin": {
+    "term": "Evil Twin",
+    "short": "Spoofed Wi-Fi Access Point",
+    "detail": "A fraudulent access point broadcasting a legitimate corporate SSID to lure wireless clients into connecting through an attacker-controlled radio."
+  },
+  "Rogue AP": {
+    "term": "Rogue AP",
+    "short": "Unauthorised Access Point",
+    "detail": "An unauthorised wireless access point connected to or operating within an organisation's RF airspace outside approved inventory."
+  },
+  "WIDS": {
+    "term": "WIDS",
+    "short": "Wireless Intrusion Detection System",
+    "detail": "Wireless sensors and analytics that monitor RF channels for unknown BSSIDs, management-frame floods, and 802.11 sequence anomalies."
+  },
+  "802.1X": {
+    "term": "802.1X",
+    "short": "Port-Based Access Control",
+    "detail": "IEEE port-based network access control standard that authenticates users or devices with certificates or credentials via RADIUS before granting network access."
+  },
+  "RADIUS": {
+    "term": "RADIUS",
+    "short": "Authentication & Accounting Protocol",
+    "detail": "Centralised authentication server protocol used in enterprise Wi-Fi (802.1X) to verify user or device identities and return access policies."
+  },
+  "NAC": {
+    "term": "NAC",
+    "short": "Network Access Control",
+    "detail": "Controls that inspect device identity and compliance before allowing wired switch ports or wireless associations onto corporate VLANs."
+  },
+  "Filesystem Hierarchy Standard": {
+    "term": "Filesystem Hierarchy Standard",
+    "short": "Linux Directory Layout Standard",
+    "detail": "Defines standard Unix/Linux directory locations such as /etc, /var/log, /usr, /home, and /tmp across distributions."
+  },
+  "/etc/shadow": {
+    "term": "/etc/shadow",
+    "short": "Encrypted Password & Aging File",
+    "detail": "Root-readable file (mode 0640 or 0600) storing salted password hashes and expiration metadata on Linux systems."
+  },
+  "Sticky Bit": {
+    "term": "Sticky Bit",
+    "short": "Directory Delete Restriction Flag",
+    "detail": "Permission bit (1777 on /tmp) ensuring only a file owner or root can delete or rename files inside a shared directory."
+  },
+  "auditd": {
+    "term": "auditd",
+    "short": "Linux Audit Daemon",
+    "detail": "Kernel-backed auditing service that records system calls, file reads, and privilege escalations to /var/log/audit/audit.log."
+  },
+  "journalctl": {
+    "term": "journalctl",
+    "short": "Systemd Journal Query Tool",
+    "detail": "CLI utility used to filter and inspect structured logs collected by systemd-journald by unit, priority, or time window."
+  },
+  "rsyslog": {
+    "term": "rsyslog",
+    "short": "System Log Routing Daemon",
+    "detail": "Traditional syslog daemon that writes kernel and service logs into /var/log and forwards telemetry to a central SIEM."
+  },
+  "auth.log": {
+    "term": "auth.log",
+    "short": "Authentication Log File",
+    "detail": "Debian/Ubuntu log file (/var/log/auth.log) capturing SSH logins, sudo usage, PAM checks, and failed authentication attempts."
+  },
+  "Brute Force": {
+    "term": "Brute Force",
+    "short": "Repeated Guess Attack",
+    "detail": "Automated login attempts trying many passwords or keys sequentially against an interface like SSH until rate-limited or blocked."
+  },
+  "grep": {
+    "term": "grep",
+    "short": "Pattern Search Utility",
+    "detail": "Command-line filter that searches files or standard input streams using literal strings or regular expressions."
+  },
+  "sed": {
+    "term": "sed",
+    "short": "Stream Editor",
+    "detail": "Non-interactive text stream utility used for line-by-line substitution, filtering, and automated text transforms."
+  },
+  "awk": {
+    "term": "awk",
+    "short": "Field-Oriented Text Processor",
+    "detail": "Pattern-scanning language ideal for extracting delimited columns and summarising structured log lines."
+  },
+  "Unix Pipe": {
+    "term": "Unix Pipe",
+    "short": "Stream Chaining Operator (|)",
+    "detail": "Connects standard output (stdout) of one command directly into standard input (stdin) of the next command without temp files."
+  },
+  "FIDO2": {
+    "term": "FIDO2",
+    "short": "Phishing-Resistant Auth Standard",
+    "detail": "Cryptographic authentication standard using hardware security keys or platform authenticators bound strictly to the genuine origin domain."
+  },
+  "WebAuthn": {
+    "term": "WebAuthn",
+    "short": "Web Authentication API",
+    "detail": "Browser W3C standard allowing sites to register and verify public-key FIDO2 passkeys and hardware security keys."
+  },
+  "MFA Fatigue": {
+    "term": "MFA Fatigue",
+    "short": "Push Prompt Bombing Attack",
+    "detail": "Social engineering attack repeatedly sending MFA approval pushes until a tired user accidentally taps Accept."
+  },
+  "SIM Swapping": {
+    "term": "SIM Swapping",
+    "short": "Carrier Number Hijack",
+    "detail": "Attacker persuading a mobile carrier to transfer a victim phone number to a rogue SIM in order to intercept SMS codes."
+  },
+  "SAML": {
+    "term": "SAML",
+    "short": "Security Assertion Markup Language",
+    "detail": "XML-based federation standard exchanging signed authentication assertions between an Identity Provider and Service Provider."
+  },
+  "Identity Provider": {
+    "term": "Identity Provider",
+    "short": "IdP Authentication Authority",
+    "detail": "Central system that verifies user identity (and MFA) and issues signed SAML assertions or OIDC tokens to connected apps."
+  },
+  "Service Provider": {
+    "term": "Service Provider",
+    "short": "SP Relying Application",
+    "detail": "Application or portal that trusts an Identity Provider assertion rather than managing its own user passwords."
+  },
+  "SAML Assertion": {
+    "term": "SAML Assertion",
+    "short": "Signed XML Identity Claim",
+    "detail": "Structured XML document issued by an IdP asserting who signed in, their attributes, and the assertion validity window."
+  },
+  "XML Signature": {
+    "term": "XML Signature",
+    "short": "Cryptographic XML Integrity Seal",
+    "detail": "Digital signature embedded inside a SAML message proving the assertion was issued by the trusted IdP and not altered."
+  },
+  "TTL": {
+    "term": "TTL",
+    "short": "Time To Live",
+    "detail": "IP packet hop limit decremented by each router (prevents routing loops) and DNS record cache duration in seconds."
+  },
+  "Protective DNS": {
+    "term": "Protective DNS",
+    "short": "Security-Filtered DNS Resolver",
+    "detail": "DNS resolver service that blocks or sinkholes queries to known malicious domains and logs suspicious lookups for SOC visibility."
+  },
+  "DHCP": {
+    "term": "DHCP",
+    "short": "Dynamic Host Configuration Protocol",
+    "detail": "Automatically assigns IP addresses, subnet masks, default gateways, and DNS servers to hosts joining a network."
+  },
+  "DORA": {
+    "term": "DORA",
+    "short": "DHCP 4-Step Lease Flow",
+    "detail": "Discover, Offer, Request, Acknowledge message sequence used by clients and DHCP servers to lease IP configurations."
+  },
+  "DHCP Snooping": {
+    "term": "DHCP Snooping",
+    "short": "Switch Rogue-DHCP Defence",
+    "detail": "Layer 2 switch feature permitting DHCP server offers only on trusted uplink ports and building IP-to-MAC binding tables."
+  },
+  "NAT": {
+    "term": "NAT",
+    "short": "Network Address Translation",
+    "detail": "Rewrites private RFC 1918 IP addresses into shared external addresses at a gateway router so internal hosts can reach outside networks."
+  },
+  "PAT": {
+    "term": "PAT",
+    "short": "Port Address Translation",
+    "detail": "Maps multiple internal IP:port pairs onto a single external IP by tracking unique source port numbers in a NAT table."
+  },
+  "Recursive Resolver": {
+    "term": "Recursive Resolver",
+    "short": "Iterative DNS Query Relay",
+    "detail": "DNS server that accepts a client query and walks the DNS hierarchy (root, TLD, authoritative) to return the answer."
+  },
+  "Authoritative Nameserver": {
+    "term": "Authoritative Nameserver",
+    "short": "Domain Zone Source of Truth",
+    "detail": "DNS server holding the official resource records (A, AAAA, MX, TXT) for a given domain zone."
+  },
+  "DNSSEC": {
+    "term": "DNSSEC",
+    "short": "DNS Security Extensions",
+    "detail": "Adds cryptographic signatures to DNS records so resolvers can verify answers have not been forged in transit."
+  },
+  "IPv4": {
+    "term": "IPv4",
+    "short": "Internet Protocol Version 4",
+    "detail": "32-bit addressing scheme written as four decimal octets (such as 192.168.56.10)."
+  },
+  "IPv6": {
+    "term": "IPv6",
+    "short": "Internet Protocol Version 6",
+    "detail": "128-bit hexadecimal addressing scheme (such as fd00:10:30::10) designed to replace exhausted IPv4 space."
+  },
+  "RFC 1918": {
+    "term": "RFC 1918",
+    "short": "Private IPv4 Address Standard",
+    "detail": "IETF standard reserving 10.0.0.0/8, 172.16.0.0/12, and 192.168.0.0/16 exclusively for private internal networks."
+  },
+  "Loopback": {
+    "term": "Loopback",
+    "short": "Host-Internal Network Interface",
+    "detail": "Virtual interface (127.0.0.1 in IPv4, ::1 in IPv6) routing traffic inside the host OS without leaving the network card."
+  },
+  "Default Gateway": {
+    "term": "Default Gateway",
+    "short": "Off-Subnet Exit Router",
+    "detail": "Router IP address on the local subnet where hosts send packets destined for outside networks."
+  },
+  "Bogon": {
+    "term": "Bogon",
+    "short": "Invalid / Unroutable IP Space",
+    "detail": "IP addresses—such as private RFC 1918, loopback, or unallocated blocks—that should never appear from untrusted public interfaces."
+  },
+  "OSI Model": {
+    "term": "OSI Model",
+    "short": "7-Layer Networking Reference",
+    "detail": "Conceptual 7-layer stack (Physical through Application) used to reason about protocols and where security controls operate."
+  },
+  "TCP/IP Model": {
+    "term": "TCP/IP Model",
+    "short": "4-Layer Internet Protocol Suite",
+    "detail": "Practical 4-layer model (Link, Internet, Transport, Application) implemented by modern operating systems and networks."
+  },
+  "Encapsulation": {
+    "term": "Encapsulation",
+    "short": "Protocol Header Wrapping",
+    "detail": "Adding layer headers (and trailers) as data moves down the network stack before transmission."
+  },
+  "Decapsulation": {
+    "term": "Decapsulation",
+    "short": "Protocol Header Unwrapping",
+    "detail": "Stripping and inspecting headers at each layer as a received frame travels up the stack to an application."
+  },
+  "Subnet Mask": {
+    "term": "Subnet Mask",
+    "short": "Network vs Host Bit Mask",
+    "detail": "32-bit mask separating the network prefix from the host identifier inside an IPv4 address."
+  },
+  "Network Address": {
+    "term": "Network Address",
+    "short": "Subnet Base Identifier",
+    "detail": "First address in a CIDR block (host bits all zero) identifying the subnet itself rather than an individual device."
+  },
+  "Broadcast Address": {
+    "term": "Broadcast Address",
+    "short": "Local Subnet All-Hosts Address",
+    "detail": "Last address in an IPv4 subnet (host bits all ones) used to reach every host in that broadcast domain."
+  },
+  "VLAN": {
+    "term": "VLAN",
+    "short": "Virtual Local Area Network",
+    "detail": "Logically isolates Layer 2 broadcast domains on switches so departments and sensitive servers cannot directly reach each other."
+  },
+  "Lateral Movement": {
+    "term": "Lateral Movement",
+    "short": "Internal Network Pivoting",
+    "detail": "Techniques used to move from one compromised internal system to additional hosts or subnets across a network."
+  },
+  "UID / GID": {
+    "term": "UID / GID",
+    "short": "Linux User and Group Identifiers",
+    "detail": "Numeric User ID (UID) and Group ID (GID) values used by the Linux kernel to identify accounts and enforce file ownership and group access controls."
+  },
+  "chmod": {
+    "term": "chmod",
+    "short": "Change File Mode Bits",
+    "detail": "Linux command and system call that changes file mode permission bits (read, write, execute, and special bits such as SUID) using symbolic or octal notation."
+  },
+  "chown": {
+    "term": "chown",
+    "short": "Change File Owner and Group",
+    "detail": "Linux command that updates the owning user and group of a file or directory (automatically clearing SUID/SGID bits on non-privileged ownership changes)."
+  },
+  "SUID": {
+    "term": "SUID",
+    "short": "Set-User-ID Permission Bit",
+    "detail": "Special permission bit (octal 4000) that causes an executable file to run with the effective user ID of the file owner rather than the invoking user."
+  },
+  "PID": {
+    "term": "PID",
+    "short": "Process Identifier",
+    "detail": "Unique numeric Process ID assigned by the Linux kernel to track each running program in /proc and process inspection tools."
+  },
+  "systemd": {
+    "term": "systemd",
+    "short": "Linux Init & Service Manager",
+    "detail": "Linux system and service manager running as PID 1 to initialize user space and supervise background .service, .socket, and target units."
+  },
+  "systemctl": {
+    "term": "systemctl",
+    "short": "Control systemd Services",
+    "detail": "Primary command-line utility for inspecting, starting, stopping, enabling, and disabling systemd-managed units."
+  },
+  "ss": {
+    "term": "ss",
+    "short": "Socket Statistics Utility",
+    "detail": "Modern Linux socket statistics utility (ss -tulpn) used to inspect listening TCP/UDP ports and map them to owning process IDs."
+  },
+  "ps": {
+    "term": "ps",
+    "short": "Process Status Snapshot",
+    "detail": "Linux process status command (ps aux / ps -fp) that prints a snapshot of active processes, owners, and command lines."
+  },
+  "apt": {
+    "term": "apt",
+    "short": "Debian/Ubuntu Package Manager",
+    "detail": "Advanced Package Tool used on Debian and Ubuntu systems to resolve dependencies, verify GPG-signed repositories, and install or upgrade packages."
+  },
+  "dnf": {
+    "term": "dnf",
+    "short": "RPM-Based Package Manager",
+    "detail": "Dandified YUM package manager used on RHEL and Fedora distributions to manage RPM packages, repositories, and security updates."
+  },
+  "GPG": {
+    "term": "GPG",
+    "short": "GNU Privacy Guard Signatures",
+    "detail": "GNU Privacy Guard cryptographic tool used by Linux package managers to verify signed repository metadata (InRelease / repomd.xml.asc) before trusting packages."
+  },
+  "Signed-By": {
+    "term": "Signed-By",
+    "short": "Scoped APT Repository Keyring",
+    "detail": "APT repository option pointing to a dedicated keyring file (such as /etc/apt/keyrings/) so a third-party key is trusted only for that specific repository."
+  },
+  "unattended-upgrades": {
+    "term": "unattended-upgrades",
+    "short": "Automated Security Patching Service",
+    "detail": "Ubuntu Server service configured in /etc/apt/apt.conf.d/ to automatically download and install updates from trusted security pockets."
+  },
+  "Supply Chain": {
+    "term": "Supply Chain",
+    "short": "Software Distribution & Dependency Chain",
+    "detail": "The end-to-end software build, packaging, repository, and distribution pipeline whose integrity must be verified to prevent tampered updates."
+  },
+  "stdin": {
+    "term": "stdin",
+    "short": "Standard Input Stream (FD 0)",
+    "detail": "Standard Input (file descriptor 0), the default input stream read by a Linux command from the terminal, a redirected file, or a pipe."
+  },
+  "stdout": {
+    "term": "stdout",
+    "short": "Standard Output Stream (FD 1)",
+    "detail": "Standard Output (file descriptor 1), the default output stream where Linux commands write normal results."
+  },
+  "stderr": {
+    "term": "stderr",
+    "short": "Standard Error Stream (FD 2)",
+    "detail": "Standard Error (file descriptor 2), a separate output stream reserved for error messages and diagnostics so they do not corrupt stdout data."
+  },
+  "Pipe": {
+    "term": "Pipe",
+    "short": "Inter-Command Stream Operator (|)",
+    "detail": "Shell operator (|) that connects stdout (FD 1) of one command directly into stdin (FD 0) of the next command in memory."
+  },
+  "Redirection": {
+    "term": "Redirection",
+    "short": "Shell Stream Routing Operators",
+    "detail": "Shell operators (>, >>, <, 2>, 2>&1) that route a process's standard input, output, or error streams to or from files or other descriptors."
+  },
+  "Command Injection": {
+    "term": "Command Injection",
+    "short": "Shell Command Parsing Vulnerability",
+    "detail": "Flaw where untrusted input is concatenated into a shell command string or eval call, allowing shell metacharacters to alter command execution."
+  },
+  "SSH Key Authentication": {
+    "term": "SSH Key Authentication",
+    "short": "Asymmetric login where the client proves possession of a private key without sending it over the network.",
+    "detail": "Public-key authentication in OpenSSH replaces transmitted passwords with an asymmetric key pair: the private key remains on the client workstation (e.g. ~/.ssh/id_ed25519 with 0600 permissions) and signs a server challenge verified against the corresponding public key listed in ~/.ssh/authorized_keys."
+  },
+  "known_hosts": {
+    "term": "known_hosts",
+    "short": "Client-side OpenSSH file pinning server host key fingerprints to detect impersonation.",
+    "detail": "The OpenSSH client file (~/.ssh/known_hosts) stores trusted server host public keys or fingerprints. On subsequent connections, ssh verifies that the remote host key matches the recorded entry and alerts the user if it changes unexpectedly."
+  },
+  "fail2ban": {
+    "term": "fail2ban",
+    "short": "Log-monitoring service that automatically bans IPs with repeated failed login attempts.",
+    "detail": "fail2ban is a host-based intrusion prevention daemon that tails authentication logs (such as /var/log/auth.log or systemd journal entries) and temporarily blocks source IPs that exceed a configured failure threshold via firewall actions like ufw."
+  },
+  "Cron": {
+    "term": "Cron",
+    "short": "Time-based Linux daemon that runs scheduled commands from crontab tables.",
+    "detail": "cron is the classic Unix/Linux background scheduler that reads five-field time expressions from /etc/crontab, /etc/cron.d/, /etc/cron.* directories, and per-user spool files in /var/spool/cron/crontabs/ to execute recurring commands."
+  },
+  "systemd Timer": {
+    "term": "systemd Timer",
+    "short": "systemd unit type that schedules and logs service executions via journald.",
+    "detail": "A systemd .timer unit triggers a corresponding .service unit on calendar (OnCalendar=) or monotonic schedules, providing dependency control and native journald logging as a modern alternative to cron."
+  },
+  "Persistence": {
+    "term": "Persistence",
+    "short": "Techniques that allow an actor or process to survive reboots and continue executing automatically.",
+    "detail": "Persistence covers techniques—such as unapproved cron entries, systemd timers, or added authorized_keys—used to retain access across reboots, credential resets, or process restarts."
+  },
+  "UFW": {
+    "term": "UFW",
+    "short": "User-friendly frontend for configuring Linux Netfilter host firewall rules on Ubuntu/Debian.",
+    "detail": "Uncomplicated Firewall (ufw) is Ubuntu's default command-line frontend for managing Linux Netfilter host firewall rules with human-readable default policies and service allowlists."
+  },
+  "iptables": {
+    "term": "iptables",
+    "short": "Command-line tool for configuring IPv4 Netfilter packet-filtering chains and rules.",
+    "detail": "iptables is a classic Linux user-space utility for inspecting and managing IPv4 packet-filtering chains and rules inside the kernel Netfilter subsystem."
+  },
+  "Netfilter": {
+    "term": "Netfilter",
+    "short": "Linux kernel framework that performs packet filtering, NAT, and packet mangling.",
+    "detail": "Netfilter is the packet-filtering framework built into the Linux kernel that evaluates incoming, forwarded, and outgoing packets against firewall rules configured via ufw, iptables, or nftables."
+  },
+  "sysctl": {
+    "term": "sysctl",
+    "short": "Utility and interface for tuning Linux kernel runtime parameters under /proc/sys.",
+    "detail": "sysctl reads and writes Linux kernel runtime parameters under /proc/sys/ (persisted in /etc/sysctl.d/*.conf), such as enabling TCP SYN cookies or disabling IP forwarding on standard servers."
+  },
+  "CIS Benchmark": {
+    "term": "CIS Benchmark",
+    "short": "Consensus security configuration baseline published by the Center for Internet Security.",
+    "detail": "The Center for Internet Security (CIS) Linux Benchmarks provide consensus-based configuration baselines covering host firewalls, SSH restrictions, cron permissions, kernel parameters, and service minimization."
+  },
+  "MAC Address": {
+    "term": "MAC Address",
+    "short": "Layer 2 Hardware Address",
+    "detail": "A 48-bit hardware identifier burned into a network interface card (written as six hexadecimal pairs) used by Layer 2 switches to deliver frames on a local segment."
+  },
+  "Switch CAM Table": {
+    "term": "Switch CAM Table",
+    "short": "Switch MAC-to-Port Table",
+    "detail": "The Content Addressable Memory lookup table inside a Layer 2 switch that maps learned source MAC addresses to physical switch ports."
+  },
+  "Routing Table": {
+    "term": "Routing Table",
+    "short": "Layer 3 Forwarding Table",
+    "detail": "A Layer 3 lookup table inside a router listing destination network prefixes, next-hop gateways, outgoing interfaces, and route preferences."
+  },
+  "Longest-Prefix Match": {
+    "term": "Longest-Prefix Match",
+    "short": "Most Specific Route Rule",
+    "detail": "The router selection rule that picks the matching route with the longest network prefix (most matching leading bits) when multiple routes overlap."
+  },
+  "BGP": {
+    "term": "BGP",
+    "short": "Inter-Domain Routing Protocol",
+    "detail": "Border Gateway Protocol (RFC 4271); the inter-domain routing protocol used by Autonomous Systems to exchange IP prefix reachability across the internet."
+  },
+  "RPKI": {
+    "term": "RPKI",
+    "short": "Cryptographic BGP Route Validation",
+    "detail": "Resource Public Key Infrastructure (RFC 6811); cryptographic Route Origin Authorizations (ROAs) allowing routers to verify whether an AS is permitted to announce a BGP prefix."
+  },
+  "TCP": {
+    "term": "TCP",
+    "short": "Reliable Connection-Oriented Transport",
+    "detail": "Transmission Control Protocol (RFC 9293); a connection-oriented Layer 4 protocol providing ordered, reliable byte-stream delivery with acknowledgments and congestion control."
+  },
+  "UDP": {
+    "term": "UDP",
+    "short": "Stateless Low-Latency Transport",
+    "detail": "User Datagram Protocol (RFC 768); a stateless, connectionless Layer 4 protocol with an 8-byte header optimized for low-latency datagram delivery."
+  },
+  "Amplification Attack": {
+    "term": "Amplification Attack",
+    "short": "Reflected Traffic Multiplier Flood",
+    "detail": "A reflection denial-of-service technique where small spoofed-source requests to stateless UDP services trigger much larger replies directed at a victim IP."
+  },
+  "Sequence Number": {
+    "term": "Sequence Number",
+    "short": "TCP Stream Byte Counter",
+    "detail": "A 32-bit counter in TCP headers used to order bytes in a stream, detect missing segments, and synchronize session state during the handshake."
+  },
+  "FIN": {
+    "term": "FIN",
+    "short": "Graceful TCP Close Flag",
+    "detail": "Finish TCP control flag sent to gracefully close one direction of a TCP byte stream after all remaining data is transmitted."
+  },
+  "RST": {
+    "term": "RST",
+    "short": "Abrupt TCP Abort Flag",
+    "detail": "Reset TCP control flag that immediately aborts a connection without graceful handshake teardown when a port is closed or an error occurs."
+  },
+  "SYN Flood": {
+    "term": "SYN Flood",
+    "short": "Half-Open TCP Queue Exhaustion",
+    "detail": "A denial-of-service flood sending repeated TCP SYN packets without completing the final ACK, exhausting the server's half-open SYN-RECEIVED backlog queue."
+  },
+  "SYN Cookies": {
+    "term": "SYN Cookies",
+    "short": "Stateless SYN Flood Defense",
+    "detail": "A stateless defense (RFC 4987) that encodes handshake validation data into the SYN-ACK sequence number so the server allocates no socket memory until a valid ACK returns."
+  },
+  "Port": {
+    "term": "Port",
+    "short": "Layer 4 Service Number",
+    "detail": "A 16-bit numeric endpoint identifier (0-65535; RFC 6335 divides them into System, User, and Dynamic/Private bands) used to multiplex traffic to specific applications."
+  },
+  "Ephemeral Port": {
+    "term": "Ephemeral Port",
+    "short": "Temporary Client Port",
+    "detail": "A temporary client-side port (IANA range 49152-65535; Linux default typically 32768-60999) automatically assigned for an outbound connection."
+  },
+  "Socket": {
+    "term": "Socket",
+    "short": "IP:Port Communication Endpoint",
+    "detail": "An addressable communication endpoint combining an IP address and a port number (e.g., 10.10.30.80:443) for a specific transport protocol."
+  },
+  "HTTPS": {
+    "term": "HTTPS",
+    "short": "Encrypted HTTP over TLS",
+    "detail": "Hypertext Transfer Protocol Secure; standard HTTP traffic wrapped inside an encrypted and authenticated TLS session (typically on TCP port 443) to protect confidentiality and integrity in transit."
+  },
+  "X.509 Certificate": {
+    "term": "X.509 Certificate",
+    "short": "Public-Key Identity Certificate",
+    "detail": "A digitally signed public-key certificate issued by a Certificate Authority (CA) that binds a domain name or service identity to its public key during a TLS handshake."
+  },
+  "VPN Tunnel": {
+    "term": "VPN Tunnel",
+    "short": "Encrypted Layer 3 Network Channel",
+    "detail": "An encrypted Layer 3 channel that encapsulates entire IP packets inside an outer packet so remote clients or sites can communicate securely over untrusted networks."
+  },
+  "WireGuard": {
+    "term": "WireGuard",
+    "short": "Modern UDP-Based VPN Protocol",
+    "detail": "A streamlined Layer 3 VPN protocol over UDP using the Noise framework (Noise_IKpsk2) and fixed modern cryptography (Curve25519, ChaCha20-Poly1305) for fast, auditable tunnels."
+  },
+  "IPsec": {
+    "term": "IPsec",
+    "short": "Network-Layer Security Suite",
+    "detail": "Internet Protocol Security (RFC 4301); a standards-based suite using IKEv2 and Encapsulating Security Payload (ESP) to authenticate and encrypt IP traffic at the network layer."
+  },
+  "Split Tunneling": {
+    "term": "Split Tunneling",
+    "short": "Selective VPN Routing Mode",
+    "detail": "A VPN routing mode that sends corporate subnet traffic through the encrypted tunnel while routing general internet or local traffic directly, which can create dual-homed exposure without strict posture checks."
+  },
+  "Device Posture": {
+    "term": "Device Posture",
+    "short": "Endpoint Security Health Check",
+    "detail": "Verification of an endpoint's security health—such as disk encryption, OS patches, host firewall, and active EDR—before granting VPN or internal application access."
+  },
+  "STRIDE": {
+    "term": "STRIDE",
+    "short": "Six-Category Threat Model",
+    "detail": "A six-category threat modeling mnemonic: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege."
+  },
+  "Threat Modeling": {
+    "term": "Threat Modeling",
+    "short": "Pre-Release Threat Analysis",
+    "detail": "A structured engineering review (such as NIST SP 800-154) that maps data flows and trust boundaries to identify threats and design mitigations before deployment."
+  },
+  "Trust Boundary": {
+    "term": "Trust Boundary",
+    "short": "Privilege or Zone Transition Point",
+    "detail": "Any point in a system architecture where data or execution crosses between zones of differing privilege, authentication, or control."
+  },
+  "Repudiation": {
+    "term": "Repudiation",
+    "short": "Denying Actions Without Audit Proof",
+    "detail": "A threat where an actor denies performing an action because the system lacks tamper-evident, attributable audit logs."
+  },
+  "Risk Assessment": {
+    "term": "Risk Assessment",
+    "short": "Evaluating Likelihood & Impact",
+    "detail": "The process (defined in NIST SP 800-30) of identifying assets, threats, and vulnerabilities and evaluating Likelihood and Impact to prioritize security work."
+  },
+  "Likelihood": {
+    "term": "Likelihood",
+    "short": "Probability of Threat Event",
+    "detail": "An estimate of how probable it is that a threat source will trigger a threat event against a given vulnerability."
+  },
+  "Impact": {
+    "term": "Impact",
+    "short": "Magnitude of Harm",
+    "detail": "The magnitude of operational, financial, legal, or reputational harm if a threat event compromises an asset."
+  },
+  "Residual Risk": {
+    "term": "Residual Risk",
+    "short": "Risk Remaining After Controls",
+    "detail": "The level of risk that remains after security controls and mitigations have been implemented."
+  },
+  "Risk Treatment": {
+    "term": "Risk Treatment",
+    "short": "Mitigate, Transfer, Avoid, or Accept",
+    "detail": "The intentional decision on how to handle an evaluated risk: Mitigate (apply controls), Transfer (share loss), Avoid (remove exposure), or Accept (document sign-off)."
+  },
+  "Vulnerability": {
+    "term": "Vulnerability",
+    "short": "Exploitable System Weakness",
+    "detail": "A flaw or weakness in software, configuration, or process that a threat source could exploit to harm an asset."
+  },
+  "Reconnaissance": {
+    "term": "Reconnaissance",
+    "short": "Target Discovery & Information Gathering",
+    "detail": "The initial phase of an intrusion (and Kill Chain Phase 1) where an actor gathers information about target domains, hosts, or personnel."
+  },
+  "Phishing": {
+    "term": "Phishing",
+    "short": "Deceptive Lure for Initial Access",
+    "detail": "Social engineering messages (MITRE ATT&CK T1566) sent via email or links to trick users into disclosing credentials or running untrusted content."
+  },
+  "MITRE D3FEND": {
+    "term": "MITRE D3FEND",
+    "short": "Defensive Countermeasures Matrix",
+    "detail": "MITRE's knowledge graph of defensive cybersecurity countermeasures organized under Harden, Detect, Isolate, Deceive, and Evict tactics and linked to ATT&CK via digital artifacts."
+  },
+  "Digital Artifact": {
+    "term": "Digital Artifact",
+    "short": "Shared Offense-Defense Technical Object",
+    "detail": "A concrete technical object or signal—such as a network packet, X.509 certificate, process, or login session—that connects offensive ATT&CK actions to defensive D3FEND controls."
+  },
+  "D3-NTA": {
+    "term": "D3-NTA",
+    "short": "Network Traffic Analysis (D3FEND)",
+    "detail": "MITRE D3FEND Detect technique for analyzing intercepted or summarized network traffic (including certificate and protocol metadata) to spot unauthorized activity."
+  },
+  "D3-NTF": {
+    "term": "D3-NTF",
+    "short": "Network Traffic Filtering (D3FEND)",
+    "detail": "MITRE D3FEND technique for restricting network traffic based on source, destination, port, or protocol policies (including Inbound Traffic Filtering, D3-ITF)."
+  },
+  "D3-MFA": {
+    "term": "D3-MFA",
+    "short": "Multi-factor Authentication (D3FEND)",
+    "detail": "MITRE D3FEND Harden technique requiring two or more independent authentication factors to protect accounts from credential compromise."
+  },
+  "D3-CP": {
+    "term": "D3-CP",
+    "short": "Certificate Pinning (D3FEND)",
+    "detail": "MITRE D3FEND Harden technique that persists an expected X.509 certificate or public key to detect or block adversary-in-the-middle interception."
+  },
+  "Stateful Firewall": {
+    "term": "Stateful Firewall",
+    "short": "Session-Aware Packet Filter",
+    "detail": "A firewall that tracks active connection state in a session table, permitting valid return traffic for established flows while blocking unsolicited packets."
+  },
+  "Stateless ACL": {
+    "term": "Stateless ACL",
+    "short": "Stateless Packet Filter Rules",
+    "detail": "A stateless access control list that evaluates each packet in isolation using static Layer 3/Layer 4 header fields without tracking session memory."
+  },
+  "Next-Generation Firewall": {
+    "term": "Next-Generation Firewall",
+    "short": "Layer 7 Application Firewall",
+    "detail": "An application-aware firewall (NGFW) combining stateful inspection with Layer 7 application identification and deep protocol inspection."
+  },
+  "Default-Deny": {
+    "term": "Default-Deny",
+    "short": "Implicit Drop Baseline Policy",
+    "detail": "A baseline security policy that drops all traffic not explicitly permitted by an earlier allow rule."
+  },
+  "IPS": {
+    "term": "IPS",
+    "short": "Inline Threat-Blocking Sensor",
+    "detail": "Intrusion Prevention System; an inline sensor placed directly in the traffic path so it can actively drop or block detected threats in real time."
+  },
+  "Signature Detection": {
+    "term": "Signature Detection",
+    "short": "Known-Pattern Rule Matching",
+    "detail": "An IDS/IPS method that compares network packets against known threat rules and patterns to identify familiar exploits or probes quickly."
+  },
+  "Anomaly Detection": {
+    "term": "Anomaly Detection",
+    "short": "Baseline Deviation Monitoring",
+    "detail": "An IDS/IPS method that models normal traffic baselines and flags unusual deviations in volume, timing, or protocol behaviour."
+  },
+  "False Positive": {
+    "term": "False Positive",
+    "short": "Benign Traffic Alert Noise",
+    "detail": "An alert triggered on benign, authorised activity because a detection rule or threshold was overly broad for the environment."
+  },
+  "SPAN Port": {
+    "term": "SPAN Port",
+    "short": "Switch Traffic Mirror Port",
+    "detail": "Switched Port Analyzer port on a managed switch that mirrors a copy of network traffic to an out-of-band passive IDS sensor."
+  },
+  "Authentication": {
+    "term": "Authentication",
+    "short": "Identity Verification (AuthN)",
+    "detail": "Verifying who a user, device, or service actually is (AuthN) using factors such as passwords, FIDO2 keys, or cryptographic tokens."
+  },
+  "Authorization": {
+    "term": "Authorization",
+    "short": "Permission Enforcement (AuthZ)",
+    "detail": "Evaluating access policies after login (AuthZ) to determine which resources and actions an authenticated identity is allowed to perform."
+  },
+  "RBAC": {
+    "term": "RBAC",
+    "short": "Role-Based Access Control",
+    "detail": "Role-Based Access Control; assigns permissions to standardised job roles rather than individual user accounts."
+  },
+  "ABAC": {
+    "term": "ABAC",
+    "short": "Attribute-Based Access Control",
+    "detail": "Attribute-Based Access Control; evaluates dynamic attributes of the user, resource, and environment at request time."
+  },
+  "Privilege Creep": {
+    "term": "Privilege Creep",
+    "short": "Unrevoked Role Accumulation",
+    "detail": "The gradual accumulation of unnecessary permissions when users change teams or projects without old roles being revoked."
+  },
+  "Separation of Duties": {
+    "term": "Separation of Duties",
+    "short": "Dual-Control Workflow Split",
+    "detail": "Dividing critical workflows across multiple roles so no single user can both initiate and approve a sensitive action alone."
+  },
+  "OAuth 2.0": {
+    "term": "OAuth 2.0",
+    "short": "Delegated Authorization Framework",
+    "detail": "An authorization framework (RFC 6749) enabling applications to obtain scoped, limited access to user resources via tokens without sharing passwords."
+  },
+  "OpenID Connect": {
+    "term": "OpenID Connect",
+    "short": "Identity Layer on OAuth 2.0",
+    "detail": "An authentication layer built on OAuth 2.0 that issues signed JWT ID Tokens so client apps can verify who signed in."
+  },
+  "PKCE": {
+    "term": "PKCE",
+    "short": "Proof Key for Code Exchange",
+    "detail": "Proof Key for Code Exchange (RFC 7636); binds an OAuth 2.0 authorization code to a per-flow cryptographic secret verifier to prevent code interception."
+  },
+  "ID Token": {
+    "term": "ID Token",
+    "short": "Signed OIDC Login JWT",
+    "detail": "A signed JSON Web Token (JWT) issued by an OpenID Connect provider containing user authentication claims such as iss, sub, aud, exp, and nonce."
+  },
+  "Access Token": {
+    "term": "Access Token",
+    "short": "Scoped API Bearer Credential",
+    "detail": "A credential issued under OAuth 2.0 and presented by a client application to a resource API to exercise approved scopes."
+  },
+  "Redirect URI": {
+    "term": "Redirect URI",
+    "short": "Registered OAuth Callback URL",
+    "detail": "The pre-registered callback URL where an OAuth 2.0 authorization server returns the authorization code after user consent."
+  },
+  "Kerberos": {
+    "term": "Kerberos",
+    "short": "Ticket-Based Network Auth",
+    "detail": "A ticket-based network authentication protocol (RFC 4120) using symmetric cryptography and a trusted KDC so passwords are not sent to every service."
+  },
+  "KDC": {
+    "term": "KDC",
+    "short": "Key Distribution Center",
+    "detail": "Key Distribution Center; the trusted Kerberos authority hosting both the Authentication Service (AS) and Ticket-Granting Service (TGS)."
+  },
+  "TGT": {
+    "term": "TGT",
+    "short": "Ticket-Granting Ticket",
+    "detail": "Ticket-Granting Ticket; the initial Kerberos credential issued by the AS that lets a client request Service Tickets from the TGS."
+  },
+  "TGS": {
+    "term": "TGS",
+    "short": "Ticket-Granting Service",
+    "detail": "Ticket-Granting Service; the KDC component that validates a client's TGT and issues Service Tickets for specific Service Principal Names."
+  },
+  "SPN": {
+    "term": "SPN",
+    "short": "Service Principal Name",
+    "detail": "Service Principal Name; the unique Kerberos identifier mapping a network service instance (such as cifs/files.orbitbank.lab) to its service account."
+  },
+  "Kerberoasting": {
+    "term": "Kerberoasting",
+    "short": "TGS Service-Ticket Abuse Risk",
+    "detail": "A technique (MITRE ATT&CK T1558.003) in which an authenticated user requests Kerberos service tickets for SPNs to analyze weak service-account passwords offline."
+  },
+  "gMSA": {
+    "term": "gMSA",
+    "short": "Group Managed Service Account",
+    "detail": "Group Managed Service Account; an Active Directory service account whose long, high-entropy password is automatically rotated by the domain."
+  },
+  "OWASP Top 10": {
+    "term": "OWASP Top 10",
+    "short": "Top Ten Web Application Security Risks",
+    "detail": "A community-curated awareness list published by the Open Worldwide Application Security Project ranking the ten most critical web application security risk categories."
+  },
+  "Broken Access Control": {
+    "term": "Broken Access Control",
+    "short": "Failed Authorization Policy Enforcement",
+    "detail": "A failure to enforce authorization policies on the server, allowing users to view unauthorised records or invoke restricted functions outside their intended permissions (OWASP A01:2021)."
+  },
+  "IDOR": {
+    "term": "IDOR",
+    "short": "Insecure Direct Object Reference",
+    "detail": "Insecure Direct Object Reference; an access control flaw where an application uses a client-supplied identifier (such as an account or invoice ID) without verifying server-side ownership."
+  },
+  "Deny by Default": {
+    "term": "Deny by Default",
+    "short": "Default-Reject Authorization Policy",
+    "detail": "An authorization rule that rejects every request unless an explicit server-side policy grants the authenticated caller access to that action or resource."
+  },
+  "Privilege Escalation": {
+    "term": "Privilege Escalation",
+    "short": "Exceeding Intended Permission Boundaries",
+    "detail": "Gaining unauthorised access to peer users' resources (horizontal escalation) or higher-privileged administrative functions (vertical escalation)."
+  },
+  "Prepared Statement": {
+    "term": "Prepared Statement",
+    "short": "Pre-Compiled Parameterised SQL Template",
+    "detail": "A database query compiled with parameter placeholders before user values are bound, keeping SQL syntax separate from untrusted data."
+  },
+  "Input Validation": {
+    "term": "Input Validation",
+    "short": "Server-Side Input Checking & Allowlisting",
+    "detail": "Checking untrusted user input on the server against expected types, formats, or strict allowlists before processing it."
+  },
+  "Reflected XSS": {
+    "term": "Reflected XSS",
+    "short": "Single-Request Unencoded Script Reflection",
+    "detail": "Cross-Site Scripting where untrusted input from the current HTTP request is echoed into the response without context-aware encoding."
+  },
+  "Stored XSS": {
+    "term": "Stored XSS",
+    "short": "Persistent Server-Saved Script Injection",
+    "detail": "Cross-Site Scripting where untrusted input is persisted on the server (such as in a database comment) and later served unencoded to visiting browsers."
+  },
+  "DOM-Based XSS": {
+    "term": "DOM-Based XSS",
+    "short": "Client-Side Source-to-Sink Script Injection",
+    "detail": "Cross-Site Scripting that occurs entirely in client-side JavaScript when an untrusted browser source is written into an unsafe DOM sink without sanitization."
+  },
+  "Same-Origin Policy": {
+    "term": "Same-Origin Policy",
+    "short": "Browser Cross-Origin Isolation Rule",
+    "detail": "A core browser security boundary that restricts scripts loaded from one origin (scheme, host, port) from reading sensitive data belonging to a different origin."
+  },
+  "CSRF": {
+    "term": "CSRF",
+    "short": "Cross-Site Request Forgery",
+    "detail": "An attack where a malicious or third-party site causes an authenticated user's browser to send an unintended state-changing request that automatically carries the user's session cookies."
+  },
+  "SSRF": {
+    "term": "SSRF",
+    "short": "Server-Side Request Forgery",
+    "detail": "A vulnerability where an application server is tricked into issuing HTTP or network requests from inside its trusted network toward unintended internal services or cloud metadata endpoints."
+  },
+  "Synchronizer Token": {
+    "term": "Synchronizer Token",
+    "short": "Stateful Anti-CSRF Token",
+    "detail": "An unpredictable, cryptographically random per-session or per-request secret embedded in state-changing requests and validated by the server (never sent in cookies or URLs) to stop CSRF."
+  },
+  "IMDSv2": {
+    "term": "IMDSv2",
+    "short": "Instance Metadata Service v2",
+    "detail": "Session-oriented AWS Instance Metadata Service protocol requiring a PUT request with a TTL header to obtain a temporary token before GET metadata calls succeed, blocking simple SSRF GET probes."
+  },
+  "Allowlist": {
+    "term": "Allowlist",
+    "short": "Positive Permitted-Items List",
+    "detail": "A positive security rule specifying exactly which domains, IP addresses, characters, or schemas are permitted while rejecting everything else by default."
+  },
+  "Credential Stuffing": {
+    "term": "Credential Stuffing",
+    "short": "Breached Credential Replay Attack",
+    "detail": "Automated login attempts that replay username-and-password pairs leaked from unrelated breaches against target portals to exploit password reuse."
+  },
+  "Session Fixation": {
+    "term": "Session Fixation",
+    "short": "Unrotated Pre-Login Session Flaw",
+    "detail": "An authentication flaw where an application fails to issue a fresh session identifier upon login, allowing an attacker's pre-determined session ID to remain active after authentication."
+  },
+  "Security Misconfiguration": {
+    "term": "Security Misconfiguration",
+    "short": "Insecure Stack or App Settings",
+    "detail": "Vulnerabilities caused by insecure default settings, leftover debug flags, exposed directories or accounts, or overly permissive policies rather than flaws in business logic code."
+  },
+  "Stack Trace": {
+    "term": "Stack Trace",
+    "short": "Detailed Runtime Error Trace",
+    "detail": "Detailed runtime call-frame output showing internal file paths, frameworks, and database details that should stay in server logs rather than production HTTP responses."
+  },
+  "Directory Listing": {
+    "term": "Directory Listing",
+    "short": "Auto-Generated Folder Index",
+    "detail": "A web server auto-index feature that generates a browsable list of files in a directory when no default index page exists, potentially exposing backups or configuration files."
+  },
+  "CORS": {
+    "term": "CORS",
+    "short": "Cross-Origin Resource Sharing",
+    "detail": "Cross-Origin Resource Sharing; an HTTP header mechanism allowing servers to selectively relax the browser Same-Origin Policy for explicitly trusted origins."
+  },
+  "Hardening Baseline": {
+    "term": "Hardening Baseline",
+    "short": "Standardised Secure Config Profile",
+    "detail": "A repeatable, documented set of secure configuration standards (such as disabling debug mode, removing default accounts, and locking down headers) enforced across deployments."
+  },
+  "X-Content-Type-Options": {
+    "term": "X-Content-Type-Options",
+    "short": "Browser MIME-Sniffing Prevention Header",
+    "detail": "An HTTP response header (set to nosniff) preventing browsers from MIME-sniffing responses and executing uploaded or non-script files as scripts or stylesheets."
+  },
+  "Safe Error Handling": {
+    "term": "Safe Error Handling",
+    "short": "Generic Client Errors with Server Trace IDs",
+    "detail": "Returning calm, generic error messages with an opaque correlation ID to clients while recording detailed diagnostic traces strictly in protected server logs."
+  },
+  "SDLC": {
+    "term": "SDLC",
+    "short": "Software Development Lifecycle",
+    "detail": "Software Development Lifecycle; the structured process of planning, writing, reviewing, testing, and deploying software with integrated security gates and SAST checks."
+  },
+  "Shared Responsibility Model": {
+    "term": "Shared Responsibility Model",
+    "short": "Provider vs Customer Security Boundary",
+    "detail": "Framework dividing cloud security duties between the provider (security of the cloud: physical facilities, hardware, and virtualisation) and the customer (security in the cloud: data, identities, and configuration) across IaaS, PaaS, and SaaS tiers."
+  },
+  "IaaS": {
+    "term": "IaaS",
+    "short": "Infrastructure as a Service",
+    "detail": "Cloud service model providing virtualised compute, storage, and networking where the provider secures physical hardware and the hypervisor while the customer manages guest OS patching, host/virtual firewalls, applications, and data."
+  },
+  "PaaS": {
+    "term": "PaaS",
+    "short": "Platform as a Service",
+    "detail": "Cloud service model where the provider manages the underlying infrastructure, host OS, and runtime environment so engineering teams focus on deploying application code, environment settings, and data protection."
+  },
+  "SaaS": {
+    "term": "SaaS",
+    "short": "Software as a Service",
+    "detail": "Cloud service model delivering a fully managed application over the internet where the vendor operates the software and infrastructure while the customer governs user identities, MFA, and data-sharing policies."
+  },
+  "CSPM": {
+    "term": "CSPM",
+    "short": "Cloud Security Posture Management",
+    "detail": "Cloud Security Posture Management tools that continuously inspect cloud configurations against security baselines (such as CIS benchmarks) to detect public buckets, open ingress rules, and compliance drift."
+  },
+  "Security Group": {
+    "term": "Security Group",
+    "short": "Virtual Cloud Instance Firewall",
+    "detail": "Virtual stateful firewall attached to cloud instances or network interfaces to filter inbound and outbound traffic by protocol, port, and CIDR source or destination."
+  },
+  "Block Public Access": {
+    "term": "Block Public Access",
+    "short": "Storage Public Exposure Guardrail",
+    "detail": "Account- or bucket-level cloud storage guardrail (e.g., AWS S3 Block Public Access) that blocks or overrides public ACLs and public bucket policies to prevent unintended internet exposure."
+  },
+  "IAM": {
+    "term": "IAM",
+    "short": "Identity and Access Management",
+    "detail": "Identity and Access Management service that authenticates users and workloads and evaluates policies, roles, and boundaries to authorise cloud API actions."
+  },
+  "STS": {
+    "term": "STS",
+    "short": "Security Token Service",
+    "detail": "Security Token Service that issues short-lived, dynamically generated credentials (access key ID, secret key, and required session token) when a trusted principal assumes an IAM role."
+  },
+  "Temporary Credentials": {
+    "term": "Temporary Credentials",
+    "short": "Short-Lived Expiring Session Keys",
+    "detail": "Ephemeral cloud credentials issued by STS that carry an automatic expiration (minutes to hours) and require a session token, eliminating long-lived static keys on disk."
+  },
+  "Permission Boundary": {
+    "term": "Permission Boundary",
+    "short": "Maximum IAM Permission Cap",
+    "detail": "An IAM guardrail policy attached to a user or role that sets the maximum permissions identity-based policies can grant; it grants no permissions alone and restricts effective access to the intersection of both policies."
+  },
+  "OIDC Federation": {
+    "term": "OIDC Federation",
+    "short": "Keyless OpenID Connect Role Trust",
+    "detail": "Identity federation using OpenID Connect so external CI/CD runners or workloads exchange short-lived signed identity assertions for temporary cloud role credentials without storing static cloud keys."
+  },
+  "Crontab": {
+    "term": "Crontab",
+    "short": "Scheduled Task Table",
+    "detail": "Configuration file specifying recurring commands and schedules for the Unix cron daemon."
+  },
+  "Systemd Timer": {
+    "term": "Systemd Timer",
+    "short": "Systemd Scheduled Unit",
+    "detail": "Modern Linux timer unit paired with a service unit for scheduled tasks, logging cleanly to journalctl."
+  },
+  "netfilter": {
+    "term": "netfilter",
+    "short": "Linux Kernel Packet Filter",
+    "detail": "Kernel framework used by iptables, nftables, and ufw to inspect, filter, and NAT network packets."
+  },
+  "Attack Surface": {
+    "term": "Attack Surface",
+    "short": "Exposed Entry Points",
+    "detail": "Total sum of exposed ports, services, APIs, and interfaces an adversary could probe or abuse."
+  },
+  "Default Deny": {
+    "term": "Default Deny",
+    "short": "Allowlist-Only Firewall Policy",
+    "detail": "Firewall stance blocking all inbound or outbound traffic by default unless explicitly permitted by rule."
+  },
+  "SSH": {
+    "term": "SSH",
+    "short": "Secure Shell Protocol",
+    "detail": "Encrypted remote administration protocol (TCP port 22) replacing plaintext telnet/rsh."
+  },
+  "Public-Key Authentication": {
+    "term": "Public-Key Authentication",
+    "short": "Asymmetric Key Login",
+    "detail": "SSH authentication proving possession of a private key against a matching public key on the server."
+  },
+  "Ed25519": {
+    "term": "Ed25519",
+    "short": "Modern Elliptic-Curve Key Type",
+    "detail": "Fast, high-security elliptic-curve digital signature algorithm recommended for modern SSH keys."
+  },
+  "authorized_keys": {
+    "term": "authorized_keys",
+    "short": "Trusted SSH Public Keys File",
+    "detail": "Per-user file (~/.ssh/authorized_keys) listing public keys permitted to authenticate over SSH."
+  },
+  "Fail2ban": {
+    "term": "Fail2ban",
+    "short": "Log-Based Intrusion Prevention",
+    "detail": "Service that monitors auth logs for repeated failed logins and adds temporary firewall blocks."
+  },
+  "CAM Table": {
+    "term": "CAM Table",
+    "short": "Switch MAC Address Table",
+    "detail": "Content Addressable Memory table mapping learned MAC addresses to physical switch ports."
+  },
+  "Well-Known Port": {
+    "term": "Well-Known Port",
+    "short": "Standard Reserved Port (0-1023)",
+    "detail": "IANA-assigned TCP/UDP ports reserved for core services like SSH (22), DNS (53), HTTP (80), and HTTPS (443)."
+  },
+  "uRPF": {
+    "term": "uRPF",
+    "short": "Unicast Reverse Path Forwarding",
+    "detail": "Router ingress check verifying a packet source IP matches a valid return route to block spoofed traffic."
+  },
+  "Argon2id": {
+    "term": "Argon2id",
+    "short": "Memory-Hard Password Hash",
+    "detail": "Modern password hashing algorithm resistant to GPU and ASIC offline guessing attacks."
+  },
+  "Shift Left": {
+    "term": "Shift Left",
+    "short": "Early SDLC Security Testing",
+    "detail": "Embedding threat modeling, SAST, SCA, and security checks early during design and CI pipelines."
+  },
+  "KMS": {
+    "term": "KMS",
+    "short": "Key Management Service",
+    "detail": "A managed cloud service that creates, stores, and controls access to cryptographic keys inside Hardware Security Modules (HSMs) without exposing raw key material."
+  },
+  "Key Vault": {
+    "term": "Key Vault",
+    "short": "Managed Cloud Secrets Store",
+    "detail": "A centralised cloud store for application secrets, database passwords, API tokens, and certificates guarded by IAM policies, versioning, and audit logging."
+  },
+  "Envelope Encryption": {
+    "term": "Envelope Encryption",
+    "short": "Two-Tier Key Wrapping",
+    "detail": "Encrypting payload data locally with a fast symmetric Data Encryption Key (DEK), then wrapping that DEK under a Key Encryption Key (KEK) managed by Cloud KMS."
+  },
+  "DEK": {
+    "term": "DEK",
+    "short": "Data Encryption Key",
+    "detail": "A symmetric key used directly by an application to encrypt or decrypt a specific dataset before the plaintext DEK is wiped from memory and stored wrapped under a KEK."
+  },
+  "Key Rotation": {
+    "term": "Key Rotation",
+    "short": "Scheduled Key Replacement",
+    "detail": "Automatically generating fresh cryptographic key material or new key versions on a schedule while retaining older versions so historical ciphertexts still decrypt."
+  },
+  "Zero Trust": {
+    "term": "Zero Trust",
+    "short": "Never Trust, Always Verify",
+    "detail": "A security architecture (NIST SP 800-207) that eliminates implicit trust based on network location and requires explicit authentication, authorisation, and posture checks on every request."
+  },
+  "Micro-Segmentation": {
+    "term": "Micro-Segmentation",
+    "short": "Workload Network Isolation",
+    "detail": "Dividing cloud VPCs into granular, workload-level security zones with default-deny rules to stop lateral movement between internal services."
+  },
+  "mTLS": {
+    "term": "mTLS",
+    "short": "Mutual TLS",
+    "detail": "Mutual Transport Layer Security, where both client and server workloads present and cryptographically verify X.509 certificates before exchanging traffic."
+  },
+  "Policy Enforcement Point": {
+    "term": "Policy Enforcement Point",
+    "short": "Zero Trust Access Gate",
+    "detail": "The proxy, API gateway, or service mesh sidecar that intercepts every access attempt and enforces allow or deny decisions made by the Zero Trust policy engine."
+  },
+  "Control Plane Audit Log": {
+    "term": "Control Plane Audit Log",
+    "short": "Cloud API Activity Trail",
+    "detail": "An immutable record of cloud management API activity—such as AWS CloudTrail or Azure Activity Logs—showing who invoked an API, when, and from which source IP."
+  },
+  "VPC Flow Logs": {
+    "term": "VPC Flow Logs",
+    "short": "VPC Network Metadata Logs",
+    "detail": "Network telemetry captured at cloud virtual interfaces recording source/destination IPs, ports, protocols, byte counts, and ACCEPT or REJECT firewall outcomes."
+  },
+  "Log Integrity Validation": {
+    "term": "Log Integrity Validation",
+    "short": "Tamper-Evident Log Hashing",
+    "detail": "Using cryptographically signed digest files alongside delivered log batches so defenders can detect whether stored audit logs were altered or deleted."
+  },
+  "Telemetry": {
+    "term": "Telemetry",
+    "short": "Continuous Security Signals",
+    "detail": "Continuous security and operational signals—audit logs, flow logs, metrics, and alerts—streamed from cloud infrastructure into monitoring tools and SIEMs."
+  },
+  "Syslog": {
+    "term": "Syslog",
+    "short": "Standard Network & Unix Log Format",
+    "detail": "Standard logging protocol (RFC 5424) used by Linux servers, firewalls, and network appliances to forward timestamped events to central collectors."
+  },
+  "Windows Event Log": {
+    "term": "Windows Event Log",
+    "short": "Windows Host Audit Telemetry",
+    "detail": "Structured audit telemetry generated by Windows hosts covering authentication, process creation, and system changes."
+  },
+  "Web Proxy": {
+    "term": "Web Proxy",
+    "short": "HTTP/HTTPS Egress Gateway & Logger",
+    "detail": "Intermediary gateway that forwards outbound web requests, enforces domain policies, and logs requested URLs and response codes."
+  },
+  "Telemetry Normalization": {
+    "term": "Telemetry Normalization",
+    "short": "Canonical Field & Time Mapping",
+    "detail": "Mapping vendor-specific field names and timestamps into one shared canonical schema and UTC timebase for unified querying."
+  },
+  "NTP": {
+    "term": "NTP",
+    "short": "Network Time Protocol",
+    "detail": "Network Time Protocol; synchronizes host, firewall, and SIEM clocks to trusted UTC sources so incident timelines align accurately."
+  },
+  "Log Parsing": {
+    "term": "Log Parsing",
+    "short": "Field Extraction from Raw Logs",
+    "detail": "Extracting structured key-value fields (such as user, source IP, and action) from raw text or semi-structured log lines during ingestion."
+  },
+  "Log Indexing": {
+    "term": "Log Indexing",
+    "short": "Fast Searchable Log Storage",
+    "detail": "Organizing parsed log fields in a searchable SIEM store so analysts and correlation rules can query events rapidly."
+  },
+  "Correlation Rule": {
+    "term": "Correlation Rule",
+    "short": "Multi-Event Detection Logic",
+    "detail": "SIEM detection logic linking multiple related events across time windows or data sources into a single prioritized alert."
+  },
+  "Alert Fatigue": {
+    "term": "Alert Fatigue",
+    "short": "Alert Overload & Desensitization",
+    "detail": "Analyst desensitization and slower response caused by excessive, noisy, or repetitive low-value security alerts."
+  },
+  "Alert Triage": {
+    "term": "Alert Triage",
+    "short": "Initial Alert Verification & Prioritization",
+    "detail": "Initial Tier-1 SOC review that verifies alert validity, enriches context, scores severity, and decides to close or escalate."
+  },
+  "True Positive": {
+    "term": "True Positive",
+    "short": "Confirmed Real-Threat Alert",
+    "detail": "An alert that accurately flags real unauthorized or malicious activity requiring investigation or containment."
+  },
+  "False Negative": {
+    "term": "False Negative",
+    "short": "Missed Threat / Detection Gap",
+    "detail": "A real threat or policy violation that fails to trigger any detection rule or alert, leaving a blind spot."
+  },
+  "Context Enrichment": {
+    "term": "Context Enrichment",
+    "short": "Adding Asset, Identity & Threat Context",
+    "detail": "Adding asset criticality, user role, change-ticket, and reputation data to a raw alert so analysts can judge risk quickly."
+  },
+  "Sigma Rule": {
+    "term": "Sigma Rule",
+    "short": "Vendor-Neutral YAML Detection Format",
+    "detail": "Open, vendor-neutral YAML format describing log detections via logsource, selection, and condition blocks that compile into native SIEM queries."
+  },
+  "Detection Engineering": {
+    "term": "Detection Engineering",
+    "short": "Building & Tuning Detections",
+    "detail": "Iterative practice of designing, testing, tuning, and maintaining reliable detection logic aligned to telemetry and threat behaviors."
+  },
+  "Logsource": {
+    "term": "Logsource",
+    "short": "Sigma Target Log Stream Definition",
+    "detail": "Sigma YAML section specifying the target platform, category, or service of logs a detection rule evaluates."
+  },
+  "Detection-as-Code": {
+    "term": "Detection-as-Code",
+    "short": "Git-Tested Detection Lifecycle",
+    "detail": "Managing detection rules like software in Git with schema checks, positive/negative test logs, and staged deployment."
+  },
+  "SOAR": {
+    "term": "SOAR",
+    "short": "Security Orchestration, Automation & Response",
+    "detail": "Security Orchestration, Automation, and Response platform connecting SIEM, EDR, threat feeds, and ticketing through repeatable playbooks."
+  },
+  "Playbook": {
+    "term": "Playbook",
+    "short": "Automated SOC Response Workflow",
+    "detail": "Defined, repeatable workflow of automated enrichment, ticketing, and gated containment steps triggered by an alert."
+  },
+  "Human-in-the-Loop": {
+    "term": "Human-in-the-Loop",
+    "short": "Analyst Approval Gate Before Action",
+    "detail": "Automation guardrail requiring explicit analyst approval before executing high-impact containment actions such as host isolation."
+  },
+  "Host Isolation": {
+    "term": "Host Isolation",
+    "short": "EDR Network Quarantine Action",
+    "detail": "EDR containment control that restricts a compromised endpoint's network access to management channels only while preserving forensic access."
+  },
+  "Threat Hunting": {
+    "term": "Threat Hunting",
+    "short": "Proactive Hypothesis-Driven Log Search",
+    "detail": "Proactive, hypothesis-driven searching through historical telemetry to uncover stealthy behaviors missed by automated alerts."
+  },
+  "Threat Intelligence": {
+    "term": "Threat Intelligence",
+    "short": "Actionable Adversary & Risk Context",
+    "detail": "Curated, actionable context on adversary indicators, behaviors, and risks used to guide detections and threat hunts."
+  },
+  "IOC": {
+    "term": "IOC",
+    "short": "Indicator of Compromise",
+    "detail": "Indicator of Compromise; atomic forensic artifact such as a file hash, IP address, or domain observed in an intrusion."
+  },
+  "TTP": {
+    "term": "TTP",
+    "short": "Tactics, Techniques & Procedures",
+    "detail": "Tactics, Techniques, and Procedures; durable behavioral patterns describing how adversaries achieve goals across an intrusion."
+  },
+  "Pyramid of Pain": {
+    "term": "Pyramid of Pain",
+    "short": "IOC-to-TTP Detection Difficulty Model",
+    "detail": "Model ranking indicator types from easily swapped hashes and IPs at the base to costly adversary TTPs at the apex."
+  },
+  "SAST": {
+    "term": "SAST",
+    "short": "Static Application Security Testing",
+    "detail": "Analysing source code or bytecode at rest without executing it to catch insecure coding patterns early in CI."
+  },
+  "SCA": {
+    "term": "SCA",
+    "short": "Software Composition Analysis",
+    "detail": "Automated scanning of third-party libraries and lockfiles for known CVEs and licensing risks."
+  },
+  "Container Scanning": {
+    "term": "Container Scanning",
+    "short": "Container Image Vulnerability Audit",
+    "detail": "Inspecting OS packages and application dependencies inside OCI/Docker image layers before deployment."
+  },
+  "Policy-as-Code": {
+    "term": "Policy-as-Code",
+    "short": "Machine-Enforced Security Policy",
+    "detail": "Expressing security rules (such as OPA/Rego policies) in versioned code checked automatically in CI/CD."
+  },
+  "Security Gate": {
+    "term": "Security Gate",
+    "short": "Automated CI/CD Quality & Risk Check",
+    "detail": "Pipeline checkpoint that blocks promotion to staging or production when critical vulnerabilities or exposed secrets are found."
+  },
+  "SBOM": {
+    "term": "SBOM",
+    "short": "Software Bill of Materials",
+    "detail": "Machine-readable inventory (CycloneDX or SPDX) listing every direct and transitive software component in a build."
+  },
+  "Remediation SLA": {
+    "term": "Remediation SLA",
+    "short": "Patch Time Target",
+    "detail": "Policy-defined deadline for patching vulnerabilities by severity (e.g., 24–72 hours for critical KEV flaws)."
+  },
+  "Compensating Control": {
+    "term": "Compensating Control",
+    "short": "Temporary Risk-Reducing Control",
+    "detail": "Alternative safeguard such as WAF virtual patching or network isolation applied until a vendor patch can deploy."
+  },
+  "Out-of-Band Patch": {
+    "term": "Out-of-Band Patch",
+    "short": "Emergency Security Release",
+    "detail": "Urgent vendor patch released outside the regular monthly cycle to fix an actively exploited vulnerability."
+  },
+  "Staging Validation": {
+    "term": "Staging Validation",
+    "short": "Pre-Production Patch Testing",
+    "detail": "Testing patches and config changes in an isolated staging replica before rolling out to production servers."
+  },
+  "CISA KEV": {
+    "term": "CISA KEV",
+    "short": "Known Exploited Vulnerabilities Catalog",
+    "detail": "Authoritative CISA registry of CVEs confirmed to be actively exploited in the wild and requiring priority remediation."
+  },
+  "CVSS": {
+    "term": "CVSS",
+    "short": "Common Vulnerability Scoring System",
+    "detail": "Open standard producing a 0.0–10.0 severity score describing technical exploitability and impact characteristics of a flaw."
+  },
+  "CycloneDX": {
+    "term": "CycloneDX",
+    "short": "OWASP SBOM Standard",
+    "detail": "Lightweight JSON/XML SBOM specification designed for application security, supply chain context, and VEX workflows."
+  },
+  "SPDX": {
+    "term": "SPDX",
+    "short": "Software Package Data Exchange",
+    "detail": "ISO-standardised SBOM format widely used across open-source and compliance ecosystems for component and license tracking."
+  },
+  "Transitive Dependency": {
+    "term": "Transitive Dependency",
+    "short": "Indirect Nested Package",
+    "detail": "A dependency pulled in automatically by one of your direct libraries rather than declared directly by your app."
+  },
+  "VEX": {
+    "term": "VEX",
+    "short": "Vulnerability Exploitability eXchange",
+    "detail": "Companion document stating whether a known CVE in a dependency is actually reachable or affected in a specific product."
+  },
+  "CVE": {
+    "term": "CVE",
+    "short": "Common Vulnerabilities and Exposures",
+    "detail": "Standardised public identifier (e.g., CVE-2024-1234) assigned to a specific disclosed security vulnerability."
+  },
+  "EPSS": {
+    "term": "EPSS",
+    "short": "Exploit Prediction Scoring System",
+    "detail": "Data-driven probability score estimating how likely a CVE is to be exploited in the wild over the next 30 days."
+  },
+  "Authenticated Scan": {
+    "term": "Authenticated Scan",
+    "short": "Credentialed Vulnerability Scan",
+    "detail": "Scanner check logging in with read-only audit credentials to inspect exact installed packages and configs accurately."
+  },
+  "Secret Scanning": {
+    "term": "Secret Scanning",
+    "short": "Automated Credential Leak Detection",
+    "detail": "Scanning commits, repositories, and CI logs for API keys, private keys, and high-entropy secret patterns."
+  },
+  "Pre-Commit Hook": {
+    "term": "Pre-Commit Hook",
+    "short": "Local Git Commit Check",
+    "detail": "Client-side Git hook script blocking staged commits that contain secrets or policy violations before they enter Git history."
+  },
+  "Git History Persistence": {
+    "term": "Git History Persistence",
+    "short": "Retained Past Commit Data",
+    "detail": "Property of Git where deleting a secret in a newer commit leaves the old secret accessible in earlier commit objects."
+  },
+  "Secret Revocation": {
+    "term": "Secret Revocation",
+    "short": "Immediate Credential Invalidation",
+    "detail": "Rotating and revoking an exposed token or key at the provider so leaked copies become permanently unusable."
+  },
+  "Dependency Confusion": {
+    "term": "Dependency Confusion",
+    "short": "Public vs Private Package Hijack",
+    "detail": "Supply-chain flaw where a package manager fetches a malicious public package sharing the name of an internal private package."
+  },
+  "SLSA": {
+    "term": "SLSA",
+    "short": "Supply-chain Levels for Software Artifacts",
+    "detail": "Security framework defining progressive build integrity, source provenance, and tamper resistance levels."
+  },
+  "Build Provenance": {
+    "term": "Build Provenance",
+    "short": "Signed Build Origin Metadata",
+    "detail": "Verifiable attestation recording which source commit, builder, and inputs produced a software artifact."
+  },
+  "Artifact Signing": {
+    "term": "Artifact Signing",
+    "short": "Cryptographic Release Signature",
+    "detail": "Signing build outputs (e.g., via Sigstore Cosign) so deployment targets verify integrity and publisher identity."
+  },
+  "Digest Pinning": {
+    "term": "Digest Pinning",
+    "short": "Immutable Hash Dependency Pin",
+    "detail": "Referencing dependencies or container images by cryptographic SHA-256 digest rather than mutable version tags."
+  },
+  "Golden Image": {
+    "term": "Golden Image",
+    "short": "Verified Clean System Image",
+    "detail": "Hardened, known-good OS or container template used to rebuild compromised hosts cleanly during eradication."
+  },
+  "Dwell Time": {
+    "term": "Dwell Time",
+    "short": "Time From Compromise to Detection",
+    "detail": "Elapsed duration an intruder remains inside an environment before defenders detect and contain the activity."
+  },
+  "Order of Volatility": {
+    "term": "Order of Volatility",
+    "short": "Evidence Collection Sequence",
+    "detail": "Forensic principle dictating volatile data (registers, RAM, network sockets) be captured before persistent disk artifacts."
+  },
+  "Chain of Custody": {
+    "term": "Chain of Custody",
+    "short": "Tamper-Proof Evidence Log",
+    "detail": "Chronological record documenting who collected, hashed, transferred, and analysed every forensic artifact."
+  },
+  "Write Blocker": {
+    "term": "Write Blocker",
+    "short": "Read-Only Forensic Bridge",
+    "detail": "Hardware or software guard preventing accidental writes or metadata updates while imaging suspect storage media."
+  },
+  "SHA-256": {
+    "term": "SHA-256",
+    "short": "256-Bit Cryptographic Hash",
+    "detail": "Standard cryptographic hash function producing a deterministic 64-hex-character fingerprint to prove file integrity."
+  },
+  "Forensic Image": {
+    "term": "Forensic Image",
+    "short": "Bit-for-Bit Evidence Copy",
+    "detail": "Exact raw sector-level copy of storage or memory paired with cryptographic hashes for offline investigation."
+  },
+  "NIST SP 800-61": {
+    "term": "NIST SP 800-61",
+    "short": "Computer Security Incident Handling Guide",
+    "detail": "Foundational NIST framework structuring incident response preparation, detection, containment, recovery, and lessons learned."
+  },
+  "SANS PICERL": {
+    "term": "SANS PICERL",
+    "short": "6-Phase Incident Response Model",
+    "detail": "Preparation, Identification, Containment, Eradication, Recovery, and Lessons Learned operational IR workflow."
+  },
+  "Escalation Path": {
+    "term": "Escalation Path",
+    "short": "Structured Incident Handoff Chain",
+    "detail": "Pre-approved contact and decision tree defining when Tier-1 analysts escalate incidents to IR leads, legal, or executives."
+  },
+  "Tabletop Exercise": {
+    "term": "Tabletop Exercise",
+    "short": "Discussion-Based Incident Drill",
+    "detail": "Team walkthrough of a realistic simulated incident scenario to test playbooks and communication paths safely."
+  },
+  "Blameless Postmortem": {
+    "term": "Blameless Postmortem",
+    "short": "Systemic Incident Review",
+    "detail": "Post-incident analysis focusing on process, tooling, and detection gaps rather than blaming individuals."
+  },
+  "Timeline Reconstruction": {
+    "term": "Timeline Reconstruction",
+    "short": "Chronological Incident Mapping",
+    "detail": "Aligning normalised UTC timestamps across endpoints, firewall, auth, and cloud logs to trace what happened when."
+  },
+  "Root Cause Analysis": {
+    "term": "Root Cause Analysis",
+    "short": "Underlying Failure Identification",
+    "detail": "Tracing an incident back to the systemic control or architecture flaw that allowed it to occur."
+  },
+  "MTTD": {
+    "term": "MTTD",
+    "short": "Mean Time to Detect",
+    "detail": "Average time elapsed between the start of suspicious activity and the first security alert or identification."
+  },
+  "MTTR": {
+    "term": "MTTR",
+    "short": "Mean Time to Respond / Recover",
+    "detail": "Average time elapsed from detection to containment, eradication, and restoration of normal service."
+  },
+  "Ransomware": {
+    "term": "Ransomware",
+    "short": "Extortion Encryption Threat",
+    "detail": "Malicious software encrypting files or systems to disrupt availability and demand payment, countered via segmentation and offline backups."
+  },
+  "Immutable Backup": {
+    "term": "Immutable Backup",
+    "short": "Write-Once Tamper-Proof Backup",
+    "detail": "Backup copy locked against modification or deletion for a retention period so ransomware cannot erase recovery points."
+  },
+  "Shadow Copy": {
+    "term": "Shadow Copy",
+    "short": "OS Volume Snapshot",
+    "detail": "Operating system snapshot mechanism (such as Windows VSS) often targeted during incidents and supplemented by off-host backups."
+  },
+  "Prompt Injection": {
+    "term": "Prompt Injection",
+    "short": "Untrusted Text Overriding AI Instructions",
+    "detail": "OWASP LLM01 risk where untrusted user prompts or retrieved text manipulate a language model into bypassing system instructions or performing unintended actions."
+  },
+  "Indirect Prompt Injection": {
+    "term": "Indirect Prompt Injection",
+    "short": "Hidden Directives in External Data",
+    "detail": "Prompt injection hidden inside external documents, tickets, emails, or web pages retrieved into an AI model's context rather than entered directly by the user."
+  },
+  "Instruction Isolation": {
+    "term": "Instruction Isolation",
+    "short": "Separating System Rules From Data",
+    "detail": "Architectural control using distinct message roles, structured delimiters, and trust boundaries so untrusted text is treated as passive data rather than executable directives."
+  },
+  "Privilege Separation": {
+    "term": "Privilege Separation",
+    "short": "Dividing Trust and Tool Capabilities",
+    "detail": "Decoupling AI text reasoning from privileged execution so untrusted prompts or model outputs cannot invoke sensitive backend actions without independent authorization."
+  },
+  "OWASP LLM Top 10": {
+    "term": "OWASP LLM Top 10",
+    "short": "Top Ten Risks for LLM Applications",
+    "detail": "OWASP community framework ranking top security risks for generative AI and LLM apps, including Prompt Injection (LLM01), Sensitive Information Disclosure (LLM02), and Excessive Agency (LLM06)."
+  },
+  "MCP": {
+    "term": "MCP",
+    "short": "Model Context Protocol",
+    "detail": "Model Context Protocol; open client-server standard connecting AI applications and agents to external tools, resources, and structured prompts."
+  },
+  "Confused Deputy": {
+    "term": "Confused Deputy",
+    "short": "Privileged Tool Misuse via Untrusted Input",
+    "detail": "Security flaw where a privileged intermediary such as an AI agent or MCP server is misled by lower-trust input into misusing its broader permissions."
+  },
+  "Excessive Agency": {
+    "term": "Excessive Agency",
+    "short": "Over-Permissive AI Agent Capabilities",
+    "detail": "OWASP LLM06 risk where an AI agent receives excessive tools, permissions, or autonomy without scoping or confirmation gates."
+  },
+  "RAG": {
+    "term": "RAG",
+    "short": "Retrieval-Augmented Generation",
+    "detail": "Retrieval-Augmented Generation; pattern that queries a vector store or index for relevant document chunks to ground language model answers."
+  },
+  "Vector Store ACL": {
+    "term": "Vector Store ACL",
+    "short": "Document-Level Retrieval Access Control",
+    "detail": "Document-level access control metadata enforced inside vector retrieval queries so an AI fetches only chunks the authenticated caller is authorised to read."
+  },
+  "PII Redaction": {
+    "term": "PII Redaction",
+    "short": "Masking Sensitive Identifiers in AI Flows",
+    "detail": "Detecting and masking personally identifiable information and secrets before text enters AI prompts, vector embeddings, logs, or training sets."
+  },
+  "Sensitive Information Disclosure": {
+    "term": "Sensitive Information Disclosure",
+    "short": "Unintended Confidential AI Output",
+    "detail": "OWASP LLM02 risk where an AI system exposes confidential records, PII, credentials, or proprietary data via outputs, RAG retrieval, or model memorization."
+  },
+  "Guardrail": {
+    "term": "Guardrail",
+    "short": "Deterministic AI Policy Control",
+    "detail": "Deterministic validation rule, policy filter, or quota check enforced in application code outside the model across inputs, tool calls, and outputs."
+  },
+  "Schema Validation": {
+    "term": "Schema Validation",
+    "short": "Strict Structured Output Verification",
+    "detail": "Verifying AI-generated JSON or tool arguments against strict types, enums, and numeric bounds before downstream execution."
+  },
+  "NIST AI RMF": {
+    "term": "NIST AI RMF",
+    "short": "AI Risk Management Framework",
+    "detail": "Voluntary NIST AI Risk Management Framework organizing trustworthy AI lifecycle practices into four core functions: Govern, Map, Measure, and Manage."
+  },
+  "AES-GCM": {
+    "term": "AES-GCM",
+    "short": "Authenticated AES Cipher Mode",
+    "detail": "AES in Galois/Counter Mode (NIST SP 800-38D), an AEAD cipher combining CTR-mode encryption with GHASH authentication to provide both confidentiality and integrity using a recommended 96-bit nonce and 128-bit tag."
+  },
+  "Symmetric Encryption": {
+    "term": "Symmetric Encryption",
+    "short": "Single Shared-Key Encryption",
+    "detail": "Encryption using a single shared secret key for both encrypting plaintext and decrypting ciphertext; very fast for bulk data, but requires safe key distribution and rotation."
+  },
+  "Nonce": {
+    "term": "Nonce",
+    "short": "Number Used Once (IV)",
+    "detail": "A number used once; in AES-GCM (NIST SP 800-38D), a 96-bit value that must never be repeated under the same key or both keystream confidentiality and authentication integrity break."
+  },
+  "AEAD": {
+    "term": "AEAD",
+    "short": "Authenticated Encryption with Associated Data",
+    "detail": "Authenticated Encryption with Associated Data; a cipher mode such as AES-GCM that simultaneously encrypts payloads and authenticates both ciphertext and unencrypted metadata headers (AAD)."
+  },
+  "Block Cipher": {
+    "term": "Block Cipher",
+    "short": "Fixed-Block Symmetric Cipher",
+    "detail": "A deterministic symmetric algorithm (such as AES) that processes fixed-size chunks of bits (128-bit blocks) under a secret key and mode of operation."
+  },
+  "Stream Cipher": {
+    "term": "Stream Cipher",
+    "short": "Keystream Byte-by-Byte Cipher",
+    "detail": "A symmetric cipher or counter-mode construction that generates a pseudorandom keystream combined byte-by-byte or bit-by-bit (XOR) with plaintext rather than padding fixed blocks."
+  },
+  "Asymmetric Encryption": {
+    "term": "Asymmetric Encryption",
+    "short": "Public/Private Key-Pair Cryptography",
+    "detail": "Public-key cryptography using a mathematically linked key pair—a shareable public key and a closely guarded private key—to solve key exchange and digital signatures."
+  },
+  "Public Key": {
+    "term": "Public Key",
+    "short": "Shareable Asymmetric Key",
+    "detail": "The shareable half of an asymmetric key pair used by peers to verify digital signatures or encrypt/exchange secrets meant only for the key owner."
+  },
+  "Private Key": {
+    "term": "Private Key",
+    "short": "Secret Asymmetric Key",
+    "detail": "The confidential half of an asymmetric key pair kept strictly secret (ideally inside an HSM or KMS) to decrypt messages, derive shared secrets, or create digital signatures."
+  },
+  "Diffie-Hellman": {
+    "term": "Diffie-Hellman",
+    "short": "Shared-Secret Key Agreement Protocol",
+    "detail": "A key-agreement protocol enabling two parties to independently compute the same shared secret over an observable channel using public parameter exchanges without transmitting the secret itself."
+  },
+  "ECDHE": {
+    "term": "ECDHE",
+    "short": "Ephemeral Elliptic-Curve Diffie-Hellman",
+    "detail": "Ephemeral Elliptic-Curve Diffie-Hellman; generates fresh temporary key shares per TLS session so past traffic stays protected even if a server's long-term private key leaks later."
+  },
+  "Hybrid Encryption": {
+    "term": "Hybrid Encryption",
+    "short": "Asymmetric Setup + Symmetric Speed",
+    "detail": "Combining asymmetric key exchange or key encapsulation (such as ECDHE) to establish a session key with fast symmetric AEAD encryption (such as AES-GCM) for bulk application traffic."
+  },
+  "RSA": {
+    "term": "RSA",
+    "short": "Rivest-Shamir-Adleman Public-Key Algorithm",
+    "detail": "An asymmetric cryptosystem (RFC 8017) based on the difficulty of factoring large integers, commonly used with 2048-bit or 3072-bit keys for signatures and legacy key transport."
+  },
+  "ECC": {
+    "term": "ECC",
+    "short": "Elliptic Curve Cryptography",
+    "detail": "Elliptic Curve Cryptography; asymmetric cryptography leveraging algebraic elliptic curves (such as X25519 or P-256) to match RSA security levels using much smaller, faster 256-bit keys."
+  },
+  "Cryptographic Hash": {
+    "term": "Cryptographic Hash",
+    "short": "One-Way Fixed-Size Digest Function",
+    "detail": "A deterministic one-way mathematical function mapping input data of any size to a fixed-length digest, supporting integrity verification without revealing or decrypting the original input."
+  },
+  "Collision Resistance": {
+    "term": "Collision Resistance",
+    "short": "Infeasibility of Matching Digests",
+    "detail": "Property of a strong hash function (such as SHA-256) making it computationally infeasible to find two distinct inputs that produce the exact same digest."
+  },
+  "Avalanche Effect": {
+    "term": "Avalanche Effect",
+    "short": "Small Input Edit Scrambles Digest",
+    "detail": "Hash property where changing even a single input bit unpredictably scrambles roughly half of the bits across the resulting digest."
+  },
+  "Key Derivation Function": {
+    "term": "Key Derivation Function",
+    "short": "Password-Stretching KDF Function",
+    "detail": "A cryptographic function (such as Argon2id or PBKDF2) that stretches a secret or password with a salt using configurable CPU and memory work factors to resist offline guessing."
+  },
+  "Rainbow Table": {
+    "term": "Rainbow Table",
+    "short": "Precomputed Unsalted Hash Lookup Table",
+    "detail": "Precomputed time-memory lookup table mapping common passwords to unsalted hash digests, defeated by adding a unique random per-user salt."
+  },
+  "Digital Signature": {
+    "term": "Digital Signature",
+    "short": "Private-Key Integrity & Author Seal",
+    "detail": "A cryptographic seal generated over a message hash using the signer's private key and verified with the matching public key to prove authenticity, integrity, and non-repudiation."
+  },
+  "Non-Repudiation": {
+    "term": "Non-Repudiation",
+    "short": "Inability to Falsely Deny Signing",
+    "detail": "Assurance provided by digital signatures and tamper-evident audit logs that a signer cannot falsely deny having signed or sent an exact message."
+  },
+  "Authenticity": {
+    "term": "Authenticity",
+    "short": "Verified Origin Identity Proof",
+    "detail": "Cryptographic verification confirming that data, a software release, or a protocol peer truly originates from the claimed trusted identity."
+  },
+  "ECDSA": {
+    "term": "ECDSA",
+    "short": "Elliptic Curve Digital Signature Algorithm",
+    "detail": "Elliptic Curve Digital Signature Algorithm (FIPS 186-5); creates compact asymmetric signatures over elliptic curves, requiring a fresh unpredictable per-signature nonce to protect the private key."
+  },
+  "Hash-then-Sign": {
+    "term": "Hash-then-Sign",
+    "short": "Sign Digest Instead of Raw Payload",
+    "detail": "Standard signing pattern that first computes a compact cryptographic hash of an arbitrary-size artifact and then applies asymmetric signing to that digest rather than raw bulk data."
+  },
+  "Certificate Authority": {
+    "term": "Certificate Authority",
+    "short": "Trusted X.509 Certificate Issuer",
+    "detail": "A trusted entity (CA) that issues and digitally signs X.509 certificates binding public keys to verified domain or service identities."
+  },
+  "PKI": {
+    "term": "PKI",
+    "short": "Public Key Infrastructure",
+    "detail": "Public Key Infrastructure: the framework of Certificate Authorities, X.509 certificates, trust stores, and revocation services used to bind public keys to verified identities."
+  },
+  "Trust Chain": {
+    "term": "Trust Chain",
+    "short": "Certificate Chain of Trust",
+    "detail": "An ordered sequence of digital signatures linking a leaf server certificate through one or more Intermediate CAs back to a trusted Root CA in the client's trust store."
+  },
+  "Intermediate CA": {
+    "term": "Intermediate CA",
+    "short": "Subordinate Issuing CA",
+    "detail": "A subordinate Certificate Authority signed by an offline Root CA that handles day-to-day issuance of leaf certificates so the root key stays isolated."
+  },
+  "CRL": {
+    "term": "CRL",
+    "short": "Certificate Revocation List",
+    "detail": "Certificate Revocation List: a periodically published, CA-signed list of serial numbers for X.509 certificates invalidated before their scheduled expiration date."
+  },
+  "OCSP": {
+    "term": "OCSP",
+    "short": "Online Certificate Status Protocol",
+    "detail": "Online Certificate Status Protocol: a protocol returning real-time revocation status for a certificate; with OCSP stapling, the server attaches the CA-signed status inside the TLS handshake."
+  },
+  "ACME": {
+    "term": "ACME",
+    "short": "Automated Certificate Protocol",
+    "detail": "Automatic Certificate Management Environment (RFC 8555): a protocol that automates domain validation, X.509 issuance, and short-lived certificate renewal without manual handling."
+  },
+  "TLS 1.3": {
+    "term": "TLS 1.3",
+    "short": "Modern Transport Security Standard",
+    "detail": "Transport Layer Security version 1.3 (RFC 8446): the modern TLS standard providing a 1-RTT handshake, encrypted server certificates, mandatory forward secrecy via ECDHE, and AEAD-only ciphers."
+  },
+  "1-RTT Handshake": {
+    "term": "1-RTT Handshake",
+    "short": "Single-Round-Trip Handshake",
+    "detail": "A single round-trip TLS 1.3 handshake achieved because the client sends an optimistic ephemeral ECDHE key_share directly inside its initial ClientHello message."
+  },
+  "ChaCha20-Poly1305": {
+    "term": "ChaCha20-Poly1305",
+    "short": "AEAD Stream Cipher Suite",
+    "detail": "A fast software-friendly AEAD cipher suite combining the ChaCha20 stream cipher with the Poly1305 message authentication code, widely supported in TLS 1.3."
+  },
+  "Cipher Suite": {
+    "term": "Cipher Suite",
+    "short": "Negotiated TLS Algorithms",
+    "detail": "A named combination of cryptographic algorithms negotiated in TLS; in TLS 1.3, cipher suites specify the AEAD algorithm and HKDF hash function independently of key exchange."
+  },
+  "Downgrade Attack": {
+    "term": "Downgrade Attack",
+    "short": "Forced Protocol Downgrade",
+    "detail": "An Adversary-in-the-Middle attempt to force two communicating hosts down to an older, weaker protocol version or cipher suite such as TLS 1.0 or CBC mode."
+  },
+  "bcrypt": {
+    "term": "bcrypt",
+    "short": "Adaptive Password Hash",
+    "detail": "An adaptive password hashing function based on Blowfish with a configurable cost work factor; widely supported as a fallback to Argon2id, though inputs are limited to 72 bytes."
+  },
+  "Memory-Hard Function": {
+    "term": "Memory-Hard Function",
+    "short": "RAM-Intensive Password KDF",
+    "detail": "A key derivation function such as Argon2id that intentionally requires substantial RAM alongside CPU cycles per guess to resist massively parallel GPU and ASIC cracking."
+  },
+  "Pepper": {
+    "term": "Pepper",
+    "short": "Out-of-Band Secret Key",
+    "detail": "A secret application-wide cryptographic key stored separately from the user database (such as in an HSM or secrets vault) and mixed with password hashes so a database leak alone cannot be cracked offline."
+  },
+  "Work Factor": {
+    "term": "Work Factor",
+    "short": "Tunable KDF Cost Parameter",
+    "detail": "A tunable cost parameter (such as Argon2id memory/iterations or bcrypt cost) that adjusts how much time and memory each password hash verification consumes."
+  },
+  "Breach Password Check": {
+    "term": "Breach Password Check",
+    "short": "Compromised Credential Screening",
+    "detail": "Screening new or updated passwords against known exposed breach corpora (per NIST SP 800-63B) to block commonly leaked credentials at signup or password change."
+  },
+  "Caesar Cipher": {
+    "term": "Caesar Cipher",
+    "short": "Fixed-Shift Substitution Cipher",
+    "detail": "A classical monoalphabetic substitution cipher that shifts each letter by a fixed offset (only 25 useful keys in English), easily broken by brute force or letter frequency counts."
+  },
+  "Vigenere Cipher": {
+    "term": "Vigenere Cipher",
+    "short": "Repeating-Keyword Shift Cipher",
+    "detail": "A classical polyalphabetic cipher that cycles through a repeating keyword of shifts; repeating shift slices still expose English frequency patterns once key length is estimated."
+  },
+  "Frequency Analysis": {
+    "term": "Frequency Analysis",
+    "short": "Letter-Pattern Cryptanalysis",
+    "detail": "A cryptanalytic method that exploits predictable letter and pair frequencies (such as E, T, A, and O in English) to recover plaintexts from classical substitution ciphers."
+  },
+  "Harvest Now, Decrypt Later": {
+    "term": "Harvest Now, Decrypt Later",
+    "short": "Long-Term Capture Threat (HNDL)",
+    "detail": "A threat model where adversaries capture and store classically encrypted traffic today with the expectation of decrypting sensitive long-lived records once capable quantum computers arrive."
+  },
+  "ML-KEM": {
+    "term": "ML-KEM",
+    "short": "NIST FIPS 203 Post-Quantum KEM",
+    "detail": "Module-Lattice-Based Key-Encapsulation Mechanism standardized in NIST FIPS 203 (derived from CRYSTALS-Kyber) to replace quantum-vulnerable key exchange such as RSA and ECDHE."
+  },
+  "ML-DSA": {
+    "term": "ML-DSA",
+    "short": "NIST FIPS 204 Post-Quantum Signature",
+    "detail": "Module-Lattice-Based Digital Signature Algorithm standardized in NIST FIPS 204 (derived from CRYSTALS-Dilithium) to replace quantum-vulnerable signatures such as RSA and ECDSA."
+  },
+  "Crypto Agility": {
+    "term": "Crypto Agility",
+    "short": "Modular Algorithm Readiness",
+    "detail": "Designing systems, APIs, and central KMS/TLS policies so cryptographic algorithms, key sizes, and certificates can be updated or replaced smoothly without rewriting application code."
+  },
+  "Steganography": {
+    "term": "Steganography",
+    "short": "Hiding Secret Data Inside Ordinary Carriers",
+    "detail": "Concealing a hidden message or file inside benign-looking media, text, or network traffic so observers do not suspect a secret exists."
+  },
+  "Cover Medium": {
+    "term": "Cover Medium",
+    "short": "Innocent Carrier File or Stream",
+    "detail": "The ordinary image, audio track, document, or packet flow used to carry a hidden payload without raising suspicion."
+  },
+  "Stego-Object": {
+    "term": "Stego-Object",
+    "short": "Carrier Holding Hidden Payload",
+    "detail": "The resulting file or stream after embedding a secret payload into a cover medium."
+  },
+  "Kerckhoffs's Principle": {
+    "term": "Kerckhoffs's Principle",
+    "short": "Security Rests in the Key, Not Secrecy",
+    "detail": "Cryptographic rule stating a system should stay secure even if everyone knows the algorithm, as long as the secret key stays private."
+  },
+  "Digital Watermarking": {
+    "term": "Digital Watermarking",
+    "short": "Visible or Hidden Ownership Marker",
+    "detail": "Embedding copyright, tracking, or provenance signals inside media to prove origin or detect leaks, rather than hiding secret communication."
+  },
+  "Least Significant Bit (LSB)": {
+    "term": "Least Significant Bit (LSB)",
+    "short": "Lowest-Impact Bit in a Byte",
+    "detail": "The rightmost bit (value 1) of a colour channel or audio sample whose change alters pixel shade or sound by a tiny, human-imperceptible step."
+  },
+  "Lossless Compression": {
+    "term": "Lossless Compression",
+    "short": "Exact Byte-Preserving File Shrinking",
+    "detail": "Compression such as PNG or FLAC that reconstructs every original bit identically, preserving fragile LSB payloads."
+  },
+  "Lossy Compression": {
+    "term": "Lossy Compression",
+    "short": "Perceptual Approximation File Shrinking",
+    "detail": "Compression such as JPEG or MP3 that discards subtle high-frequency details to cut file size, typically destroying LSB steganography."
+  },
+  "Echo Masking": {
+    "term": "Echo Masking",
+    "short": "Hiding Bits in Audio Echoes",
+    "detail": "An audio steganography method that encodes bits by adding tiny, sub-perceptual delays and decay echoes inside a sound wave."
+  },
+  "Zero-Width Character": {
+    "term": "Zero-Width Character",
+    "short": "Invisible Unicode Formatting Codepoint",
+    "detail": "Non-printing Unicode codepoints (such as U+200B or U+200C) that render with zero visual width while encoding hidden bits inside plain text."
+  },
+  "Polyglot File": {
+    "term": "Polyglot File",
+    "short": "Single File Valid in Two Formats",
+    "detail": "A crafted file whose byte layout parses legitimately under two different format specifications, such as a valid PNG image with an appended ZIP archive."
+  },
+  "Magic Bytes": {
+    "term": "Magic Bytes",
+    "short": "File Format Header Signature",
+    "detail": "Leading bytes at offset 0 of a file (such as 89 50 4E 47 for PNG or 50 4B 03 04 for ZIP) used to identify its true type regardless of filename extension."
+  },
+  "Covert Timing Channel": {
+    "term": "Covert Timing Channel",
+    "short": "Hiding Data in Packet Delays",
+    "detail": "A stealth communication channel that encodes binary 0s and 1s by modulating inter-packet arrival intervals rather than changing payload bytes."
+  },
+  "Covert Storage Channel": {
+    "term": "Covert Storage Channel",
+    "short": "Hiding Data in Protocol Fields",
+    "detail": "A hidden channel that places secret bits inside unused, reserved, or discretionary header fields such as IP ID or padding bytes."
+  },
+  "Protocol Normalisation": {
+    "term": "Protocol Normalisation",
+    "short": "Scrubbing Ambiguous Header Fields",
+    "detail": "Stripping, zeroing, or rewriting unused header fields and re-pacing traffic at a proxy or firewall to collapse covert network channels."
+  },
+  "Steganalysis": {
+    "term": "Steganalysis",
+    "short": "Detecting Hidden Steganographic Payloads",
+    "detail": "Statistical, structural, and behavioural inspection techniques used by defenders to uncover concealed data inside media or network flows."
+  },
+  "Chi-Square Attack": {
+    "term": "Chi-Square Attack",
+    "short": "Statistical LSB Pair Anomaly Test",
+    "detail": "A steganalysis test checking whether adjacent pixel value pairs occur with unnaturally equal frequency after sequential LSB replacement."
+  },
+  "Content Disarm & Reconstruction (CDR)": {
+    "term": "Content Disarm & Reconstruction (CDR)",
+    "short": "File Sanitisation by Rebuilding Clean Media",
+    "detail": "Defensive gateway control that extracts safe visual or document essence, discards active scripts and metadata/trailing bytes, and re-encodes a fresh, clean file."
+  },
+  "GRC": {
+    "term": "GRC",
+    "short": "Governance, Risk, and Compliance",
+    "detail": "Governance, Risk, and Compliance; an integrated discipline aligning security leadership, risk management, and legal or regulatory obligations with daily engineering controls."
+  },
+  "NIST CSF 2.0": {
+    "term": "NIST CSF 2.0",
+    "short": "Six-Function Cybersecurity Framework",
+    "detail": "NIST Cybersecurity Framework 2.0 organizing cybersecurity outcomes into six functions: Govern (GV), Identify (ID), Protect (PR), Detect (DE), Respond (RS), and Recover (RC)."
+  },
+  "CSF Organizational Profile": {
+    "term": "CSF Organizational Profile",
+    "short": "Current vs Target Framework State",
+    "detail": "A NIST CSF tool comparing an organisation's Current security posture against its Target outcomes to identify gaps and prioritise improvements."
+  },
+  "CSF Tiers": {
+    "term": "CSF Tiers",
+    "short": "Governance & Risk Rigour Levels",
+    "detail": "NIST CSF Implementation Tiers (Tier 1 Partial through Tier 4 Adaptive) describing the rigour and integration of an organisation's cybersecurity risk governance."
+  },
+  "ISMS": {
+    "term": "ISMS",
+    "short": "Information Security Management System",
+    "detail": "Information Security Management System; a systematic, risk-driven management framework (defined by ISO/IEC 27001) of policies, processes, roles, and controls."
+  },
+  "PDCA": {
+    "term": "PDCA",
+    "short": "Plan-Do-Check-Act Improvement Cycle",
+    "detail": "Plan-Do-Check-Act continual improvement cycle driving an ISO/IEC 27001 ISMS across planning, operation, internal audit, and corrective action."
+  },
+  "Statement of Applicability": {
+    "term": "Statement of Applicability",
+    "short": "ISO/IEC 27001 Annex A Control Matrix",
+    "detail": "Mandatory ISO/IEC 27001 ledger listing all 93 Annex A controls, recording inclusion or exclusion justifications and current implementation status."
+  },
+  "ISO/IEC 27001 Annex A": {
+    "term": "ISO/IEC 27001 Annex A",
+    "short": "93 Reference Information Security Controls",
+    "detail": "Reference control catalog in ISO/IEC 27001:2022 grouping 93 controls across four themes: Organisational (37), People (8), Physical (14), and Technological (34)."
+  },
+  "Nonconformity": {
+    "term": "Nonconformity",
+    "short": "Unmet Management System Requirement",
+    "detail": "Failure to fulfil an ISMS requirement or implemented control expectation, requiring root-cause analysis and corrective action under ISO/IEC 27001 Clause 10."
+  },
+  "GDPR": {
+    "term": "GDPR",
+    "short": "EU General Data Protection Regulation",
+    "detail": "General Data Protection Regulation; EU privacy law governing personal data processing principles such as data minimisation and 72-hour breach notification."
+  },
+  "Data Minimisation": {
+    "term": "Data Minimisation",
+    "short": "Collecting Only Necessary Personal Data",
+    "detail": "GDPR Article 5(1)(c) requirement that personal data collected and retained be adequate, relevant, and strictly limited to what is necessary for the stated purpose."
+  },
+  "PCI DSS": {
+    "term": "PCI DSS",
+    "short": "Payment Card Industry Data Security Standard",
+    "detail": "Payment Card Industry Data Security Standard regulating organisations that store, process, or transmit cardholder data through segmentation, encryption, and access controls."
+  },
+  "Cardholder Data Environment (CDE)": {
+    "term": "Cardholder Data Environment (CDE)",
+    "short": "Segmented Payment Card Processing Zone",
+    "detail": "People, processes, and technology storing, processing, or transmitting payment card numbers (PANs), typically isolated behind strict firewall segmentation to reduce audit scope and risk."
+  },
+  "Tokenisation": {
+    "term": "Tokenisation",
+    "short": "Replacing Sensitive Card Numbers with Tokens",
+    "detail": "Replacing sensitive primary account numbers (PANs) with non-sensitive surrogate tokens so general applications operate without storing or exposing raw card numbers."
+  },
+  "Risk Register": {
+    "term": "Risk Register",
+    "short": "Central Tracked Log of Security Risks",
+    "detail": "Central tracked inventory linking identified security risks to Inherent and Residual scores, named Risk Owners, treatment decisions, and remediation milestones."
+  },
+  "Inherent Risk": {
+    "term": "Inherent Risk",
+    "short": "Pre-Control Exposure Score",
+    "detail": "Baseline Likelihood times Impact exposure level of an asset or scenario before any security controls or mitigations are applied."
+  },
+  "Risk Appetite": {
+    "term": "Risk Appetite",
+    "short": "Acceptable Residual Risk Threshold",
+    "detail": "Executive-defined maximum level of residual risk an organisation is willing to accept without requiring further mitigation or formal exception approval."
+  },
+  "Risk Owner": {
+    "term": "Risk Owner",
+    "short": "Accountable Leader for Risk Treatment",
+    "detail": "Single accountable business or technical leader assigned authority and responsibility for driving a risk register item through treatment and milestones."
+  },
+  "Security Policy": {
+    "term": "Security Policy",
+    "short": "Executive-Approved High-Level Mandate",
+    "detail": "High-level, leadership-approved governance statement defining what security outcomes are required and why across an organisation."
+  },
+  "Security Standard": {
+    "term": "Security Standard",
+    "short": "Mandatory Measurable Technical Rule",
+    "detail": "Mandatory, measurable technical or operational requirement (such as TLS 1.3 or 90-day log retention) enforcing a Security Policy consistently."
+  },
+  "Security Procedure": {
+    "term": "Security Procedure",
+    "short": "Step-by-Step Operational Instructions",
+    "detail": "Step-by-step operational instructions explaining how engineers or analysts execute a task in compliance with Standards and Policies."
+  },
+  "Continuous Evidence Collection": {
+    "term": "Continuous Evidence Collection",
+    "short": "Automated Ongoing Compliance Proof",
+    "detail": "Automated, API-driven gathering of timestamped and cryptographically hashed configuration proofs throughout the year instead of manual pre-audit screenshots."
+  },
+  "Business Continuity": {
+    "term": "Business Continuity",
+    "short": "Sustaining Critical Operations During Disruption",
+    "detail": "Capability and planning required to sustain or rapidly restore critical business operations during major cyber incidents or infrastructure disruptions."
+  },
+  "RTO": {
+    "term": "RTO",
+    "short": "Recovery Time Objective",
+    "detail": "Recovery Time Objective; the maximum acceptable duration a critical system or service can remain unavailable after a disruption before unacceptable impact occurs."
+  },
+  "RPO": {
+    "term": "RPO",
+    "short": "Recovery Point Objective",
+    "detail": "Recovery Point Objective; the maximum acceptable age of data loss (measured in time) between the last clean backup or replication point and a disruption."
+  }
+}

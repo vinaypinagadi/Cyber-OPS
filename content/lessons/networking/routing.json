@@ -1,0 +1,1171 @@
+{
+  "id": "networking-routing",
+  "route": "networking/routing",
+  "module": "networking",
+  "title": "Networking: Routing & Gateways",
+  "description": "See how Layer 3 routers forward packets between Orbit Bank subnets using routing tables and longest-prefix match, why route hijacking threatens traffic integrity, and how egress filtering and RPKI protect boundaries.",
+  "level": "beginner",
+  "scenario": "Orbit Bank Branch 192.168.10.0/24 reaching Core Ledger 10.10.30.0/24 via gateways",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1599",
+      "techniqueName": "Network Boundary Bridging",
+      "url": "https://attack.mitre.org/techniques/T1599/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Crossing Subnets at Orbit Bank",
+      "metrics": [
+        {
+          "label": "LAYER",
+          "value": "L3 IPv4"
+        },
+        {
+          "label": "HOPS",
+          "value": "2"
+        },
+        {
+          "label": "EGRESS FILTER",
+          "value": "REVIEW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-zone",
+          "label": "Branch LAN · 192.168.10.0/24",
+          "x": 40,
+          "y": 128,
+          "width": 250,
+          "height": 297,
+          "tone": "beige"
+        },
+        {
+          "id": "core-zone",
+          "label": "Core Data Centre · 10.10.30.0/24",
+          "x": 475,
+          "y": 115,
+          "width": 280,
+          "height": 310,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.10.25",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Branch Gateway",
+          "sub": "192.168.10.1 / 172.16.1.1",
+          "x": 380,
+          "y": 265
+        },
+        {
+          "id": "core-rtr",
+          "kind": "router",
+          "label": "Core Router",
+          "sub": "172.16.1.2 / 10.10.30.1",
+          "x": 545,
+          "y": 265
+        },
+        {
+          "id": "ledger",
+          "kind": "server",
+          "label": "Ledger API",
+          "sub": "10.10.30.80",
+          "x": 665,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "core-rtr",
+          "label": "transit 172.16.1.0/30"
+        },
+        {
+          "from": "core-rtr",
+          "to": "ledger"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "gw",
+          "duration": 2.0
+        },
+        {
+          "at": 0.9,
+          "action": "flow",
+          "from": "teller",
+          "to": "ledger",
+          "pill": "192.168.10.25 -> 10.10.30.80",
+          "tone": "blue",
+          "duration": 2.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Source: 192.168.10.25 (Branch)\nTarget: 10.10.30.80 (Core) -> off-subnet, needs routers",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:10:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Transit link 172.16.1.0/30 up between Branch Gateway and Core Router"
+        }
+      ],
+      "narration": {
+        "en": "Switches handle traffic inside one subnet, but the Teller Laptop at 192.168.10.25 needs to reach the Core Ledger API on a completely different network, 10.10.30.0/24. Whenever a destination falls outside the local subnet mask, the host hands the packet to its default gateway router. Let us watch how routers choose the right next hop."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Default Gateways and Routing Tables",
+      "metrics": [
+        {
+          "label": "DEFAULT GW",
+          "value": "192.168.10.1"
+        },
+        {
+          "label": "TABLE ROUTES",
+          "value": "3"
+        },
+        {
+          "label": "TTL ON SEND",
+          "value": "64"
+        }
+      ],
+      "zones": [
+        {
+          "id": "routing-core",
+          "label": "Layer 3 Forwarding · Routing Table Lookup",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "GW: 192.168.10.1",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Branch Gateway",
+          "sub": "checks RIB / FIB",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "core-rtr",
+          "kind": "router",
+          "label": "Core Next-Hop",
+          "sub": "172.16.1.2",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "isp",
+          "kind": "cloud",
+          "label": "WAN / Default",
+          "sub": "0.0.0.0/0",
+          "x": 645,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "core-rtr",
+          "label": "10.10.30.0/24"
+        },
+        {
+          "from": "gw",
+          "to": "isp",
+          "dashed": true,
+          "label": "0.0.0.0/0"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "gw",
+          "pill": "dst 10.10.30.80 (TTL 64)",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "highlight",
+          "target": "gw",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "gw",
+          "to": "core-rtr",
+          "pill": "via 172.16.1.2 (TTL 63)",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 3.8,
+          "action": "metric",
+          "index": 2,
+          "value": "63"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ROUTING TABLE",
+          "text": "10.10.30.0/24  via 172.16.1.2   dev eth1\n0.0.0.0/0      via 198.51.100.1 dev wan0",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:11:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Router lookup for 10.10.30.80 matched 10.10.30.0/24 via next-hop 172.16.1.2"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:11:05",
+          "source": "system",
+          "severity": "info",
+          "message": "IP TTL decremented 64 -> 63; Layer 2 MAC header rewritten for transit link"
+        }
+      ],
+      "narration": {
+        "en": "Every router keeps a routing table mapping destination prefixes to a next-hop IP and outgoing interface. Notice two key details as the packet crosses the Branch Gateway: the router decrements the IP Time To Live so packets cannot loop forever, and it rewrites the Layer 2 MAC header for the next wire while keeping the original source and destination IPs intact."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Longest-Prefix Match & Dynamic BGP Paths",
+      "metrics": [
+        {
+          "label": "MATCH RULE",
+          "value": "LONGEST /N"
+        },
+        {
+          "label": "WINNER",
+          "value": "/24 > /16"
+        },
+        {
+          "label": "BGP RFC",
+          "value": "RFC 4271"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lpm-zone",
+          "label": "Longest-Prefix Match Decision · Most Specific Prefix Wins",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Edge Router",
+          "sub": "evaluates prefixes",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "specific",
+          "kind": "server",
+          "label": "10.10.30.0/24",
+          "sub": "24 bits match (wins)",
+          "x": 455,
+          "y": 205
+        },
+        {
+          "id": "summary",
+          "kind": "cloud",
+          "label": "10.10.0.0/16",
+          "sub": "16 bits match",
+          "x": 455,
+          "y": 335
+        },
+        {
+          "id": "ledger",
+          "kind": "database",
+          "label": "Ledger Core",
+          "sub": "10.10.30.80",
+          "x": 665,
+          "y": 205
+        }
+      ],
+      "edges": [
+        {
+          "from": "gw",
+          "to": "specific",
+          "label": "/24"
+        },
+        {
+          "from": "gw",
+          "to": "summary",
+          "dashed": true,
+          "label": "/16"
+        },
+        {
+          "from": "specific",
+          "to": "ledger"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "gw",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "gw",
+          "to": "specific",
+          "pill": "10.10.30.0/24 beats /16",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "specific",
+          "to": "ledger",
+          "pill": "forwarded to .30.80",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LONGEST-PREFIX MATCH",
+          "text": "Candidate 1: 0.0.0.0/0    (0 bits)\nCandidate 2: 10.10.0.0/16 (16 bits)\nCandidate 3: 10.10.30.0/24 (24 bits -> SELECTED)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:12:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Longest-prefix match selected 10.10.30.0/24 over 10.10.0.0/16 and 0.0.0.0/0"
+        }
+      ],
+      "narration": {
+        "en": "When multiple routes cover the same destination IP, routers never pick the first row in a file—they always pick the longest-prefix match, meaning the most specific subnet mask. So 10.10.30.0/24 beats 10.10.0.0/16, which beats the 0.0.0.0/0 default route. Across the wider internet, BGP uses that same rule to steer traffic between autonomous systems."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Route Hijacking & Boundary Bypass Concepts",
+      "metrics": [
+        {
+          "label": "ANNOUNCED",
+          "value": "/24"
+        },
+        {
+          "label": "DETOURED",
+          "value": "0%"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "wan-zone",
+          "label": "Multi-Site Routing Domain · Prefix Trust Risk",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "branch",
+          "kind": "router",
+          "label": "Branch Router",
+          "sub": "192.168.10.1",
+          "x": 140,
+          "y": 245
+        },
+        {
+          "id": "rogue-as",
+          "kind": "attacker",
+          "label": "Rogue Peer",
+          "sub": "announces more-specific /25",
+          "x": 395,
+          "y": 335
+        },
+        {
+          "id": "core",
+          "kind": "router",
+          "label": "Legit Core Peer",
+          "sub": "10.10.30.0/24",
+          "x": 400,
+          "y": 195
+        },
+        {
+          "id": "ledger",
+          "kind": "server",
+          "label": "Orbit Service",
+          "sub": "10.10.30.80",
+          "x": 655,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "route monitor",
+          "x": 620,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "branch",
+          "to": "core"
+        },
+        {
+          "from": "branch",
+          "to": "rogue-as",
+          "dashed": true
+        },
+        {
+          "from": "core",
+          "to": "ledger"
+        },
+        {
+          "from": "branch",
+          "to": "siem",
+          "dashed": true,
+          "label": "BGP telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue-as",
+          "to": "branch",
+          "pill": "Rogue announce /25",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "branch",
+          "to": "rogue-as",
+          "pill": "Traffic detoured via /25",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 0,
+          "value": "/25 HIJACK",
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "100%",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "ROUTE HIJACK CONCEPT",
+          "tone": "alert",
+          "text": "Legitimate: 10.10.30.0/24\nHijack:     10.10.30.0/25 (longer prefix wins!)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "branch",
+          "to": "siem",
+          "pill": "alert: unexpected /25 origin",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "BGP_PREFIX_ANOMALY: 10.10.30.0/25 from untrusted peer\nRPKI/IRR check: ORIGIN INVALID",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:13:15",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Unexpected more-specific route 10.10.30.0/25 received from untrusted peer"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:13:16",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Route origin mismatch detected for internal prefix 10.10.30.0/24",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Longest-prefix match has a dark side when routing updates are not authenticated. If an untrusted peer announces a more-specific /25 route for Orbit Bank's /24 network—or tampers with internal router ACLs to bridge zones—traffic automatically detours toward the rogue path. Switch to Defender View to see how routing telemetry flags the unexpected origin."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring Route Changes & Spoofed Egress",
+      "metrics": [
+        {
+          "label": "ROUTE CHURN",
+          "value": "ALERT"
+        },
+        {
+          "label": "SPOOFED SRC",
+          "value": "BLOCKED"
+        },
+        {
+          "label": "ALERTS",
+          "value": "4"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-routing",
+          "label": "Defender Telemetry · Orbit Bank NOC & SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "branch",
+          "kind": "router",
+          "label": "Branch Router",
+          "sub": "NetFlow + BGP log",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Border Firewall",
+          "sub": "logs bogon / spoofs",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "core",
+          "kind": "router",
+          "label": "Core Router",
+          "sub": "10.10.30.1",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "route + flow alerts",
+          "x": 540,
+          "y": 340
+        }
+      ],
+      "edges": [
+        {
+          "from": "branch",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "core"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog + NetFlow"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "branch",
+          "to": "fw",
+          "pill": "Route change + spoof probe",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "alert: route + uRPF drop",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "6"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "BGP/OSPF peer state change + uRPF source mismatch\nNetFlow: unexpected transit AS hop detected",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:14:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "uRPF check dropped packet with spoofed source 203.0.113.45 arriving from branch interface"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "09:14:03",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Unexpected prefix advertisement 10.10.30.0/25 triggered BGP monitoring alarm"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:14:05",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-219 opened: Verify router config integrity and peer prefix list"
+        }
+      ],
+      "narration": {
+        "en": "Routing teams and SOC analysts catch path tampering by watching three signals together: sudden more-specific prefix announcements, NetFlow shifts showing traffic taking unfamiliar hops, and border firewall logs catching spoofed source addresses that do not belong on that interface."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Egress Filtering (BCP 38), uRPF & RPKI",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "14"
+        },
+        {
+          "label": "EGRESS SPOOF",
+          "value": "DROPPED"
+        },
+        {
+          "label": "RPKI FILTER",
+          "value": "ENFORCED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-edge",
+          "label": "Hardened Gateway · BCP 38 Egress + RPKI",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "spoof",
+          "kind": "attacker",
+          "label": "Spoofed Packet",
+          "sub": "src != 192.168.10.0/24",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Border Gateway",
+          "sub": "BCP 38 + RPKI + ACL",
+          "x": 395,
+          "y": 235,
+          "progress": {
+            "label": "prefix & egress checks",
+            "value": 45
+          }
+        },
+        {
+          "id": "core",
+          "kind": "router",
+          "label": "Core Network",
+          "sub": "clean prefixes only",
+          "x": 655,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "spoof",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "core",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "spoof",
+          "to": "gw",
+          "pill": "src 198.51.100.9 (forged)",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "gw"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "gw",
+          "value": 98,
+          "label": "prefix & egress checks"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "GATEWAY CONTROLS",
+          "tone": "defence",
+          "text": "# BCP 38 / RFC 2827 Egress Filter:\npermit 192.168.10.0/24 outbound; deny all else\n# BGP: Prefix-lists + RPKI Route Origin Validation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:15:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "BCP 38 egress rule dropped spoofed packet src=198.51.100.9 exiting branch LAN"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:15:02",
+          "source": "siem",
+          "severity": "info",
+          "message": "RPKI invalid prefix rejected; router control-plane ACLs verified"
+        }
+      ],
+      "narration": {
+        "en": "Gateways enforce two essential network boundaries. First, BCP 38 egress filtering and unicast Reverse Path Forwarding verify that packets leaving Orbit Bank's branch actually carry a legitimate branch source IP, stopping IP spoofing at the source. Second, prefix filters and RPKI Route Origin Validation reject unauthorised BGP announcements before they enter the routing table."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Routing Abuse to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0005/06"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1599",
+          "techniqueName": "Network Boundary Bridging",
+          "url": "https://attack.mitre.org/techniques/T1599/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bridge",
+          "kind": "router",
+          "label": "Route Manipulation",
+          "sub": "T1599 · T1557",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps boundary rules",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC & NetOps",
+          "sub": "audits ACLs & BGP",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "bridge",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "bridge",
+          "to": "siem",
+          "pill": "T1599 / T1557",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "audit config & peer",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1599: Audit router ACLs, NAT & route tables\nT1557: Watch unexpected prefix changes + RPKI",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped router config & prefix alerts to MITRE ATT&CK T1599 & T1557"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK captures routing boundary attacks under T1599 Network Boundary Bridging—when router tables or ACLs are altered to cross isolated zones—and T1557 Adversary-in-the-Middle when redirected paths allow interception. Connecting router configuration audits and prefix alarms to these IDs speeds up NetOps and SOC response."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Clean Paths & Verified Boundaries",
+      "metrics": [
+        {
+          "label": "FORWARDING",
+          "value": "LONGEST /N"
+        },
+        {
+          "label": "EGRESS",
+          "value": "BCP 38"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "PROTECTED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "lpm",
+          "kind": "router",
+          "label": "Routing & LPM",
+          "sub": "most specific prefix",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "filter",
+          "kind": "firewall",
+          "label": "BCP 38 & RPKI",
+          "sub": "validates src & origin",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Route Telemetry",
+          "sub": "T1599 + NetFlow",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "lpm",
+          "to": "filter"
+        },
+        {
+          "from": "filter",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "lpm",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "filter",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Off-subnet packets go to the default gateway\n2. Routers select the longest-prefix match\n3. BCP 38 egress filtering + RPKI guard borders",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: routers bridge subnets by picking the longest-prefix match in their routing tables, decrementing TTL, and rewriting Layer 2 headers per hop. Because unauthenticated prefixes and spoofed source IPs endanger traffic boundaries, defenders rely on BCP 38 egress filtering, prefix lists, RPKI, and continuous route monitoring."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "A router has routes for 0.0.0.0/0, 10.10.0.0/16, and 10.10.30.0/24. Which route does it choose for a packet destined to 10.10.30.80?",
+      "options": [
+        "0.0.0.0/0 because it has the lowest prefix number",
+        "10.10.0.0/16 because it covers more total hosts",
+        "10.10.30.0/24 because longest-prefix match selects the most specific prefix",
+        "It splits the packet evenly across all three routes"
+      ],
+      "answer": 2,
+      "why": "Routers always apply longest-prefix match, choosing the route with the highest number of matching leading bits (/24 over /16 and /0)."
+    },
+    {
+      "q": "As a packet travels across two routers from 192.168.10.25 to 10.10.30.80, which header values stay constant end-to-end (without NAT)?",
+      "options": [
+        "The Layer 2 source and destination MAC addresses",
+        "The Layer 3 source and destination IP addresses",
+        "The IP Time To Live (TTL) counter",
+        "The switch CAM port number"
+      ],
+      "answer": 1,
+      "why": "Routers rewrite Layer 2 MAC headers and decrement TTL at every hop, while preserving the end-to-end Layer 3 IP addresses."
+    },
+    {
+      "q": "What is the primary security purpose of BCP 38 (RFC 2827) egress filtering on Orbit Bank's branch gateway?",
+      "options": [
+        "To drop outbound packets whose source IP does not belong to the branch's assigned subnet",
+        "To disable TLS encryption for faster routing",
+        "To broadcast every internal VLAN to the public internet",
+        "To force every packet to use ARP instead of IP"
+      ],
+      "answer": 0,
+      "why": "BCP 38 / ingress-egress source filtering prevents hosts inside a network from sending traffic with spoofed external source IP addresses."
+    },
+    {
+      "q": "Why can an unauthorised more-specific BGP prefix announcement (such as /25 overriding a /24) divert network traffic?",
+      "options": [
+        "Because BGP routers give priority to longer, more specific prefixes under longest-prefix match",
+        "Because /25 packets bypass Ethernet switches automatically",
+        "Because shorter prefixes always override longer prefixes",
+        "Because DNS caches automatically delete routing tables"
+      ],
+      "answer": 0,
+      "why": "Without prefix filtering and RPKI origin validation, routers prefer the longer /25 prefix over the legitimate /24, steering traffic toward the rogue announcer."
+    }
+  ],
+  "glossary": [
+    "Default Gateway",
+    "Routing Table",
+    "Longest-Prefix Match",
+    "BGP",
+    "TTL",
+    "Egress Filtering",
+    "RPKI",
+    "uRPF",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/rfc4271/",
+    "https://datatracker.ietf.org/doc/rfc2827/",
+    "https://man7.org/linux/man-pages/man7/ip.7.html",
+    "https://attack.mitre.org/techniques/T1599/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/rfc4271/",
+    "https://datatracker.ietf.org/doc/rfc2827/",
+    "https://man7.org/linux/man-pages/man7/ip.7.html",
+    "https://attack.mitre.org/techniques/T1599/",
+    "https://attack.mitre.org/techniques/T1557/"
+  ]
+}

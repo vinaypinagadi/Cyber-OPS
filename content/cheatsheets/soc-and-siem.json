@@ -1,0 +1,91 @@
+{
+  "id": "soc-and-siem",
+  "title": "SOC Operations & SIEM Triage Cheat Sheet",
+  "module": "soc",
+  "tags": ["soc", "siem", "triage"],
+  "summary": "SOC operations rely on accurately time-synced, normalised telemetry so analysts can triage Tier-1 alerts, automate SOAR enrichment, and test threat-hunting hypotheses.",
+  "whenToUse": "Use during SOC lab exercises when validating log pipelines, checking host clock drift, triaging an alert queue, or documenting a hypothesis-driven hunt.",
+  "labWarning": "Run log queries and enrichment playbooks only against your own lab SIEM (such as siem.internal) and authorised test datasets; never submit confidential data or internal hostnames to public lookup tools.",
+  "groups": [
+    {
+      "name": "Log normalisation & NTP time sync",
+      "commands": [
+        {
+          "cmd": "chronyc tracking",
+          "explain": "Verify NTP clock synchronisation on log sources and collectors so SIEM event timelines align across hosts in UTC.",
+          "output": "Reference ID    : C0A83802 (ntp.internal)\nSystem time     : 0.000184210 seconds fast of NTP time\nLeap status     : Normal",
+          "defenderSees": "Local syslog records chronyd clock step adjustments; severe drift breaks cross-host correlation in the SIEM."
+        },
+        {
+          "cmd": "timedatectl show --property=Timezone --property=NTPSynchronized",
+          "explain": "Confirm the host timezone and active NTP sync state; log forwarders should emit UTC ISO-8601 timestamps to avoid offset confusion.",
+          "output": "Timezone=UTC\nNTPSynchronized=yes",
+          "defenderSees": "System configuration audits detect un-synchronised endpoints or unauthorized timezone changes."
+        },
+        {
+          "cmd": "jq '{ts:\"@timestamp\", src:\"source.ip\", user:\"user.name\", action:\"event.action\"}' /var/log/siem-normalised.jsonl",
+          "explain": "Inspect normalised JSON logs mapped to a common schema (such as Elastic Common Schema) so one detection rule works across vendors.",
+          "output": "{\n  \"ts\": \"2026-11-30T05:10:12Z\",\n  \"src\": \"192.168.56.24\",\n  \"user\": \"lab-analyst\",\n  \"action\": \"ssh_login_accepted\"\n}",
+          "defenderSees": "SIEM ingestion pipelines tag unparseable raw messages with parser-error fields for engineering review."
+        }
+      ]
+    },
+    {
+      "name": "Tier-1 alert triage checklist",
+      "commands": [
+        {
+          "cmd": "journalctl -u ssh --since \"15 minutes ago\" --utc -o short-iso",
+          "explain": "Pull surrounding context (+/- 15 minutes in UTC) around an authentication alert to separate expected admin activity from anomalies.",
+          "output": "2026-11-30T05:12:04+0000 web01.lab sshd[4120]: Failed password for invalid user admin from 198.51.100.22 port 49152 ssh2",
+          "defenderSees": "Auditd and journald log local console queries; SIEM correlates failed-then-succeeded logins from the same source IP."
+        },
+        {
+          "cmd": "awk '/198\\.51\\.100\\.22/ {print $1, $2, $3, $9, $11}' /var/log/auth.log | head -n 5",
+          "explain": "Check whether a flagged source IP appears only once or shows repeated attempts across multiple usernames and hosts.",
+          "defenderSees": "Read-only inspection on a central log mirror preserves original endpoint log integrity."
+        }
+      ]
+    },
+    {
+      "name": "SOAR enrichment & hunting hypotheses",
+      "commands": [
+        {
+          "cmd": "curl -s -X POST https://soar.internal/api/v1/enrich -H \"Content-Type: application/json\" -d '{\"indicator\":\"203.0.113.88\",\"type\":\"ipv4\"}'",
+          "explain": "Trigger an automated SOAR enrichment lookup (asset owner, GeoIP/ASN, internal blocklist) before deciding whether to escalate or close.",
+          "output": "{\"indicator\":\"203.0.113.88\",\"internal_asset\":false,\"threat_feed_hits\":2,\"recommended_action\":\"escalate_tier2\"}",
+          "defenderSees": "SOAR audit trails log the analyst ID, playbook run, enrichment outputs, and ticket state transition."
+        },
+        {
+          "cmd": "siem-cli hunt --query \"event.category:process AND host.name:*.lab AND NOT process.parent.name:(systemd OR sshd)\" --window 24h",
+          "explain": "Run a hypothesis-driven hunt looking for unusual parent-child process relationships that signature alerts may miss.",
+          "defenderSees": "SIEM query auditing logs every analyst search against production indices for compliance and hunt metrics."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Correlating logs from hosts in mixed local timezones without enforcing UTC and NTP sync",
+    "Closing an alert as a false positive solely because a service account or internal IP (10.10.x.x) triggered it",
+    "Configuring SOAR playbooks to auto-block critical gateways or domain controllers without human approval gates",
+    "Writing vague threat-hunting queries instead of testing a clear, measurable hypothesis tied to telemetry"
+  ],
+  "defence": [
+    "Enforce authenticated NTP synchronisation across all endpoints, firewalls, and SIEM collectors with UTC logging per NIST SP 800-92",
+    "Normalise multi-vendor logs into a consistent schema (source IP, destination IP, user, outcome) before writing correlation rules",
+    "Follow a repeatable Tier-1 checklist: validate scope, gather surrounding timeline context, enrich via SOAR, and document disposition",
+    "Feed confirmed false positives and hunt findings back into detection tuning to reduce alert fatigue"
+  ],
+  "relatedLessons": [
+    "soc-logs-and-sources",
+    "soc-siem-basics",
+    "soc-alert-triage",
+    "soc-soar-and-automation",
+    "soc-threat-hunting-and-intel"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/92/final",
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://learn.microsoft.com/en-us/azure/sentinel/investigate-incidents"
+  ],
+  "lastReviewed": "2026-11-30"
+}

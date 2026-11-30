@@ -1,0 +1,1074 @@
+{
+  "id": "crypto-digital-signatures",
+  "route": "cryptography/digital-signatures",
+  "module": "cryptography",
+  "submodule": "",
+  "title": "Cryptography: Digital Signatures & Authenticity",
+  "description": "Learn how digital signatures combine cryptographic hashes with private-key signing and public-key verification using ECDSA and Ed25519 to guarantee authenticity, integrity, and non-repudiation.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's release mirror and core servers, 10.10.30.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Defense Evasion",
+      "techniqueId": "T1553",
+      "techniqueName": "Subvert Trust Controls",
+      "url": "https://attack.mitre.org/techniques/T1553/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1565",
+      "techniqueName": "Data Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1565/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Proving Who Built an Orbit Bank Update",
+      "metrics": [
+        {
+          "label": "FILE CHECKSUM",
+          "value": "SHA-256 Only"
+        },
+        {
+          "label": "AUTHOR PROOF",
+          "value": "Missing"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "release-zone",
+          "label": "Orbit Bank Update Pipeline · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "builder",
+          "kind": "laptop",
+          "label": "Release Builder",
+          "sub": "192.168.56.30",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "mirror",
+          "kind": "server",
+          "label": "Update Mirror",
+          "sub": "updates.orbitbank.lab",
+          "x": 400,
+          "y": 225
+        },
+        {
+          "id": "prod",
+          "kind": "server",
+          "label": "Core API Server",
+          "sub": "10.10.30.10",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "builder",
+          "to": "mirror"
+        },
+        {
+          "from": "mirror",
+          "to": "prod"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "mirror",
+          "to": "prod",
+          "pill": "app.tar.gz + sha256",
+          "tone": "blue",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "THE TRUST GAP",
+          "text": "SHA-256 catches accidental bit flips.\nBut anyone altering the mirror can recompute\na matching SHA-256! Who actually signed it?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:30:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Core API Server 10.10.30.10 fetched update package from updates.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's Core API Server pulls monthly software packages from updates.orbitbank.lab. A plain SHA-256 checksum confirms the file downloaded cleanly, yet anyone who modifies a mirror could replace both the file and its checksum. Our server needs cryptographic proof of who published the update."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Authenticity, Integrity & Non-Repudiation",
+      "metrics": [
+        {
+          "label": "SIGN KEY",
+          "value": "Private Key"
+        },
+        {
+          "label": "VERIFY KEY",
+          "value": "Public Key"
+        },
+        {
+          "label": "GUARANTEES",
+          "value": "3 Pillars"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sig-zone",
+          "label": "Digital Signature Key Roles",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "signer",
+          "kind": "laptop",
+          "label": "Release Signer",
+          "sub": "signs with Private Key",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "seal",
+          "kind": "cloud",
+          "label": "Digital Signature",
+          "sub": "bound to data + key",
+          "x": 400,
+          "y": 205,
+          "tone": "beige"
+        },
+        {
+          "id": "verifier",
+          "kind": "server",
+          "label": "Core API Server",
+          "sub": "verifies with Public Key",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "signer",
+          "to": "seal"
+        },
+        {
+          "from": "seal",
+          "to": "verifier"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "signer",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "signer",
+          "to": "verifier",
+          "pill": "Package + Signature",
+          "tone": "green",
+          "duration": 2.4
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "THREE GUARANTEES",
+          "text": "1. Authenticity: only private key holder signed it\n2. Integrity: any byte edit breaks verification\n3. Non-Repudiation: signer cannot deny signing",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:31:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Signature verified against pinned Orbit Bank release public key"
+        }
+      ],
+      "narration": {
+        "en": "Digital signatures reverse the roles of asymmetric keys compared to encryption. Only the author's private key can create a signature, while anyone can verify it using the public key. One check proves authenticity, catches tampering, and provides non-repudiation so the signer cannot disown a signed record."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Hash-Then-Sign with ECDSA and Ed25519",
+      "metrics": [
+        {
+          "label": "PATTERN",
+          "value": "Hash-then-Sign"
+        },
+        {
+          "label": "MODERN ALG",
+          "value": "Ed25519"
+        },
+        {
+          "label": "SIG LENGTH",
+          "value": "64 bytes"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sign-zone",
+          "label": "Signer: Hash + Sign",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "verify-zone",
+          "label": "Verifier: Re-Hash + Check",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "builder",
+          "kind": "laptop",
+          "label": "Release Builder",
+          "sub": "Hash(file) -> Sign(priv)",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "verifier",
+          "kind": "server",
+          "label": "Sig Verifier",
+          "sub": "Ed25519 / ECDSA",
+          "x": 495,
+          "y": 225
+        },
+        {
+          "id": "prod",
+          "kind": "server",
+          "label": "Core API Server",
+          "sub": "installs if VALID",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "builder",
+          "to": "verifier"
+        },
+        {
+          "from": "verifier",
+          "to": "prod"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "builder",
+          "to": "verifier",
+          "pill": "artifact + 64B Ed25519 sig",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "verifier",
+          "to": "prod",
+          "pill": "VALID -> deploy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ED25519 / ECDSA (FIPS 186-5)",
+          "text": "Sign:   sig = Sign(privateKey, Hash(file))\nVerify: Verify(publicKey, Hash(file), sig)\nEd25519 (RFC 8032): deterministic, no nonce bug",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.0,
+          "timestamp": "09:32:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Ed25519 verification succeeded (RFC 8032 / FIPS 186-5)"
+        }
+      ],
+      "narration": {
+        "en": "Instead of signing gigabytes of data directly, systems use Hash-then-Sign. The builder hashes the package and signs that compact digest with ECDSA or Ed25519. Ed25519 is widely preferred today because it is fast, compact, and deterministic, avoiding random-nonce mistakes that can leak ECDSA private keys."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Tampered Artifact & Untrusted Key Substitution",
+      "metrics": [
+        {
+          "label": "SIG CHECK",
+          "value": "Failed"
+        },
+        {
+          "label": "TRUST STATE",
+          "value": "Untrusted"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "prod-zone",
+          "label": "Production Target · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Tampered Mirror",
+          "sub": "192.168.56.99",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "Verify Gate",
+          "sub": "checks pinned pubkey",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "prod",
+          "kind": "server",
+          "label": "Core API Server",
+          "sub": "10.10.30.10",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "trust store telemetry",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "prod",
+          "dashed": true
+        },
+        {
+          "from": "gate",
+          "to": "siem",
+          "dashed": true,
+          "label": "alerts"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "gate",
+          "pill": "altered pkg + bad sig",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "block",
+          "target": "gate",
+          "pill": "sig mismatch!",
+          "view": "attacker"
+        },
+        {
+          "at": 2.4,
+          "action": "metric",
+          "index": 1,
+          "value": "Rejected",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIGNATURE MISMATCH",
+          "tone": "alert",
+          "text": "Modified binary -> Hash(file) changes\nVerify(pinnedPubKey, file, sig) -> FALSE\nSpoofed key also fails pinned trust check!",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "gate",
+          "to": "siem",
+          "pill": "alert: invalid signature",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Release signature check failed\nHost=10.10.30.10 KeyID=unknown\nAction: Deployment halted & SOC notified",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:33:02",
+          "source": "system",
+          "severity": "warn",
+          "message": "Signature verification failed on app.tar.gz from 192.168.56.99"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:33:04",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Alert: Untrusted artifact or key substitution attempt blocked on 10.10.30.10",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Suppose an adversary alters an update or tries to substitute a rogue signing key. Because the verifier checks the file against Orbit Bank's pinned public key, any modification or unauthorized key causes verification to fail instantly. Flip to Defender View to watch the SIEM log the blocked deployment."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing Trust Stores & Failed Verifications",
+      "metrics": [
+        {
+          "label": "REJECTED PKGS",
+          "value": "2"
+        },
+        {
+          "label": "TRUST STORE",
+          "value": "Monitored"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mirror",
+          "kind": "server",
+          "label": "Update Mirror",
+          "sub": "updates.orbitbank.lab",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "Verify Gate",
+          "sub": "fail-closed check",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "prod",
+          "kind": "server",
+          "label": "Core API Server",
+          "sub": "10.10.30.10",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "HSM & trust logs",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "mirror",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "prod"
+        },
+        {
+          "from": "gate",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "mirror",
+          "to": "gate",
+          "pill": "bad sig / keyring edit",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "gate",
+          "to": "siem",
+          "pill": "T1553 trust alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM DETECTION",
+          "tone": "alert",
+          "text": "Watch two high-signal events:\n1. Any Ed25519/ECDSA verification failure\n2. Unexpected edits to trusted keyring / CA store",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:34:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Invalid webhook signature rejected by Core API gateway (10.10.30.10)"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "09:34:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Audit alert: read-only check flagged attempted write to /etc/apt/keyrings"
+        }
+      ],
+      "narration": {
+        "en": "Defenders monitor both ends of signature trust. Gateways and updaters immediately log failed Ed25519 or ECDSA checks, while host audit logs raise a critical alert if anyone attempts to add an unapproved public key or root certificate to a system trust store."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "HSM Key Custody, Ed25519 & Fail-Closed Checks",
+      "metrics": [
+        {
+          "label": "KEY CUSTODY",
+          "value": "HSM Sealed"
+        },
+        {
+          "label": "SIGNING ALG",
+          "value": "Ed25519"
+        },
+        {
+          "label": "POLICY",
+          "value": "Fail-Closed"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened Signing & Verification Flow",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hsm",
+          "kind": "server",
+          "label": "Orbit HSM",
+          "sub": "private key locked",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "gate",
+          "kind": "firewall",
+          "label": "Fail-Closed Gate",
+          "sub": "pinned Ed25519 key",
+          "x": 385,
+          "y": 225,
+          "progress": {
+            "label": "trust enforcement",
+            "value": 45
+          }
+        },
+        {
+          "id": "prod",
+          "kind": "server",
+          "label": "Core API Server",
+          "sub": "verified artifacts only",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hsm",
+          "to": "gate"
+        },
+        {
+          "from": "gate",
+          "to": "prod"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "hsm",
+          "to": "gate",
+          "pill": "HSM Ed25519 sig",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "gate",
+          "pill": "block unsigned"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "gate",
+          "value": 100,
+          "label": "trust enforcement"
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "gate",
+          "to": "prod",
+          "pill": "trusted deploy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Store signing private keys inside HSM/KMS\n2. Prefer Ed25519 (RFC 8032 / FIPS 186-5)\n3. Enforce fail-closed check with pinned pubkeys",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:35:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Signing policy: private key export disabled; HSM attestation required"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "09:35:04",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Fail-closed signature check verified signed release before rollout"
+        }
+      ],
+      "narration": {
+        "en": "Strong signing architecture relies on three controls. Lock signing private keys inside an HSM so they can never be copied out, prefer deterministic Ed25519 signatures, and enforce fail-closed verification against pinned public keys before any code or token is trusted."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Signature Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Defense Evasion",
+          "techniqueId": "T1553",
+          "techniqueName": "Subvert Trust Controls",
+          "url": "https://attack.mitre.org/techniques/T1553/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1565",
+          "techniqueName": "Data Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1565/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Trust Bypass / Tamper",
+          "sub": "T1553 · T1565",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1553 & T1565",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "revokes rogue key",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1553 / T1565",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1553 Subvert Trust Controls -> Audit CAs/Keyrings\nT1565 Data Manipulation -> Pin Ed25519 Pubkeys",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:36:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped signature verification alerts to MITRE ATT&CK T1553 & T1565"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, adding rogue root certificates or altering trust policies maps to T1553 Subvert Trust Controls. Altering payloads or binaries maps to T1565 Data Manipulation. Enforcing HSM-backed signatures and monitoring trust stores catches both early."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Sign with Private, Verify with Public",
+      "metrics": [
+        {
+          "label": "SIGN",
+          "value": "Private Key"
+        },
+        {
+          "label": "VERIFY",
+          "value": "Public Key"
+        },
+        {
+          "label": "STANDARD",
+          "value": "FIPS 186-5"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hash",
+          "kind": "laptop",
+          "label": "Hash Data",
+          "sub": "compact digest",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "sign",
+          "kind": "server",
+          "label": "HSM Private Sign",
+          "sub": "Ed25519 / ECDSA",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "verify",
+          "kind": "firewall",
+          "label": "Public Verification",
+          "sub": "authenticity + trust",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hash",
+          "to": "sign"
+        },
+        {
+          "from": "sign",
+          "to": "verify"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "hash",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "sign",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "verify",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Hash-then-Sign proves author & integrity\n2. Private key signs; public key verifies\n3. Ed25519 + HSM custody prevents key leaks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:37:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for digital signatures quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: digital signatures hash a message and sign the digest with a private key. Anyone holding the matching public key can verify authenticity, integrity, and non-repudiation. Combining Ed25519, HSM key protection, and fail-closed checks keeps Orbit Bank's software and APIs trustworthy."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which key creates a digital signature, and which key verifies it?",
+      "options": [
+        "The signer's private key creates the signature, and the signer's public key verifies it",
+        "The verifier's public key creates the signature, and a shared AES key verifies it",
+        "The signer's public key creates the signature, and anyone's private key verifies it",
+        "A SHA-256 salt creates the signature without asymmetric keys"
+      ],
+      "answer": 0,
+      "why": "Only the owner of the private key can produce a valid signature, while anyone holding the corresponding public key can verify it."
+    },
+    {
+      "q": "What three guarantees does a valid digital signature provide?",
+      "options": [
+        "Compression, speed, and DNS caching",
+        "Authenticity, integrity, and non-repudiation",
+        "Confidentiality, availability, and port forwarding",
+        "Encryption, salting, and rate limiting"
+      ],
+      "answer": 1,
+      "why": "Digital signatures prove who signed the data (authenticity), confirm nothing changed (integrity), and prevent the signer from denying the signature (non-repudiation)."
+    },
+    {
+      "q": "Why is a plain SHA-256 checksum alone insufficient to prove who published a software release?",
+      "options": [
+        "SHA-256 only works on text files under 1 KB",
+        "Anyone who replaces a file on a mirror can also publish a newly computed SHA-256 checksum for the tampered file",
+        "SHA-256 digests are encrypted with the uploader's password",
+        "SHA-256 changes randomly every time you run it"
+      ],
+      "answer": 1,
+      "why": "A plain hash detects accidental corruption, whereas a digital signature binds the digest to a secret private key controlled only by the trusted publisher."
+    },
+    {
+      "q": "Why is Ed25519 (RFC 8032 / FIPS 186-5) often preferred over classic randomized ECDSA?",
+      "options": [
+        "Ed25519 skips hashing entirely",
+        "Ed25519 is deterministic and avoids private-key leaks caused by weak or reused random nonces",
+        "Ed25519 uses symmetric 128-bit keys",
+        "Ed25519 turns every public key into a password hash"
+      ],
+      "answer": 1,
+      "why": "In classic ECDSA, a weak or repeated per-signature random nonce leaks the private key; Ed25519 derives signing parameters deterministically."
+    }
+  ],
+  "glossary": [
+    "Digital Signature",
+    "Non-Repudiation",
+    "Authenticity",
+    "ECDSA",
+    "Ed25519",
+    "Hash-then-Sign",
+    "Artifact Signing",
+    "Certificate Authority",
+    "Integrity"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/fips/186-5/final",
+    "https://datatracker.ietf.org/doc/html/rfc8032",
+    "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+    "https://attack.mitre.org/techniques/T1553/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/fips/186-5/final",
+    "https://datatracker.ietf.org/doc/html/rfc8032",
+    "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+    "https://attack.mitre.org/techniques/T1553/",
+    "https://attack.mitre.org/techniques/T1565/"
+  ]
+}

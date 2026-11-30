@@ -1,0 +1,1102 @@
+{
+  "id": "networking-tls-and-vpns",
+  "route": "networking/tls-and-vpns",
+  "module": "networking",
+  "title": "Networking: TLS Handshake & VPN Tunnels",
+  "description": "Trace how TLS 1.3 authenticates servers with X.509 certificates and 1-RTT key exchange, how WireGuard and IPsec VPNs encapsulate traffic, and why split-tunneling requires endpoint posture checks.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank remote engineer connecting over WireGuard/IPsec VPN to core.orbitbank.internal (10.10.30.80)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1133",
+      "techniqueName": "External Remote Services",
+      "url": "https://attack.mitre.org/techniques/T1133/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Remote Access to Orbit Bank's Core",
+      "metrics": [
+        {
+          "label": "HANDSHAKE",
+          "value": "TLS 1.3"
+        },
+        {
+          "label": "VPN MODE",
+          "value": "TUNNEL"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "remote-edge",
+          "label": "Remote Workstation · Untrusted Transit",
+          "x": 40,
+          "y": 128,
+          "width": 310,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "bank-enclave",
+          "label": "Orbit Bank Enclave · 10.10.30.0/24",
+          "x": 380,
+          "y": 115,
+          "width": 375,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Engineer Laptop",
+          "sub": "192.0.2.44",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "VPN Gateway",
+          "sub": "198.51.100.10",
+          "x": 455,
+          "y": 265
+        },
+        {
+          "id": "core",
+          "kind": "server",
+          "label": "Internal Admin App",
+          "sub": "10.10.30.80:443",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "vpn",
+          "label": "encrypted tunnel"
+        },
+        {
+          "from": "vpn",
+          "to": "core"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "laptop",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "laptop",
+          "to": "vpn",
+          "pill": "VPN Handshake",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "vpn",
+          "to": "core",
+          "pill": "TLS 1.3 :443",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "REMOTE ACCESS LAB",
+          "text": "Remote Peer: 192.0.2.44 -> VPN Gateway: 198.51.100.10\nProtected Enclave: 10.10.30.0/24",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:00:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "Remote engineer initiating VPN + TLS session to Orbit Bank core"
+        }
+      ],
+      "narration": {
+        "en": "When an Orbit Bank engineer works remotely, their traffic crosses untrusted networks before reaching internal servers. Two cryptographic layers protect that journey: TLS secures individual application sessions, while a VPN tunnel encrypts whole IP packets between the laptop and the corporate gateway."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "TLS 1.3 Handshake and Certificates",
+      "metrics": [
+        {
+          "label": "ROUND TRIPS",
+          "value": "1-RTT"
+        },
+        {
+          "label": "KEY EXCHANGE",
+          "value": "ECDHE"
+        },
+        {
+          "label": "FORWARD SECRECY",
+          "value": "YES"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tls-zone",
+          "label": "TLS 1.3 Handshake · RFC 8446",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "TLS Client",
+          "sub": "sends ClientHello + key_share",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "ca",
+          "kind": "cloud",
+          "label": "Trusted CA Chain",
+          "sub": "verifies X.509 cert",
+          "x": 405,
+          "y": 175
+        },
+        {
+          "id": "server",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "10.10.30.80:443",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "server"
+        },
+        {
+          "from": "client",
+          "to": "ca",
+          "dashed": true,
+          "label": "trust store"
+        },
+        {
+          "from": "server",
+          "to": "ca",
+          "dashed": true,
+          "label": "issued by"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "server",
+          "pill": "ClientHello + key_share",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "server",
+          "to": "client",
+          "pill": "ServerHello + Cert + Finished",
+          "tone": "green",
+          "duration": 2.4
+        },
+        {
+          "at": 4.6,
+          "action": "flow",
+          "from": "client",
+          "to": "server",
+          "pill": "Finished + App Data",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TLS 1.3 (RFC 8446)",
+          "text": "1-RTT setup: key_share sent in ClientHello\nEphemeral ECDHE guarantees Forward Secrecy (no static RSA)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:10",
+          "source": "web",
+          "severity": "info",
+          "message": "TLS 1.3 negotiated (TLS_AES_256_GCM_SHA384); X.509 cert chain valid"
+        }
+      ],
+      "narration": {
+        "en": "Under RFC 8446, TLS 1.3 trims the handshake down to one round trip. The client opens with ClientHello and its ephemeral key share right away. The server replies with its key share, an X.509 certificate signed by a trusted Certificate Authority, and encrypted Finished messages—giving every session forward secrecy."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "WireGuard vs IPsec VPN Tunnels",
+      "metrics": [
+        {
+          "label": "LAYER",
+          "value": "L3 TUNNEL"
+        },
+        {
+          "label": "WIREGUARD",
+          "value": "UDP + NOISE"
+        },
+        {
+          "label": "IPSEC",
+          "value": "IKEv2 + ESP"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vpn-tunnel",
+          "label": "Encrypted Layer 3 Tunnel · Virtual Interface",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "VPN Client (wg0)",
+          "sub": "10.66.0.12",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "router",
+          "kind": "router",
+          "label": "Transit ISP",
+          "sub": "sees only outer UDP/ESP",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "Orbit VPN Gateway",
+          "sub": "decapsulates -> 10.10.30.0/24",
+          "x": 655,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "router"
+        },
+        {
+          "from": "router",
+          "to": "vpn"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "laptop",
+          "to": "router",
+          "pill": "Outer UDP [Inner IP]",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "router",
+          "to": "vpn",
+          "pill": "AEAD Encrypted Frame",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "VPN ENCAPSULATION",
+          "tone": "defence",
+          "text": "IPsec (RFC 4301 / NIST SP 800-77): IKEv2 + ESP tunnel mode\nWireGuard: UDP + Noise_IKpsk2 + ChaCha20-Poly1305 / Curve25519",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:15",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Peer authenticated via public key; inner packet routed to 10.10.30.80"
+        }
+      ],
+      "narration": {
+        "en": "While TLS protects one app stream at a time, a Layer 3 VPN wraps entire IP packets inside an encrypted outer header. Traditional IPsec uses IKEv2 to agree on Security Associations and ESP to encrypt packets. WireGuard takes a minimalist approach over UDP, pairing static public keys with fixed modern ciphers for fast roaming."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Split-Tunnel Exposure & Rogue Certs",
+      "metrics": [
+        {
+          "label": "SPLIT TUNNEL",
+          "value": "ENABLED"
+        },
+        {
+          "label": "POSTURE CHECK",
+          "value": "MISSING"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dual-path",
+          "label": "Dual-Homed Risk · Corporate Tunnel + Local Untrusted Wi-Fi",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Split-Tunnel Host",
+          "sub": "10.66.0.12 + Wi-Fi",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Local Rogue Node",
+          "sub": "untrusted Wi-Fi",
+          "x": 385,
+          "y": 185
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "VPN Gateway",
+          "sub": "10.10.30.0/24",
+          "x": 650,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "correlates VPN & EDR",
+          "x": 430,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "rogue",
+          "dashed": true,
+          "label": "direct local path"
+        },
+        {
+          "from": "laptop",
+          "to": "vpn",
+          "label": "corporate tunnel"
+        },
+        {
+          "from": "vpn",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "laptop",
+          "pill": "local probe / MitM",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "laptop",
+          "to": "vpn",
+          "pill": "bridges into enclave",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 2,
+          "value": "UNCHECKED",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SPLIT-TUNNEL RISK",
+          "tone": "alert",
+          "text": "If split tunneling lets an unverified endpoint talk to\nboth untrusted Wi-Fi and 10.10.30.0/24, it acts as a bridge.",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "vpn",
+          "to": "siem",
+          "pill": "non-compliant peer",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "3",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: VPN session 10.66.0.12 missing disk encryption & EDR\nGeo/ASN jump detected since last login",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:04:05",
+          "source": "auth",
+          "severity": "warn",
+          "message": "VPN session established without verified device posture certificate",
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:04:07",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Split-tunnel DNS leak + suspicious local subnet traffic flagged on 10.66.0.12",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Even strong encryption cannot fix a risky endpoint or misrouted tunnel. With split tunneling enabled, a laptop stays connected to untrusted local Wi-Fi while holding an open path into Orbit Bank's core. Flip to Defender View to see how posture telemetry spots unverified devices or suspicious certificate mismatches."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Monitoring Handshakes, Certs & VPN Posture",
+      "metrics": [
+        {
+          "label": "TLS VERSION",
+          "value": "1.3 ONLY"
+        },
+        {
+          "label": "POSTURE FAIL",
+          "value": "1 HOST"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · VPN & TLS Observability",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Remote Host",
+          "sub": "192.0.2.44",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "VPN + NAC Gate",
+          "sub": "checks posture & cert",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "core",
+          "kind": "server",
+          "label": "Core Portal",
+          "sub": "10.10.30.80",
+          "x": 655,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates logs",
+          "x": 540,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "vpn"
+        },
+        {
+          "from": "vpn",
+          "to": "core"
+        },
+        {
+          "from": "vpn",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth + posture"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "laptop",
+          "to": "vpn",
+          "pill": "TLS 1.0 / stale cert",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "vpn",
+          "to": "siem",
+          "pill": "policy alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "POSTURE & TLS TELEMETRY",
+          "tone": "alert",
+          "text": "Watch for: legacy TLS 1.0/1.1 attempts, expired X.509 certs,\nfailed MFA, and endpoints missing EDR health tokens.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:05:11",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Deprecated TLS 1.1 ClientHello rejected at gateway (NIST SP 800-52 Rev. 2)"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:05:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Posture check failed for peer 192.0.2.44: firewall disabled on client"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's SOC pairs VPN authentication logs with TLS metadata and device posture checks. Any attempt to negotiate legacy TLS 1.0 or 1.1 is rejected and logged, and endpoints with outdated patches or disabled host firewalls are quarantined before reaching internal servers."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Full-Tunnel Policy, MFA & Posture Enforcement",
+      "metrics": [
+        {
+          "label": "TLS BASELINE",
+          "value": "1.3 / 1.2+"
+        },
+        {
+          "label": "TUNNEL",
+          "value": "FULL + DNS"
+        },
+        {
+          "label": "POSTURE",
+          "value": "VERIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-vpn",
+          "label": "Zero-Trust VPN Gate · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Compliant Laptop",
+          "sub": "MFA + EDR healthy",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "Hardened VPN Gate",
+          "sub": "full tunnel + MFA",
+          "x": 385,
+          "y": 245,
+          "progress": {
+            "label": "posture & crypto checks",
+            "value": 40
+          }
+        },
+        {
+          "id": "core",
+          "kind": "server",
+          "label": "Internal Admin App",
+          "sub": "least-privilege ACL",
+          "x": 655,
+          "y": 245
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "vpn"
+        },
+        {
+          "from": "vpn",
+          "to": "core"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "laptop",
+          "to": "vpn",
+          "pill": "MFA + Device Cert",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "vpn",
+          "value": 100,
+          "label": "posture & crypto checks"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "vpn",
+          "to": "core",
+          "pill": "Scoped 443 only",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "HARDENING CHECKLIST",
+          "tone": "defence",
+          "text": "1. TLS 1.3 (or FIPS TLS 1.2) + automated cert rotation\n2. Full-tunnel routing (0.0.0.0/0) for privileged roles\n3. Phishing-resistant MFA + endpoint posture gate",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:07:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "Device posture PASS + FIDO2 MFA verified; full-tunnel WireGuard session active"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "11:07:03",
+          "source": "firewall",
+          "severity": "info",
+          "message": "ACL grants access strictly to 10.10.30.80:443"
+        }
+      ],
+      "narration": {
+        "en": "Strong remote access combines cryptography with policy. Enforce TLS 1.3 with automated certificate rotation, disable split tunneling for privileged admin roles so all traffic passes inspection, and require both phishing-resistant MFA and a live device posture check before opening internal routes."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Remote Access & AiTM Risks",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0001 / TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "T1133 / T1557"
+        },
+        {
+          "label": "MITIGATION",
+          "value": "M1032 / M1041"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1133",
+          "techniqueName": "External Remote Services",
+          "url": "https://attack.mitre.org/techniques/T1133/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Remote Abuse / AiTM",
+          "sub": "T1133 · T1557",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Analytics",
+          "sub": "tracks VPN + TLS logs",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "Hardened Gateway",
+          "sub": "M1032 MFA + M1041 TLS",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "vpn"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1133 / T1557",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "vpn",
+          "pill": "M1032 + M1041",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1133 External Remote Services -> M1032 MFA + Posture\nT1557 AiTM -> M1041 TLS 1.3 + Certificate Validation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:08:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped VPN and TLS controls to MITRE ATT&CK T1133 and T1557"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, abusing VPN portals or remote gateways maps to T1133 External Remote Services, while intercepting traffic maps to T1557 Adversary-in-the-Middle. Enforcing MFA (M1032), strict TLS 1.3 encryption (M1041), and network segmentation closes both paths."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Trusted Tunnels End to End",
+      "metrics": [
+        {
+          "label": "TLS 1.3",
+          "value": "1-RTT + PFS"
+        },
+        {
+          "label": "VPN",
+          "value": "FULL TUNNEL"
+        },
+        {
+          "label": "POSTURE",
+          "value": "ENFORCED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Healthy Endpoint",
+          "sub": "MFA + Posture OK",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "VPN & TLS Gate",
+          "sub": "WireGuard / IPsec",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "core",
+          "kind": "server",
+          "label": "Orbit Bank Core",
+          "sub": "scoped access",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "vpn"
+        },
+        {
+          "from": "vpn",
+          "to": "core"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "laptop",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "vpn",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "core",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. TLS 1.3 (RFC 8446) uses 1-RTT ECDHE + X.509 certs\n2. WireGuard & IPsec encrypt L3 packets across untrusted links\n3. Pair full-tunnel routing with MFA and device posture checks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:09:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for TLS and VPN knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: TLS 1.3 protects application sessions in one round trip with forward secrecy and verified X.509 certificates. VPN tunnels like WireGuard and IPsec shield entire IP packets across untrusted networks. Combining full-tunnel policies, MFA, and device posture checks keeps Orbit Bank's remote access resilient."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What key efficiency and security improvement did TLS 1.3 (RFC 8446) introduce compared to older TLS versions?",
+      "options": [
+        "It sends passwords in plaintext to speed up connections",
+        "It completes a standard handshake in 1-RTT and mandates ephemeral key exchange for forward secrecy",
+        "It removes X.509 certificate verification from web browsers",
+        "It replaces TCP port 443 with ICMP echo packets"
+      ],
+      "answer": 1,
+      "why": "TLS 1.3 sends a key_share in the initial ClientHello for a 1-RTT handshake and removes static RSA key exchange so all sessions get forward secrecy."
+    },
+    {
+      "q": "How does a Layer 3 VPN tunnel such as WireGuard or IPsec ESP protect traffic across a public coffee-shop network?",
+      "options": [
+        "By encapsulating and encrypting the entire inner IP packet inside an outer packet",
+        "By disabling DNS resolution on the laptop",
+        "By converting all traffic into unencrypted HTTP GET requests",
+        "By broadcasting ARP replies across the internet"
+      ],
+      "answer": 0,
+      "why": "Layer 3 VPNs wrap the original IP packet in an encrypted payload with a new outer header addressed to the VPN gateway, hiding internal destinations and data."
+    },
+    {
+      "q": "Why can split-tunnel VPN configurations increase risk for sensitive administrative access?",
+      "options": [
+        "Split tunneling forces all traffic through the corporate firewall",
+        "A device simultaneously connected to untrusted local networks and the internal VPN can bridge threats or bypass inspection",
+        "Split tunneling prevents TLS 1.3 certificates from expiring",
+        "Split tunneling disables endpoint disk encryption automatically"
+      ],
+      "answer": 1,
+      "why": "With split tunneling, non-corporate traffic bypasses corporate DNS/firewall controls, exposing the dual-homed endpoint to local threats while connected to internal subnets."
+    },
+    {
+      "q": "Which combination best hardens Orbit Bank's VPN gateway against MITRE ATT&CK T1133 (External Remote Services)?",
+      "options": [
+        "Shared static passwords and legacy TLS 1.0 support",
+        "Phishing-resistant MFA, device posture checks, and least-privilege network ACLs",
+        "Allowing all remote peers to reach the database subnet directly",
+        "Turning off VPN authentication logs to improve throughput"
+      ],
+      "answer": 1,
+      "why": "Requiring MFA, verifying device health/posture, and scoping access with least-privilege ACLs prevents stolen passwords or unhealthy laptops from reaching core servers."
+    }
+  ],
+  "glossary": [
+    "TLS",
+    "Forward Secrecy",
+    "X.509 Certificate",
+    "VPN Tunnel",
+    "WireGuard",
+    "IPsec",
+    "Split Tunneling",
+    "Device Posture",
+    "MFA",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.rfc-editor.org/rfc/rfc8446",
+    "https://www.rfc-editor.org/rfc/rfc4301",
+    "https://csrc.nist.gov/publications/detail/sp/800-52/rev-2/final",
+    "https://csrc.nist.gov/publications/detail/sp/800-77/rev-1/final",
+    "https://attack.mitre.org/techniques/T1133/"
+  ],
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc8446",
+    "https://www.rfc-editor.org/rfc/rfc4301",
+    "https://csrc.nist.gov/publications/detail/sp/800-52/rev-2/final",
+    "https://csrc.nist.gov/publications/detail/sp/800-77/rev-1/final",
+    "https://attack.mitre.org/techniques/T1133/"
+  ]
+}

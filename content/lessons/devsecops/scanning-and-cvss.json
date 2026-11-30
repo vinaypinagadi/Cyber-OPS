@@ -1,0 +1,1095 @@
+{
+  "id": "devsecops-scanning-and-cvss",
+  "route": "devsecops/scanning-and-cvss",
+  "module": "devsecops",
+  "submodule": "",
+  "title": "DevSecOps: Vulnerability Scanning & CVSS",
+  "description": "Learn how authenticated and unauthenticated vulnerability scanners assess Orbit Bank servers, and how CVSS v3.1/v4.0 scores combine with EPSS and CISA KEV context.",
+  "level": "beginner",
+  "scenario": "Orbit Bank staging subnet 10.20.40.0/24 and vulnerability management console",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Reconnaissance",
+      "techniqueId": "T1595.002",
+      "techniqueName": "Active Scanning: Vulnerability Scanning",
+      "url": "https://attack.mitre.org/techniques/T1595/002/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Weekly Vulnerability Assessment",
+      "metrics": [
+        {
+          "label": "HOSTS IN SCOPE",
+          "value": "3"
+        },
+        {
+          "label": "CVES TRACKED",
+          "value": "0"
+        },
+        {
+          "label": "KEV ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "staging-zone",
+          "label": "Orbit Bank Staging · 10.20.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scanner",
+          "kind": "laptop",
+          "label": "Vuln Scanner",
+          "sub": "10.20.40.5",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Staging Switch",
+          "sub": "VLAN 40",
+          "x": 385,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Web Portal",
+          "sub": "10.20.40.10",
+          "x": 635,
+          "y": 185
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Staging DB",
+          "sub": "10.20.40.30",
+          "x": 635,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "scanner",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "portal"
+        },
+        {
+          "from": "sw",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "scanner",
+          "duration": 2.4
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "portal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ASSESSMENT BRIEF",
+          "text": "Target: staging.orbitbank.lab (10.20.40.0/24)\nGoal: Find outdated packages & prioritise risk",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:00:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Scheduled assessment window opened for staging subnet 10.20.40.0/24"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's staging lab. Every week, the security team scans internal servers to spot outdated software before attackers do. Today we will learn how vulnerability scanners inspect hosts and how teams rank findings by real risk."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Authenticated vs Unauthenticated Scanning",
+      "metrics": [
+        {
+          "label": "SCAN MODE",
+          "value": "COMPARE"
+        },
+        {
+          "label": "CVES FOUND",
+          "value": "2 -> 9"
+        },
+        {
+          "label": "FALSE POSITIVES",
+          "value": "LOW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "unauth-zone",
+          "label": "Unauthenticated (External View)",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "auth-zone",
+          "label": "Authenticated (Credentialed SSH)",
+          "x": 410,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext-scan",
+          "kind": "laptop",
+          "label": "Network Probe",
+          "sub": "banners only",
+          "x": 140,
+          "y": 215
+        },
+        {
+          "id": "ext-web",
+          "kind": "server",
+          "label": "Portal Edge",
+          "sub": "TLS + HTTP header",
+          "x": 310,
+          "y": 310
+        },
+        {
+          "id": "cred-scan",
+          "kind": "laptop",
+          "label": "Credentialed Scan",
+          "sub": "read-only SSH key",
+          "x": 495,
+          "y": 215
+        },
+        {
+          "id": "int-host",
+          "kind": "server",
+          "label": "Web Portal Host",
+          "sub": "dpkg + configs",
+          "x": 655,
+          "y": 310
+        }
+      ],
+      "edges": [
+        {
+          "from": "ext-scan",
+          "to": "ext-web"
+        },
+        {
+          "from": "cred-scan",
+          "to": "int-host"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ext-scan",
+          "to": "ext-web",
+          "pill": "banner check",
+          "tone": "beige",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "cred-scan",
+          "to": "int-host",
+          "pill": "SSH package query",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "9"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SCAN DEPTH",
+          "text": "Unauthenticated: sees exposed ports & banners\nAuthenticated: inspects local packages & configs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:01:10",
+          "source": "web",
+          "severity": "info",
+          "message": "Unauthenticated probe saw HTTP banner only; 2 surface findings"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "09:01:15",
+          "source": "auth",
+          "severity": "info",
+          "message": "Scanner read-only SSH session queried package DB; 9 accurate CVEs found"
+        }
+      ],
+      "narration": {
+        "en": "An unauthenticated scan acts like an outsider knocking on front doors. It guesses software versions from public network banners, which misses hidden libraries and causes false alarms. An authenticated scan signs in with a read-only account to check exact installed packages and settings."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "CVE, CVSS v3.1/v4.0, EPSS & KEV Context",
+      "metrics": [
+        {
+          "label": "CVSS BASE",
+          "value": "7.5"
+        },
+        {
+          "label": "EPSS PROB",
+          "value": "0.89"
+        },
+        {
+          "label": "CISA KEV",
+          "value": "LISTED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "scoring-pipe",
+          "label": "Risk Context Pipeline · Orbit Bank AppSec",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cve",
+          "kind": "server",
+          "label": "CVE + CVSS",
+          "sub": "technical severity",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "intel",
+          "kind": "cloud",
+          "label": "EPSS + KEV Feeds",
+          "sub": "exploit likelihood",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "ticket",
+          "kind": "database",
+          "label": "Risk Priority",
+          "sub": "exposure + impact",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "cve",
+          "to": "intel"
+        },
+        {
+          "from": "intel",
+          "to": "ticket"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "cve",
+          "to": "intel",
+          "pill": "CVE-2026-0412",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "intel",
+          "to": "ticket",
+          "pill": "EPSS 0.89 + KEV",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PRIORITY FORMULA",
+          "text": "CVSS v3.1/v4.0: technical severity (0.0 - 10.0)\nEPSS: 30-day exploit chance | KEV: active attacks",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:02:04",
+          "source": "system",
+          "severity": "warn",
+          "message": "CVE-2026-0412 CVSS 7.5 enriched with EPSS 0.89 and CISA KEV active flag"
+        }
+      ],
+      "narration": {
+        "en": "Every tracked flaw receives a unique CVE identifier and a CVSS score from zero to ten. CVSS v3.1 and v4.0 measure technical severity, while v4.0 also adds Threat and Supplemental groups. Adding EPSS exploit probability and CISA's Known Exploited Vulnerabilities catalog turns raw scores into smart business priority."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Probing Exposed Services Without Context",
+      "metrics": [
+        {
+          "label": "FINDINGS",
+          "value": "2"
+        },
+        {
+          "label": "CVSS HIGH+",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "target-dmz",
+          "label": "Staging Edge · portal.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "attacker",
+          "label": "External Prober",
+          "sub": "198.51.100.44",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge WAF / FW",
+          "sub": "inspects probes",
+          "x": 380,
+          "y": 210
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Web Portal",
+          "sub": "10.20.40.10",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "alert correlation",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "portal",
+          "pill": "banner + version probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "portal",
+          "to": "probe",
+          "pill": "Server: nginx + old lib",
+          "tone": "beige",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "UNAUTH PROBE OUTPUT",
+          "text": "Target: portal.orbitbank.lab:443\nGuess: CVE-2026-0412 (CVSS 7.5) -> KEV target!",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "unapproved scanner IP",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "4",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "SIEM DETECTION",
+          "tone": "alert",
+          "text": "SRC=198.51.100.44 NOT IN approved_scanners\nProbe pattern: automated vulnerability check",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:04:12",
+          "source": "web",
+          "severity": "warn",
+          "message": "Rapid HTTP header and path fingerprint probes from 198.51.100.44"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:04:13",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Unauthorised vulnerability scan detected from 198.51.100.44 (not 10.20.40.5)",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "An external attacker does not wait for internal credentials. They probe exposed web banners looking for a known KEV flaw they can exploit right away. Switch to Defender View to watch Orbit Bank's firewall and SIEM flag probes coming from an unapproved IP."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Distinguishing Approved Scans from Threats",
+      "metrics": [
+        {
+          "label": "APPROVED IP",
+          "value": "10.20.40.5"
+        },
+        {
+          "label": "ROGUE PROBES",
+          "value": "4"
+        },
+        {
+          "label": "SIEM ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-monitor",
+          "label": "Orbit Bank SOC Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Unknown Prober",
+          "sub": "198.51.100.44",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "ids",
+          "kind": "firewall",
+          "label": "Edge IDS / WAF",
+          "sub": "signature match",
+          "x": 375,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "allowlist check",
+          "x": 635,
+          "y": 210
+        },
+        {
+          "id": "scanner",
+          "kind": "laptop",
+          "label": "Auth Scanner",
+          "sub": "10.20.40.5 (allowed)",
+          "x": 500,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "ids"
+        },
+        {
+          "from": "ids",
+          "to": "siem"
+        },
+        {
+          "from": "scanner",
+          "to": "siem",
+          "dashed": true,
+          "label": "ticketed"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "ids",
+          "pill": "vuln probe burst",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "ids",
+          "to": "siem",
+          "pill": "alert: rogue scan",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "IF scanner_ip != 10.20.40.5 AND uri_probing > 25/min\nTHEN raise Case #OB-214 (Unapproved Recon)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:05:01",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Known vulnerability scanner signature matched from 198.51.100.44"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:05:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Source IP 198.51.100.44 lacks active scan ticket; escalated to SOC"
+        }
+      ],
+      "narration": {
+        "en": "Defenders tell friendly scans apart from hostile reconnaissance using an approved scanner allowlist. When probes match automated check signatures from an unlisted IP, the IDS and SIEM raise a high-confidence alert immediately."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Prioritising Fixes Beyond Raw CVSS Scores",
+      "metrics": [
+        {
+          "label": "NOISE CUT",
+          "value": "78%"
+        },
+        {
+          "label": "KEV SLA",
+          "value": "24H"
+        },
+        {
+          "label": "RISK",
+          "value": "CONTROLLED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "triage-zone",
+          "label": "Risk-Based Vulnerability Triage",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "raw",
+          "kind": "server",
+          "label": "Raw Findings",
+          "sub": "140 CVEs listed",
+          "x": 140,
+          "y": 250
+        },
+        {
+          "id": "engine",
+          "kind": "firewall",
+          "label": "Context Filter",
+          "sub": "CVSS + EPSS + KEV",
+          "x": 395,
+          "y": 250,
+          "progress": {
+            "label": "backlog filtered",
+            "value": 30
+          }
+        },
+        {
+          "id": "ops",
+          "kind": "user",
+          "label": "DevOps Queue",
+          "sub": "3 urgent KEV items",
+          "x": 645,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "from": "raw",
+          "to": "engine"
+        },
+        {
+          "from": "engine",
+          "to": "ops"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "raw",
+          "to": "engine",
+          "pill": "140 CVEs",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "engine",
+          "value": 95,
+          "label": "backlog filtered"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "engine",
+          "to": "ops",
+          "pill": "3 P1 tickets",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "TRIAGE POLICY",
+          "tone": "defence",
+          "text": "P1: KEV == true OR (CVSS >= 9.0 & public)\nP2: EPSS >= 0.50 & reachable\nSuppress unreachable false positives with proof",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Authenticated scan + EPSS/KEV filter narrowed 140 raw CVEs to 3 urgent fixes"
+        }
+      ],
+      "narration": {
+        "en": "Sorting vulnerabilities purely by Base CVSS overwhelms engineers with hundreds of alerts that attackers never exploit. Combining authenticated scan accuracy with EPSS probability, CISA KEV status, and internet exposure lets teams fix what truly matters first."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Vulnerability Discovery to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0043/01"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Reconnaissance",
+          "techniqueId": "T1595.002",
+          "techniqueName": "Active Scanning: Vulnerability Scanning",
+          "url": "https://attack.mitre.org/techniques/T1595/002/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "recon",
+          "kind": "attacker",
+          "label": "Vuln Probing",
+          "sub": "T1595.002",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detections",
+          "sub": "WAF + scanner allowlist",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "AppSec + SOC",
+          "sub": "blocks T1190 early",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "recon",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "recon",
+          "to": "siem",
+          "pill": "T1595.002 / T1190",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "KEV patch + WAF",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1595.002: Detect unapproved vuln sweeps\nT1190: Eliminate public KEV flaws before exploit",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Detection rules linked to MITRE ATT&CK T1595.002 and T1190"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, probing public services for flaws maps to T1595.002 Vulnerability Scanning, while abusing an unpatched internet app maps to T1190. Good vulnerability management closes T1190 doors before T1595.002 scouts can find them."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Smart Scanning & Risk Scoring",
+      "metrics": [
+        {
+          "label": "AUTH SCAN",
+          "value": "ACCURATE",
+          "accent": "success"
+        },
+        {
+          "label": "PRIORITISE",
+          "value": "CVSS+EPSS+KEV"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "laptop",
+          "label": "1. Auth Scans",
+          "sub": "verify exact packages",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "score",
+          "kind": "cloud",
+          "label": "2. Context Score",
+          "sub": "CVSS + EPSS + KEV",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "act",
+          "kind": "siem",
+          "label": "3. Monitor & Fix",
+          "sub": "allowlist scanners",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "score"
+        },
+        {
+          "from": "score",
+          "to": "act"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "auth",
+          "duration": 1.8
+        },
+        {
+          "at": 1.7,
+          "action": "highlight",
+          "target": "score",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "act",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Use authenticated scans for full package truth\n2. Pair CVSS severity with EPSS & CISA KEV\n3. Allowlist approved scanners in the SIEM",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Vulnerability Scanning & CVSS quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: authenticated scans reveal exact installed packages with far fewer blind spots than banner probes. Always pair CVSS severity scores with EPSS probability, CISA KEV listings, and asset exposure so Orbit Bank fixes urgent threats first."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does an authenticated vulnerability scan produce fewer false negatives and false positives than an unauthenticated scan?",
+      "options": [
+        "It signs in with read-only credentials to inspect exact installed package versions and local settings",
+        "It disables the server firewall permanently before scanning",
+        "It skips checking TLS certificates and web ports",
+        "It replaces CVE identifiers with random numbers"
+      ],
+      "answer": 0,
+      "why": "Authenticated scans read local package databases and configuration files directly rather than guessing versions from external network banners."
+    },
+    {
+      "q": "What does the FIRST EPSS score add that a CVSS Base score alone does not measure?",
+      "options": [
+        "The server's physical rack location",
+        "The estimated probability that a CVE will be exploited in the wild within the next 30 days",
+        "Whether the software license is GPL or MIT",
+        "The total size of the container image in megabytes"
+      ],
+      "answer": 1,
+      "why": "CVSS Base measures technical severity, while EPSS predicts the statistical likelihood of real-world exploitation over the next 30 days."
+    },
+    {
+      "q": "A CVE on Orbit Bank's public portal has a CVSS Base score of 7.5 (High), and it just appeared on the CISA KEV catalog. How should the team treat it?",
+      "options": [
+        "Wait 90 days because the score is below 9.0",
+        "Ignore it unless an internal developer complains",
+        "Escalate it to top priority because CISA KEV confirms active exploitation in the wild",
+        "Turn off SIEM logging on the portal"
+      ],
+      "answer": 2,
+      "why": "Inclusion in CISA KEV proves attackers are actively exploiting the flaw in the wild, making it urgent regardless of whether its CVSS score is below 9.0."
+    },
+    {
+      "q": "Which MITRE ATT&CK sub-technique describes an adversary running automated scans to find vulnerable services?",
+      "options": [
+        "T1595.002 — Active Scanning: Vulnerability Scanning",
+        "T1552.001 — Credentials In Files",
+        "T1078 — Valid Accounts",
+        "T1486 — Data Encrypted for Impact"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1595.002 specifically covers active scanning for known software vulnerabilities during reconnaissance."
+    }
+  ],
+  "glossary": [
+    "CVE",
+    "CVSS",
+    "EPSS",
+    "CISA KEV",
+    "Authenticated Scan",
+    "Vulnerability",
+    "False Positive",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.first.org/cvss/v4.0/specification-document",
+    "https://www.first.org/epss/",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://attack.mitre.org/techniques/T1595/002/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ],
+  "sources": [
+    "https://www.first.org/cvss/v4.0/specification-document",
+    "https://www.first.org/epss/",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://attack.mitre.org/techniques/T1595/002/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ]
+}

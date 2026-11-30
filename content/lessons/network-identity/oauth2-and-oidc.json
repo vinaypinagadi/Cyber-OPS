@@ -1,0 +1,1155 @@
+{
+  "id": "identity-oauth2-and-oidc",
+  "route": "network-identity/oauth2-and-oidc",
+  "module": "network-identity",
+  "submodule": "",
+  "title": "Identity: OAuth 2.0 & OpenID Connect",
+  "description": "Learn how OAuth 2.0 Authorization Code Flow with PKCE delegates API access safely, how OpenID Connect adds signed ID tokens for login, and how defenders harden redirect URIs and scopes.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's mobile app and partner API lab, 10.20.30.0/24 (auth.orbitbank.lab)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1528",
+      "techniqueName": "Steal Application Access Token",
+      "url": "https://attack.mitre.org/techniques/T1528/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1550",
+      "techniqueName": "Use Alternate Authentication Material",
+      "url": "https://attack.mitre.org/techniques/T1550/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Connecting Apps Without Sharing Passwords",
+      "metrics": [
+        {
+          "label": "GRANT FLOW",
+          "value": "AUTH CODE"
+        },
+        {
+          "label": "PROTECTION",
+          "value": "PKCE"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-oauth-lab",
+          "label": "Orbit Bank OAuth/OIDC Lab · 10.20.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "user",
+          "label": "Bank Customer",
+          "sub": "mobile app user",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Budget App",
+          "sub": "app.budget.lab (Client)",
+          "x": 385,
+          "y": 195
+        },
+        {
+          "id": "auth",
+          "kind": "cloud",
+          "label": "Orbit Auth Server",
+          "sub": "auth.orbitbank.lab",
+          "x": 385,
+          "y": 335,
+          "tone": "teal"
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Statements API",
+          "sub": "api.orbitbank.lab",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "auth",
+          "dashed": true
+        },
+        {
+          "from": "app",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "auth",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "app",
+          "to": "auth",
+          "pill": "request scoped access",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Client: app.budget.lab wants read-only balances\nGoal: Grant limited API access without ever sharing Orbit passwords",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:00:01",
+          "source": "web",
+          "severity": "info",
+          "message": "Budget App initiated OAuth/OIDC request to auth.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Imagine an Orbit Bank customer wants a budgeting app to read their monthly statements—without typing their banking password into that third-party app. OAuth 2.0 solves delegated API access, while OpenID Connect adds a verified identity layer on top."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "OAuth 2.0 Access Tokens vs OIDC ID Tokens",
+      "metrics": [
+        {
+          "label": "OAUTH 2.0",
+          "value": "AUTHZ"
+        },
+        {
+          "label": "OIDC",
+          "value": "AUTHN"
+        },
+        {
+          "label": "SCOPE",
+          "value": "OPENID"
+        }
+      ],
+      "zones": [
+        {
+          "id": "token-roles",
+          "label": "Two Distinct Tokens · RFC 6749 & OIDC Core 1.0",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "cloud",
+          "label": "Auth Server",
+          "sub": "auth.orbitbank.lab",
+          "x": 155,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "idtok",
+          "kind": "laptop",
+          "label": "OIDC ID Token",
+          "sub": "JWT for Client (who signed in)",
+          "x": 420,
+          "y": 190,
+          "tone": "blue"
+        },
+        {
+          "id": "acctok",
+          "kind": "server",
+          "label": "Access Token",
+          "sub": "for Resource API (what's allowed)",
+          "x": 420,
+          "y": 325,
+          "tone": "green"
+        },
+        {
+          "id": "api",
+          "kind": "database",
+          "label": "Statements API",
+          "sub": "validates scope & aud",
+          "x": 650,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "idtok"
+        },
+        {
+          "from": "auth",
+          "to": "acctok"
+        },
+        {
+          "from": "acctok",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth",
+          "to": "idtok",
+          "pill": "JWT: sub, iss, aud, nonce",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "auth",
+          "to": "acctok",
+          "pill": "Bearer scope=read:balances",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "acctok",
+          "to": "api",
+          "pill": "GET /statements",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "TOKEN BOUNDARY",
+          "text": "ID Token (OIDC): Signed JWT read by the Client app to confirm login\nAccess Token (OAuth): Presented to the API; never proves login by itself",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "12:01:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "Issued signed OIDC ID Token (iss=auth.orbitbank.lab, aud=budget-app) for login"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "12:01:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "Issued scoped OAuth Access Token (scope=read:balances, ttl=600s) for Statements API"
+        }
+      ],
+      "narration": {
+        "en": "Many developers mix these up, so keep one rule in mind: OAuth 2.0 is for authorization, while OpenID Connect is for authentication. An ID Token is a signed JWT meant for the client app to confirm who signed in. An Access Token is meant for the backend API to enforce granted scopes."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Authorization Code Flow + PKCE (RFC 7636)",
+      "metrics": [
+        {
+          "label": "STEP 1",
+          "value": "CHALLENGE"
+        },
+        {
+          "label": "STEP 2",
+          "value": "CODE"
+        },
+        {
+          "label": "STEP 3",
+          "value": "VERIFIER"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pkce-flow",
+          "label": "Authorization Code + PKCE Exchange · RFC 7636",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Budget App",
+          "sub": "holds secret code_verifier",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "browser",
+          "kind": "user",
+          "label": "System Browser",
+          "sub": "user signs in + MFA",
+          "x": 405,
+          "y": 185
+        },
+        {
+          "id": "auth",
+          "kind": "cloud",
+          "label": "Orbit Auth",
+          "sub": "checks SHA256(verifier)",
+          "x": 645,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "browser"
+        },
+        {
+          "from": "browser",
+          "to": "auth"
+        },
+        {
+          "from": "app",
+          "to": "auth",
+          "dashed": true,
+          "label": "token POST"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "auth",
+          "pill": "code_challenge=S256(v)",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "auth",
+          "to": "app",
+          "pill": "short-lived auth code",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 4.0,
+          "action": "flow",
+          "from": "app",
+          "to": "auth",
+          "pill": "code + code_verifier -> tokens",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PKCE PROOF",
+          "text": "1. Send hash: code_challenge = BASE64URL(SHA256(code_verifier))\n2. Receive code via redirect_uri + state\n3. Redeem code at /token by revealing original code_verifier",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "12:02:10",
+          "source": "auth",
+          "severity": "info",
+          "message": "Stored S256 code_challenge and issued single-use authorization code"
+        },
+        {
+          "at": 3.5,
+          "timestamp": "12:02:12",
+          "source": "auth",
+          "severity": "info",
+          "message": "Verified SHA256(code_verifier) == code_challenge; issued ID + Access tokens"
+        }
+      ],
+      "narration": {
+        "en": "Before opening the login screen, the app creates a random secret called a code verifier and sends its SHA-256 hash—the code challenge. After the user signs in, the auth server returns a short-lived authorization code. Only the genuine app holding the original code verifier can exchange that code for tokens."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Abusing Wildcard Redirect URIs & Over-Scoped Consent",
+      "metrics": [
+        {
+          "label": "REDIRECT CHECK",
+          "value": "WILDCARD",
+          "accent": "alert"
+        },
+        {
+          "label": "TOKEN LEAKED",
+          "value": "YES",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "oauth-risk",
+          "label": "Redirect URI Drift · Token Interception Risk",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Rogue Redirect",
+          "sub": "evil.budget.lab/callback",
+          "x": 140,
+          "y": 255,
+          "tone": "threat"
+        },
+        {
+          "id": "auth",
+          "kind": "cloud",
+          "label": "Orbit Auth",
+          "sub": "loose *.budget.lab match",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Statements API",
+          "sub": "broad scope accepted",
+          "x": 640,
+          "y": 215,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "token & URI monitor",
+          "x": 515,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "api"
+        },
+        {
+          "from": "auth",
+          "to": "siem",
+          "dashed": true,
+          "label": "oauth log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth",
+          "to": "rogue",
+          "pill": "code redirected off-path",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "rogue",
+          "to": "api",
+          "pill": "over-scoped token replay",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "Wildcard redirect *.budget.lab allows unapproved subdomain\nWithout PKCE or narrow scopes, stolen tokens unlock broad APIs",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "unusual redirect_uri",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "OAUTH LOG: redirect_uri=https://evil.budget.lab/callback\nAnomaly: Client ID used from new host + broad scope requested",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:05:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Authorization response sent to non-standard subdomain evil.budget.lab via wildcard match"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "12:05:03",
+          "source": "siem",
+          "severity": "alert",
+          "message": "OAuth token replayed from unfamiliar IP 198.51.100.77 outside registered app range",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When an authorization server allows wildcard redirect URIs or skips PKCE, an intercepted code or token can be sent to an unintended subdomain. Worse, if the app requested broad scopes like write access instead of read-only, a stolen token acts like a master key. Flip to Defender View to see the OAuth logs."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Token Replay & Suspicious OAuth Grants",
+      "metrics": [
+        {
+          "label": "GRANT ANOMALIES",
+          "value": "1",
+          "accent": "alert"
+        },
+        {
+          "label": "TOKEN REPLAY",
+          "value": "FLAGGED",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "oauth-soc",
+          "label": "Defender Telemetry · OAuth & API Audit Logs",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "cloud",
+          "label": "Orbit Auth Logs",
+          "sub": "redirect + scope audit",
+          "x": 145,
+          "y": 215
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "API Gateway",
+          "sub": "logs token ID + IP",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates token drift",
+          "x": 415,
+          "y": 265,
+          "tone": "blue"
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "revokes token family",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "siem"
+        },
+        {
+          "from": "api",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "wildcard redirect hit",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "jti used from new ASN",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "revoke grant",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "Watch: 1) High-privilege scope consent prompts\n2) Refresh token used from two distinct IPs simultaneously\n3) PKCE verification failures at /token",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:06:10",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Token endpoint rejected mismatched PKCE verifier for client budget-app"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "12:06:12",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Access token jti=9f2c used from 198.51.100.77 shortly after login from 10.20.30.44"
+        }
+      ],
+      "narration": {
+        "en": "Defenders monitor both the authorization server and the API gateway. Failed PKCE checks, unexpected redirect destinations, high-privilege scope consents, and a single token ID suddenly appearing from a new network all light up in the SIEM so analysts can revoke the grant."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Hardening Redirect URIs, PKCE, and Token Checks",
+      "metrics": [
+        {
+          "label": "PKCE",
+          "value": "REQUIRED",
+          "accent": "success"
+        },
+        {
+          "label": "REDIRECT MATCH",
+          "value": "EXACT",
+          "accent": "success"
+        },
+        {
+          "label": "TOKEN TTL",
+          "value": "SHORT"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-oauth",
+          "label": "Hardened OAuth 2.0 + OIDC Controls",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "cloud",
+          "label": "Orbit Auth Server",
+          "sub": "exact redirect + S256 PKCE",
+          "x": 165,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Budget App",
+          "sub": "validates iss/aud/nonce",
+          "x": 410,
+          "y": 255,
+          "tone": "blue",
+          "progress": {
+            "label": "OAuth hardening",
+            "value": 45
+          }
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Statements API",
+          "sub": "enforces narrow scopes",
+          "x": 645,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "api"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth",
+          "to": "app",
+          "pill": "strict URI + PKCE S256",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "app",
+          "to": "api",
+          "pill": "read:balances only",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "progress",
+          "target": "app",
+          "value": 100,
+          "label": "OAuth hardening"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "HARDENING CHECKLIST",
+          "tone": "defence",
+          "text": "- Require PKCE (S256) + state + OIDC nonce\n- Allow exact redirect_uri strings only (no wildcards)\n- Validate ID Token signature, iss, aud, exp; least-privilege scopes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "12:08:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "Rejected unapproved redirect_uri https://evil.budget.lab/callback (exact-match policy)"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "12:08:03",
+          "source": "web",
+          "severity": "info",
+          "message": "Statements API rejected write attempt: token carries read:balances scope only"
+        }
+      ],
+      "narration": {
+        "en": "Hardening OAuth and OIDC comes down to four clear rules: enforce PKCE with S256 for every authorization code flow, match redirect URIs by exact string with zero wildcards, verify ID token signatures along with issuer, audience, expiry, and nonce, and keep access token scopes and lifetimes minimal."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Token Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "MITIGATIONS",
+          "value": "M1026/M1032"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1528",
+          "techniqueName": "Steal Application Access Token",
+          "url": "https://attack.mitre.org/techniques/T1528/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1550",
+          "techniqueName": "Use Alternate Authentication Material",
+          "url": "https://attack.mitre.org/techniques/T1550/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tok",
+          "kind": "laptop",
+          "label": "Token Theft",
+          "sub": "T1528 & T1550",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "auth",
+          "kind": "cloud",
+          "label": "App Consent & Token Policy",
+          "sub": "restricts app permissions",
+          "x": 410,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Token Revocation",
+          "sub": "short TTL + audit",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "tok",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tok",
+          "to": "auth",
+          "pill": "T1528 / T1550",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "auth"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "short-TTL + scope limit",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "MITRE MAPPING",
+          "tone": "defence",
+          "text": "T1528 Steal Application Access Token -> Consent review + narrow scopes\nT1550 Use Alternate Authentication Material -> Short token TTL + revocation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "12:09:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "OAuth consent and token telemetry mapped to MITRE ATT&CK T1528 & T1550"
+        }
+      ],
+      "narration": {
+        "en": "Stealing OAuth tokens maps to MITRE ATT&CK T1528 Steal Application Access Token, and replaying them against APIs maps to T1550 Use Alternate Authentication Material. Limiting app consent, tightening scopes, and keeping token lifetimes short sharply cut both risks."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Safe Delegation with OAuth 2.0 & OIDC",
+      "metrics": [
+        {
+          "label": "FLOW",
+          "value": "CODE + PKCE",
+          "accent": "success"
+        },
+        {
+          "label": "TOKENS",
+          "value": "ID + ACCESS"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "pkce",
+          "kind": "cloud",
+          "label": "Auth Code + PKCE",
+          "sub": "binds code to client",
+          "x": 160,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "tokens",
+          "kind": "server",
+          "label": "ID vs Access Token",
+          "sub": "AuthN vs API AuthZ",
+          "x": 405,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "hard",
+          "kind": "firewall",
+          "label": "Exact Redirects",
+          "sub": "narrow scopes + TTL",
+          "x": 640,
+          "y": 255,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pkce",
+          "to": "tokens"
+        },
+        {
+          "from": "tokens",
+          "to": "hard"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "pkce",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "tokens",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "hard",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Always pair Authorization Code flow with PKCE (S256)\n2. OIDC ID tokens prove login; OAuth Access tokens authorize APIs\n3. Enforce exact redirect_uri matches and minimal scopes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:10:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for OAuth 2.0 & OIDC knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: OAuth 2.0 delegates scoped API access and OpenID Connect adds signed ID tokens for user login. Using Authorization Code flow with PKCE, exact redirect URI matching, and least-privilege scopes keeps tokens tightly bound to legitimate apps."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What attack does PKCE (RFC 7636) prevent in the OAuth 2.0 Authorization Code flow?",
+      "options": [
+        "Another application redeeming an intercepted authorization code without possessing the original code_verifier",
+        "Weak Wi-Fi WPA2 passphrases on branch routers",
+        "Unencrypted ARP spoofing on a local switch",
+        "SQL injection inside an internal database backup"
+      ],
+      "answer": 0,
+      "why": "The token endpoint hashes the submitted code_verifier and compares it against the earlier code_challenge, blocking anyone who only intercepted the code."
+    },
+    {
+      "q": "How does an OpenID Connect ID Token differ from an OAuth 2.0 Access Token?",
+      "options": [
+        "The ID Token is a signed JWT confirming the user's authentication for the client app, while the Access Token authorizes requests to a resource API",
+        "The ID Token grants database root access, while the Access Token only logs the user out",
+        "The ID Token is never signed, while the Access Token is always XML",
+        "They are identical strings meant to be skipped during validation"
+      ],
+      "answer": 0,
+      "why": "OIDC Core 1.0 defines the ID Token for client authentication claims (iss, sub, aud, exp, nonce), whereas OAuth Access Tokens authorize API calls."
+    },
+    {
+      "q": "Why should an Authorization Server require exact redirect_uri matching instead of wildcard subdomains?",
+      "options": [
+        "Wildcards can allow authorization codes or tokens to be redirected to unintended or compromised subdomains",
+        "Exact matching forces every user to disable HTTPS",
+        "Wildcards double the length of SHA-256 hashes",
+        "Exact matching removes the need for scopes"
+      ],
+      "answer": 0,
+      "why": "Exact redirect URI allowlisting ensures responses only return to verified callback endpoints controlled by the genuine client."
+    },
+    {
+      "q": "Which claims and properties must an OIDC client validate on an incoming ID Token?",
+      "options": [
+        "Cryptographic signature, issuer (iss), audience (aud), expiration (exp), and nonce",
+        "Only the user's display name and browser user-agent",
+        "Only the HTTP Content-Length header",
+        "Only the client's local IP address"
+      ],
+      "answer": 0,
+      "why": "Per OpenID Connect Core 1.0 ID Token validation rules, clients must verify the signature, iss, aud, exp, and nonce to prevent token forgery or replay."
+    }
+  ],
+  "glossary": [
+    "OAuth 2.0",
+    "OpenID Connect",
+    "PKCE",
+    "ID Token",
+    "Access Token",
+    "Redirect URI",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc6749",
+    "https://datatracker.ietf.org/doc/html/rfc7636",
+    "https://openid.net/specs/openid-connect-core-1_0.html",
+    "https://attack.mitre.org/techniques/T1528/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc6749",
+    "https://datatracker.ietf.org/doc/html/rfc7636",
+    "https://openid.net/specs/openid-connect-core-1_0.html",
+    "https://attack.mitre.org/techniques/T1528/"
+  ]
+}

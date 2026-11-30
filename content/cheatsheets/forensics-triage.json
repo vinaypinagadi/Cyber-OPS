@@ -1,0 +1,86 @@
+{
+  "id": "forensics-triage",
+  "title": "Digital Forensics & Chain of Custody Sheet",
+  "module": "incident-response",
+  "tags": ["ir", "forensics"],
+  "summary": "Digital forensics preserves ephemeral system state in order of volatility, prevents disk alteration with write blockers, and proves evidence integrity using cryptographic hashes and chain-of-custody logs.",
+  "whenToUse": "Use during forensic acquisition labs when collecting memory and disk images from a test system while maintaining court-ready integrity records.",
+  "labWarning": "Acquire memory and disk images only from your own lab VMs or dedicated test media (such as /dev/sdb in a sandbox VM); verify target device names carefully before running block-level imaging commands.",
+  "groups": [
+    {
+      "name": "Order of volatility & live memory capture",
+      "commands": [
+        {
+          "cmd": "ss -tunap > /mnt/evidence/net-sockets-utc.txt && ps auxww > /mnt/evidence/processes-utc.txt",
+          "explain": "Follow RFC 3227 / NIST SP 800-86 order of volatility: capture ephemeral network sockets and running processes to external read-write evidence media before touching disk.",
+          "defenderSees": "Executed from a trusted forensic toolkit USB/share; commands and timestamps are logged in the acquisition script transcript."
+        },
+        {
+          "cmd": "sudo avml /mnt/evidence/workstation01.lab-mem.lime",
+          "explain": "Acquire a complete physical memory dump (LiME format) before rebooting or pulling storage so in-memory keys, unlinked binaries, and processes are preserved.",
+          "output": "AVML: writing compressed memory image to /mnt/evidence/workstation01.lab-mem.lime (4096 MiB)",
+          "defenderSees": "Kernel memory read activity recorded locally; output is written directly to isolated forensic storage rather than the suspect disk."
+        }
+      ]
+    },
+    {
+      "name": "Write blockers & bit-stream disk imaging",
+      "commands": [
+        {
+          "cmd": "sudo blockdev --setro /dev/sdb && sudo blockdev --getro /dev/sdb",
+          "explain": "Verify software read-only protection in a lab VM (hardware write blockers are mandatory for physical evidence drives) before imaging.",
+          "output": "1",
+          "defenderSees": "Read-only flag (`1`) prevents kernel writes and accidental filesystem journal updates on the suspect block device."
+        },
+        {
+          "cmd": "sudo dc3dd if=/dev/sdb of=/mnt/evidence/disk01.raw hash=sha256 log=/mnt/evidence/disk01-acquire.log",
+          "explain": "Create a bit-for-bit forensic disk image while computing a SHA-256 hash on the fly and saving an acquisition log.",
+          "output": "4294967296 bytes (4.0 G) copied\nsha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+          "defenderSees": "Sequential read-only block I/O against the source disk; acquisition log documents byte count, errors, and cryptographic digest."
+        }
+      ]
+    },
+    {
+      "name": "Evidence integrity & chain-of-custody logs",
+      "commands": [
+        {
+          "cmd": "sha256sum /mnt/evidence/workstation01.lab-mem.lime /mnt/evidence/disk01.raw > /mnt/evidence/evidence-manifest.sha256",
+          "explain": "Generate a tamper-evident SHA-256 manifest immediately after acquisition so every later transfer or analysis copy can prove bit-level integrity.",
+          "output": "e3b0c44298fc1c14...  /mnt/evidence/workstation01.lab-mem.lime\n9f86d081884c7d65...  /mnt/evidence/disk01.raw",
+          "defenderSees": "Manifest file stored alongside evidence on write-once (WORM) media establishes the baseline forensic hash."
+        },
+        {
+          "cmd": "sha256sum -c /mnt/evidence/evidence-manifest.sha256",
+          "explain": "Re-verify evidence hashes whenever an image is transferred to a forensic workstation before mounting a read-only working copy.",
+          "output": "/mnt/evidence/workstation01.lab-mem.lime: OK\n/mnt/evidence/disk01.raw: OK",
+          "defenderSees": "Verified `OK` output is attached to the chain-of-custody transfer log alongside UTC timestamp and custodian signature."
+        },
+        {
+          "cmd": "cat /mnt/evidence/chain-of-custody.csv",
+          "explain": "Maintain an unbroken chain-of-custody ledger recording Evidence ID, source host, SHA-256, custodian name, UTC timestamp, and storage location.",
+          "output": "evidence_id,source,sha256_prefix,custodian,utc_time,action\nEV-001,workstation01.lab,9f86d081,analyst-a,2026-11-30T05:25:00Z,Acquired via hardware write blocker",
+          "defenderSees": "Auditors and legal counsel verify there are no unexplained custody gaps between collection, storage, and analysis."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Mounting a suspect drive directly in read-write mode, altering timestamps (MACB) and filesystem journals",
+    "Writing forensic memory dumps or logs onto the compromised suspect disk instead of external evidence media",
+    "Skipping hash verification after copying an evidence image to an analysis workstation",
+    "Leaving gaps in the chain-of-custody log (missing UTC time, transfer reason, or custodian name)"
+  ],
+  "defence": [
+    "Use validated hardware write blockers for physical drives and analyse only verified read-only working copies, never the original master",
+    "Follow the NIST SP 800-86 / RFC 3227 order of volatility: capture RAM and live network state before shutting down or imaging disk",
+    "Compute SHA-256 hashes at collection time and store master evidence images on access-controlled, immutable WORM storage",
+    "Document every evidence handoff in a signed, timestamped (UTC) chain-of-custody record"
+  ],
+  "relatedLessons": ["ir-forensics-chain-of-custody"],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/86/final",
+    "https://csrc.nist.gov/pubs/sp/800/101/r1/final",
+    "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/write-protection"
+  ],
+  "lastReviewed": "2026-11-30"
+}

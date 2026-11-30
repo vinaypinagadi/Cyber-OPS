@@ -1,0 +1,1129 @@
+{
+  "id": "netsec-firewalls",
+  "route": "network-identity/firewalls",
+  "module": "network-identity",
+  "submodule": "",
+  "title": "Network Security: Firewalls & Policy Design",
+  "description": "Learn how stateless packet filters, stateful inspection firewalls, and Layer 7 next-generation firewalls differ, and how default-deny and egress filtering protect Orbit Bank's internal segments.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's perimeter DMZ and internal vault network, 10.10.0.0/16",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1090",
+      "techniqueName": "Proxy",
+      "url": "https://attack.mitre.org/techniques/T1090/"
+    },
+    {
+      "tactic": "Exfiltration",
+      "techniqueId": "T1048",
+      "techniqueName": "Exfiltration Over Alternative Protocol",
+      "url": "https://attack.mitre.org/techniques/T1048/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Guarding Orbit Bank's Network Boundaries",
+      "metrics": [
+        {
+          "label": "ZONES",
+          "value": "3"
+        },
+        {
+          "label": "ALLOWED PORTS",
+          "value": "443"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dmz-zone",
+          "label": "Orbit DMZ · 172.16.10.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 200,
+          "height": 310,
+          "tone": "beige"
+        },
+        {
+          "id": "vault-zone",
+          "label": "Core Vault · 10.10.30.0/24",
+          "x": 510,
+          "y": 115,
+          "width": 245,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "user",
+          "label": "Branch Client",
+          "sub": "198.51.100.25",
+          "x": 135,
+          "y": 265
+        },
+        {
+          "id": "edge-fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "filters DMZ",
+          "x": 315,
+          "y": 265,
+          "tone": "blue"
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Web Portal",
+          "sub": "172.16.10.20:443",
+          "x": 445,
+          "y": 265
+        },
+        {
+          "id": "vault-db",
+          "kind": "database",
+          "label": "Ledger Vault",
+          "sub": "10.10.30.50:5432",
+          "x": 650,
+          "y": 265,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "edge-fw"
+        },
+        {
+          "from": "edge-fw",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "vault-db",
+          "dashed": true,
+          "label": "internal rule"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "edge-fw",
+          "tone": "blue",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "HTTPS :443",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "POLICY BRIEF",
+          "text": "Zone 1 (Untrusted) -> Zone 2 (DMZ): TCP 443 only\nZone 2 (DMZ) -> Zone 3 (Vault): DB port 5432 from portal only",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:10:01",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Permit TCP 198.51.100.25:51422 -> 172.16.10.20:443 (rule: allow-dmz-https)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's perimeter lab. Firewalls act as policy checkpoints between trust zones so an external visitor can reach the public web portal on port 443, while internal databases stay isolated behind stricter rules. Let us see how firewall inspection has evolved."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Stateless ACLs vs Stateful Inspection vs NGFW",
+      "metrics": [
+        {
+          "label": "STATELESS",
+          "value": "L3/L4"
+        },
+        {
+          "label": "STATEFUL",
+          "value": "SESSION"
+        },
+        {
+          "label": "NGFW",
+          "value": "LAYER 7"
+        }
+      ],
+      "zones": [
+        {
+          "id": "fw-tiers",
+          "label": "Firewall Inspection Tiers · Orbit Bank Lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "acl",
+          "kind": "router",
+          "label": "Stateless ACL",
+          "sub": "checks packet headers only",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "stateful",
+          "kind": "firewall",
+          "label": "Stateful Firewall",
+          "sub": "tracks connection table",
+          "x": 405,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "ngfw",
+          "kind": "firewall",
+          "label": "Next-Gen (L7)",
+          "sub": "identifies app & payload",
+          "x": 635,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "acl",
+          "to": "stateful"
+        },
+        {
+          "from": "stateful",
+          "to": "ngfw"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "acl",
+          "tone": "beige",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "highlight",
+          "target": "stateful",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "highlight",
+          "target": "ngfw",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THREE GENERATIONS",
+          "text": "Stateless: no memory (needs explicit return rules)\nStateful: tracks TCP/UDP session table automatically\nNGFW: inspects L7 apps (HTTP/DNS) + TLS metadata",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:11:04",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Stateful engine created session #4812: 10.10.20.14:52310 -> 172.16.10.20:443"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "09:11:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "NGFW App-ID classified session #4812 as ssl/https (TLS 1.3)"
+        }
+      ],
+      "narration": {
+        "en": "A stateless ACL checks each packet in isolation by IP and port, so it forgets previous packets and needs manual rules for return traffic. A stateful firewall remembers active connections in a state table and permits matching replies automatically. A Next-Generation Firewall adds Layer 7 awareness to identify the actual application protocol, even on common ports."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "State Table, Rule Order, and Default-Deny",
+      "metrics": [
+        {
+          "label": "STATE TABLE",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "DEFAULT RULE",
+          "value": "DENY"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "internal-lan",
+          "label": "Branch Workstation · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 325,
+          "height": 292,
+          "tone": "green"
+        },
+        {
+          "id": "dmz-seg",
+          "label": "DMZ Services · 172.16.10.0/24",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Teller PC",
+          "sub": "10.10.20.14",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Stateful FW",
+          "sub": "top-down match",
+          "x": 385,
+          "y": 265,
+          "tone": "blue"
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal App",
+          "sub": "172.16.10.20",
+          "x": 640,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staff",
+          "to": "portal",
+          "pill": "SYN :443 (new)",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "portal",
+          "to": "staff",
+          "pill": "SYN-ACK (established)",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "TOP-DOWN POLICY",
+          "text": "10 ALLOW ESTABLISHED,RELATED\n20 ALLOW 10.10.20.0/24 -> 172.16.10.20:443\n99 DENY ANY -> ANY (LOG)  # default-deny",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:12:10",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Rule 20 matched new TCP SYN to 172.16.10.20:443; added to state table"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "09:12:10",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Rule 10 fast-path matched return SYN-ACK via active state entry"
+        }
+      ],
+      "narration": {
+        "en": "Firewalls evaluate rules from top to bottom and stop at the first match. Established sessions are checked first for speed, followed by specific allow rules, and ending with a final default-deny rule. Anything not explicitly permitted is dropped and logged."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Abusing Missing Egress Filtering",
+      "metrics": [
+        {
+          "label": "EGRESS POLICY",
+          "value": "ALLOW ALL",
+          "accent": "alert"
+        },
+        {
+          "label": "TUNNEL PORT",
+          "value": "4444"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "dmz-leak",
+          "label": "DMZ Segment · Missing Egress Rules",
+          "x": 45,
+          "y": 128,
+          "width": 445,
+          "height": 297,
+          "tone": "pink"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "comp-srv",
+          "kind": "server",
+          "label": "App Server",
+          "sub": "172.16.10.30",
+          "x": 145,
+          "y": 240,
+          "tone": "threat"
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "outbound ANY allowed",
+          "x": 385,
+          "y": 240
+        },
+        {
+          "id": "ext-host",
+          "kind": "attacker",
+          "label": "External Relay",
+          "sub": "203.0.113.44:4444",
+          "x": 645,
+          "y": 240,
+          "tone": "threat"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "egress anomaly watch",
+          "x": 385,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "comp-srv",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "ext-host"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "egress log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "comp-srv",
+          "to": "ext-host",
+          "pill": "outbound :4444",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "both"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "ext-host",
+          "to": "comp-srv",
+          "pill": "stateful reply ok",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "TESTER OBSERVATION",
+          "tone": "alert",
+          "text": "Inbound ports locked down, but outbound ANY -> ANY\nServer reaches 203.0.113.44:4444 unchallenged",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "unusual port 4444",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "EGRESS ALLOW: 172.16.10.30 -> 203.0.113.44:4444\nGap: App server should never initiate outbound 4444",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:15:02",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Outbound TCP 172.16.10.30:49812 -> 203.0.113.44:4444 ALLOWED by legacy rule any-outbound"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:15:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Server egress to uncommon destination port 4444 flagged for review",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Many teams lock down inbound ports carefully yet leave outbound traffic wide open. When a misconfigured server initiates an outbound connection on an unusual port like 4444, a stateful firewall allows the reply packets right back in. Switch to Defender View to see how that outbound flow exposes the policy gap in telemetry."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Policy Gaps in Firewall Logs",
+      "metrics": [
+        {
+          "label": "EGRESS FLOWS",
+          "value": "1"
+        },
+        {
+          "label": "SUSPICIOUS PORTS",
+          "value": "1",
+          "accent": "alert"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2",
+          "accent": "alert"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-watch",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "comp-srv",
+          "kind": "server",
+          "label": "App Server",
+          "sub": "172.16.10.30",
+          "x": 145,
+          "y": 240
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "logs rule hits + bytes",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "flags server egress",
+          "x": 635,
+          "y": 265,
+          "tone": "blue"
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "reviews rule #90",
+          "x": 385,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "comp-srv",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "comp-srv",
+          "to": "fw",
+          "pill": "SYN -> :4444",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "rule=any-outbound",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "flow",
+          "from": "siem",
+          "to": "analyst",
+          "pill": "investigate server",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM DETECTION RULE",
+          "tone": "alert",
+          "text": "zone=DMZ AND direction=egress\nAND dest_port NOT IN (53, 123, 443)\n-> Alert: Unapproved server outbound channel",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:16:00",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Rule any-outbound matched 172.16.10.30 -> 203.0.113.44:4444 (bytes_out=48120)"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:16:02",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Alert OB-FW-209: DMZ server initiated outbound traffic on non-standard port 4444"
+        }
+      ],
+      "narration": {
+        "en": "Even when a permissive firewall allows a connection, good logging exposes it. By forwarding every allow and deny event to Orbit Bank's SIEM, defenders immediately notice a DMZ server speaking on port 4444 instead of approved update or DNS channels."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing Default-Deny & Egress Filtering",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "14",
+          "accent": "success"
+        },
+        {
+          "label": "EGRESS BLOCKED",
+          "value": "100%",
+          "accent": "success"
+        },
+        {
+          "label": "POLICY",
+          "value": "ZERO-TRUST"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-dmz",
+          "label": "Hardened DMZ · Strict Ingress & Egress",
+          "x": 45,
+          "y": 128,
+          "width": 445,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "comp-srv",
+          "kind": "server",
+          "label": "App Server",
+          "sub": "172.16.10.30",
+          "x": 145,
+          "y": 240
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Hardened NGFW",
+          "sub": "default-deny egress",
+          "x": 385,
+          "y": 240,
+          "tone": "green",
+          "progress": {
+            "label": "egress rules enforced",
+            "value": 45
+          }
+        },
+        {
+          "id": "ext-host",
+          "kind": "attacker",
+          "label": "External Relay",
+          "sub": "203.0.113.44:4444",
+          "x": 645,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "comp-srv",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "ext-host",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "comp-srv",
+          "to": "fw",
+          "pill": "egress :4444",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "fw",
+          "pill": "DENIED"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "fw",
+          "value": 100,
+          "label": "egress rules enforced"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "HARDENED EGRESS POLICY",
+          "tone": "defence",
+          "text": "10 ALLOW 172.16.10.30 -> 10.10.10.53:53 (Internal DNS)\n20 ALLOW 172.16.10.30 -> repo.orbitbank.lab:443 (App-ID: ssl)\n99 DENY ANY -> ANY (LOG)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.8,
+          "timestamp": "09:18:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Rule 99 DENIED outbound TCP 172.16.10.30 -> 203.0.113.44:4444 (default-deny egress)"
+        }
+      ],
+      "narration": {
+        "en": "To fix the gap, Orbit Bank applies NIST SP 800-41 policy design: default-deny on both inbound and outbound traffic. Servers can only reach internal DNS and approved update endpoints over verified Layer 7 protocols, while unexpected outbound connections are blocked on the spot."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "How Firewall Controls Disrupt Adversary Paths",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "MITIGATION",
+          "value": "M1037"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1090",
+          "techniqueName": "Proxy",
+          "url": "https://attack.mitre.org/techniques/T1090/"
+        },
+        {
+          "tactic": "Exfiltration",
+          "techniqueId": "T1048",
+          "techniqueName": "Exfiltration Over Alternative Protocol",
+          "url": "https://attack.mitre.org/techniques/T1048/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "egress",
+          "kind": "server",
+          "label": "Egress Attempt",
+          "sub": "T1090 / T1048",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Filter Network Traffic",
+          "sub": "MITRE M1037 + M1030",
+          "x": 415,
+          "y": 255,
+          "tone": "teal"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Playbook",
+          "sub": "blocks & alerts",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "egress",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "egress",
+          "to": "fw",
+          "pill": "T1090 / T1048",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "M1037 deny log",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "MITRE MAPPING",
+          "tone": "defence",
+          "text": "T1090 Proxy & T1048 Exfiltration Over Alternative Protocol\nMitigations: M1037 Filter Network Traffic, M1030 Segmentation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:19:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Firewall deny events mapped to MITRE ATT&CK T1090 & T1048 with M1037 mitigation"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, outbound relaying maps to T1090 Proxy and unapproved outbound transfers map to T1048 Exfiltration Over Alternative Protocol. Egress firewall rules implement mitigation M1037 Filter Network Traffic alongside M1030 Network Segmentation to stop both paths."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Designing Strong Firewall Policies",
+      "metrics": [
+        {
+          "label": "INSPECTION",
+          "value": "L3-L7"
+        },
+        {
+          "label": "BASELINE",
+          "value": "DEFAULT-DENY",
+          "accent": "success"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SECURED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "state",
+          "kind": "firewall",
+          "label": "Stateful + L7",
+          "sub": "tracks sessions & apps",
+          "x": 160,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "policy",
+          "kind": "router",
+          "label": "Default-Deny",
+          "sub": "ingress + egress",
+          "x": 405,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Logged Rules",
+          "sub": "auditable telemetry",
+          "x": 640,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "state",
+          "to": "policy"
+        },
+        {
+          "from": "policy",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "state",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "policy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "tone": "teal",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Stateful tracks sessions; NGFW inspects L7 apps\n2. Order specific allow rules above default-deny\n3. Enforce egress filtering & log every deny hit",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:20:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Firewall Policy knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "Let us review: stateless ACLs inspect isolated headers, stateful firewalls track active connections, and Next-Generation Firewalls inspect Layer 7 applications. Always pair explicit allow rules with a logged default-deny policy on both ingress and egress traffic."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "How does a stateful inspection firewall improve on a stateless packet-filtering ACL?",
+      "options": [
+        "It maintains a session table of active connections so authorised return traffic is permitted automatically",
+        "It decrypts every TLS session without needing keys or certificates",
+        "It replaces all internal switch VLANs with a single flat subnet",
+        "It forwards every packet first and checks rules only after delivery"
+      ],
+      "answer": 0,
+      "why": "Per NIST SP 800-41 Rev 1, stateful firewalls track connection state in a state table, allowing legitimate replies while blocking unsolicited packets."
+    },
+    {
+      "q": "Why should a firewall policy end with an explicit default-deny rule?",
+      "options": [
+        "To ensure any traffic not matching an earlier approved rule is blocked and logged",
+        "To disable logging on high-traffic ports",
+        "To let internal servers initiate outbound connections to any port",
+        "To bypass Layer 7 inspection on HTTPS traffic"
+      ],
+      "answer": 0,
+      "why": "A top-down policy ending in default-deny enforces least privilege by dropping everything not explicitly permitted."
+    },
+    {
+      "q": "Which risk is most directly reduced by strict egress filtering on Orbit Bank's DMZ servers?",
+      "options": [
+        "Unauthorised outbound command-and-control or alternative-protocol data exfiltration",
+        "Weak user password complexity on branch laptops",
+        "Missing BIOS passwords on physical switches",
+        "Expired TLS certificates on external news websites"
+      ],
+      "answer": 0,
+      "why": "Egress filtering restricts outbound connections from servers to approved destinations and ports, blocking unapproved relays and exfiltration channels."
+    },
+    {
+      "q": "What extra capability distinguishes a Next-Generation Firewall (NGFW) from a traditional L3/L4 stateful firewall?",
+      "options": [
+        "Layer 7 application identification and deep payload or protocol policy inspection",
+        "Assigning IP addresses via DHCP leases",
+        "Replacing Ethernet MAC addresses with hostnames",
+        "Operating strictly without a connection state table"
+      ],
+      "answer": 0,
+      "why": "NGFWs inspect Layer 7 application context rather than relying solely on IP addresses and port numbers."
+    }
+  ],
+  "glossary": [
+    "Stateful Firewall",
+    "Stateless ACL",
+    "Next-Generation Firewall",
+    "Default-Deny",
+    "Egress Filtering",
+    "Network Segmentation",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/41/r1/final",
+    "https://attack.mitre.org/techniques/T1090/",
+    "https://attack.mitre.org/techniques/T1048/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/41/r1/final",
+    "https://attack.mitre.org/techniques/T1090/",
+    "https://attack.mitre.org/techniques/T1048/"
+  ]
+}

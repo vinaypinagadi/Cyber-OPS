@@ -1,0 +1,1083 @@
+{
+  "id": "devsecops-sboms",
+  "route": "devsecops/sboms",
+  "module": "devsecops",
+  "submodule": "",
+  "title": "DevSecOps: Software Bills of Materials (SBOMs)",
+  "description": "Use CycloneDX and SPDX Software Bills of Materials to trace hidden transitive open-source dependencies and answer CVE impact questions in seconds.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank Payments API build pipeline and SBOM catalog (10.20.50.0/24)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1195.001",
+      "techniqueName": "Supply Chain Compromise: Compromise Software Dependencies and Development Tools",
+      "url": "https://attack.mitre.org/techniques/T1195/001/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Zero-Day Panic Without Component Visibility",
+      "metrics": [
+        {
+          "label": "MICROSERVICES",
+          "value": "40"
+        },
+        {
+          "label": "LOOKUP TIME",
+          "value": "HOURS?"
+        },
+        {
+          "label": "AFFECTED APPS",
+          "value": "?"
+        }
+      ],
+      "zones": [
+        {
+          "id": "fleet-zone",
+          "label": "Orbit Bank App Fleet · 10.20.50.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "advisory",
+          "kind": "cloud",
+          "label": "New CVE Alert",
+          "sub": "nested parser lib",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Payments API",
+          "sub": "4 direct deps",
+          "x": 405,
+          "y": 200
+        },
+        {
+          "id": "ledger",
+          "kind": "server",
+          "label": "Ledger Worker",
+          "sub": "18 direct deps",
+          "x": 405,
+          "y": 320
+        },
+        {
+          "id": "ciso",
+          "kind": "user",
+          "label": "SecOps Lead",
+          "sub": "needs fast answer",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "advisory",
+          "to": "api"
+        },
+        {
+          "from": "advisory",
+          "to": "ledger",
+          "dashed": true
+        },
+        {
+          "from": "api",
+          "to": "ciso"
+        },
+        {
+          "from": "ledger",
+          "to": "ciso",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "advisory",
+          "duration": 2.2
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "ciso",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "INCIDENT QUESTION",
+          "text": "Alert: CVE-2026-0904 in orbit-xml-parse v1.8.2\nWhich of 40 Orbit Bank services actually ship it?",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:00:02",
+          "source": "system",
+          "severity": "warn",
+          "message": "Emergency lookup requested: locate all deployments shipping orbit-xml-parse v1.8.2"
+        }
+      ],
+      "narration": {
+        "en": "When a severe vulnerability hits a common open-source library, security teams get one urgent question: where are we running it? Searching forty repositories by hand takes hours and misses nested libraries. That is why Orbit Bank builds Software Bills of Materials."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "CycloneDX and SPDX Ingredient Labels",
+      "metrics": [
+        {
+          "label": "STANDARDS",
+          "value": "2"
+        },
+        {
+          "label": "FORMAT",
+          "value": "JSON/XML"
+        },
+        {
+          "label": "PURL IDS",
+          "value": "INDEXED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cdx-zone",
+          "label": "CycloneDX (OWASP AppSec Focus)",
+          "x": 45,
+          "y": 128,
+          "width": 340,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "spdx-zone",
+          "label": "SPDX (ISO/IEC Licensing & Inventory)",
+          "x": 410,
+          "y": 120,
+          "width": 345,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Payments Build",
+          "sub": "binary + container",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "cdx",
+          "kind": "database",
+          "label": "CycloneDX SBOM",
+          "sub": "deps + VEX + hashes",
+          "x": 310,
+          "y": 255
+        },
+        {
+          "id": "spdx",
+          "kind": "database",
+          "label": "SPDX SBOM",
+          "sub": "ISO/IEC 5962",
+          "x": 495,
+          "y": 255
+        },
+        {
+          "id": "catalog",
+          "kind": "siem",
+          "label": "SBOM Catalog",
+          "sub": "10.20.50.30",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "cdx"
+        },
+        {
+          "from": "cdx",
+          "to": "spdx",
+          "dashed": true
+        },
+        {
+          "from": "spdx",
+          "to": "catalog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "cdx",
+          "pill": "sbom.cdx.json",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "spdx",
+          "to": "catalog",
+          "pill": "spdx + purl",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "SBOM RECORD",
+          "text": "\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\"\n\"purl\": \"pkg:npm/orbit-xml-parse@1.8.2\"",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:01:08",
+          "source": "system",
+          "severity": "info",
+          "message": "Generated machine-readable SBOM listing 144 components with PURLs and SHA-256 hashes"
+        }
+      ],
+      "narration": {
+        "en": "An SBOM works like a food ingredient label for software. Two open standards lead the industry: OWASP CycloneDX, built around application security and VEX risk tracking, and SPDX, an ISO standard popular for licensing and compliance. Both use Package URLs to name every exact version."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Tracing Hidden Transitive Dependencies",
+      "metrics": [
+        {
+          "label": "DIRECT DEPS",
+          "value": "4"
+        },
+        {
+          "label": "TRANSITIVE",
+          "value": "140"
+        },
+        {
+          "label": "DEPTH",
+          "value": "4 HOPS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tree-zone",
+          "label": "Dependency Graph · Payments API",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "root",
+          "kind": "server",
+          "label": "Payments API",
+          "sub": "top manifest",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "direct",
+          "kind": "switch",
+          "label": "Direct Package",
+          "sub": "orbit-invoice-sdk",
+          "x": 385,
+          "y": 255
+        },
+        {
+          "id": "trans",
+          "kind": "database",
+          "label": "Transitive Dep",
+          "sub": "orbit-xml-parse@1.8.2",
+          "x": 645,
+          "y": 255,
+          "tone": "threat"
+        }
+      ],
+      "edges": [
+        {
+          "from": "root",
+          "to": "direct",
+          "label": "imports"
+        },
+        {
+          "from": "direct",
+          "to": "trans",
+          "label": "pulls nested"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "root",
+          "to": "direct",
+          "pill": "direct dep",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "direct",
+          "to": "trans",
+          "pill": "hidden nested lib",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "DEPENDENCY TREE",
+          "text": "package.json lists only 4 direct libraries.\nLockfile + SBOM reveal 140 transitive packages!",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:02:05",
+          "source": "system",
+          "severity": "warn",
+          "message": "Transitive dependency orbit-xml-parse@1.8.2 found 3 hops below orbit-invoice-sdk"
+        }
+      ],
+      "narration": {
+        "en": "Most software risk hides below the surface. Your project file might list only four direct packages, yet each one pulls in libraries of its own. Those nested packages are called transitive dependencies, and an SBOM maps every hop of that tree automatically."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Blind Spots When Teams Only Check Direct Deps",
+      "metrics": [
+        {
+          "label": "TOP DEPS OK",
+          "value": "YES"
+        },
+        {
+          "label": "HIDDEN RISK",
+          "value": "EXPOSED"
+        },
+        {
+          "label": "SBOM MATCH",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "blind-zone",
+          "label": "App Packaging · ci.orbitbank.internal",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "External Prober",
+          "sub": "tests XML parser",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "API Gateway",
+          "sub": "routes /invoice",
+          "x": 375,
+          "y": 210
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Payments API",
+          "sub": "ships nested bug",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SBOM + SIEM",
+          "sub": "10.20.50.30",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "api"
+        },
+        {
+          "from": "api",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "api",
+          "pill": "XML request probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "api",
+          "to": "tester",
+          "pill": "parser error leak",
+          "tone": "beige",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "HIDDEN COMPONENT",
+          "text": "Manifest grep for 'orbit-xml-parse': 0 matches\nActual runtime dependency: v1.8.2 (transitive!)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "api",
+          "to": "siem",
+          "pill": "SBOM match: PURL hit",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "3 APPS",
+          "view": "defender"
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "DEFENDER SBOM LOOKUP",
+          "tone": "alert",
+          "text": "Query: pkg:npm/orbit-xml-parse@1.8.2\nResult: 3 services affected in 1.4 seconds",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:04:10",
+          "source": "web",
+          "severity": "warn",
+          "message": "Unusual XML parser probe against /api/v1/invoice on Payments API"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "11:04:12",
+          "source": "siem",
+          "severity": "alert",
+          "message": "SBOM catalog matched CVE-2026-0904 to 3 deployed microservices via transitive graph",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Teams that only search top-level dependency files miss nested bugs completely, leaving attackers room to probe the parser. Switch to Defender View to watch Orbit Bank's indexed SBOM catalog expose the exact three affected apps in under two seconds."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Rapid CVE Impact Lookups with SBOM & VEX",
+      "metrics": [
+        {
+          "label": "QUERY TIME",
+          "value": "1.4s"
+        },
+        {
+          "label": "AFFECTED",
+          "value": "3 / 40"
+        },
+        {
+          "label": "VEX CLEARED",
+          "value": "1"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vex-zone",
+          "label": "Orbit Bank SBOM & VEX Registry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cve",
+          "kind": "cloud",
+          "label": "CVE-2026-0904",
+          "sub": "published feed",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "catalog",
+          "kind": "database",
+          "label": "SBOM Index",
+          "sub": "40 service graphs",
+          "x": 385,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "AppSec Alert",
+          "sub": "3 urgent tickets",
+          "x": 640,
+          "y": 210
+        },
+        {
+          "id": "vex",
+          "kind": "server",
+          "label": "VEX Statement",
+          "sub": "1 not_affected",
+          "x": 510,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "cve",
+          "to": "catalog"
+        },
+        {
+          "from": "catalog",
+          "to": "siem"
+        },
+        {
+          "from": "catalog",
+          "to": "vex",
+          "dashed": true,
+          "label": "reachability"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "cve",
+          "to": "catalog",
+          "pill": "PURL query",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "catalog",
+          "to": "siem",
+          "pill": "3 hits",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SBOM + VEX TRIAGE",
+          "tone": "alert",
+          "text": "Affected (fix): Payments, Billing, Reporting\nVEX status=not_affected: BatchWorker (dead path)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "11:05:01",
+          "source": "system",
+          "severity": "info",
+          "message": "SBOM query across 40 artifacts completed in 1.4s: 4 services contain library"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "11:05:03",
+          "source": "siem",
+          "severity": "warn",
+          "message": "VEX marked BatchWorker not_affected; 3 active services queued for upgrade"
+        }
+      ],
+      "narration": {
+        "en": "Instead of scanning every live server from scratch, defenders query the central SBOM index by Package URL. Pairing that result with a VEX statement tells teams not just which services ship the library, but which ones actually invoke the vulnerable code."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Automating SBOM Generation on Every Build",
+      "metrics": [
+        {
+          "label": "SBOM COVERAGE",
+          "value": "100%"
+        },
+        {
+          "label": "ATTESTED",
+          "value": "YES"
+        },
+        {
+          "label": "STALE LISTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ci-sbom",
+          "label": "Automated Build Inventory Pipeline",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ci",
+          "kind": "laptop",
+          "label": "CI Build Step",
+          "sub": "locks exact hashes",
+          "x": 140,
+          "y": 250
+        },
+        {
+          "id": "gen",
+          "kind": "firewall",
+          "label": "SBOM Generator",
+          "sub": "CycloneDX / SPDX",
+          "x": 395,
+          "y": 250,
+          "progress": {
+            "label": "catalog sync",
+            "value": 45
+          }
+        },
+        {
+          "id": "store",
+          "kind": "database",
+          "label": "Artifact Store",
+          "sub": "image + signed SBOM",
+          "x": 645,
+          "y": 250
+        }
+      ],
+      "edges": [
+        {
+          "from": "ci",
+          "to": "gen"
+        },
+        {
+          "from": "gen",
+          "to": "store"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ci",
+          "to": "gen",
+          "pill": "lockfile + image",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "gen",
+          "value": 100,
+          "label": "catalog sync"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "gen",
+          "to": "store",
+          "pill": "signed SBOM stored",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CI SBOM POLICY",
+          "tone": "defence",
+          "text": "Generate CycloneDX JSON on every release build\nAttach SBOM alongside container image digest\nContinuous CVE feed alerts on new matches",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "11:06:12",
+          "source": "system",
+          "severity": "info",
+          "message": "CI attached signed CycloneDX SBOM to payments-api@sha256:9b2c... artifact"
+        }
+      ],
+      "narration": {
+        "en": "Manual spreadsheets go stale the moment a developer merges code. Generating CycloneDX or SPDX files inside CI on every build and storing them alongside the container image guarantees Orbit Bank's inventory stays accurate automatically."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Illuminating Supply Chain Dependency Exposure",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0001"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "VISIBILITY",
+          "value": "FULL"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1195.001",
+          "techniqueName": "Supply Chain Compromise: Compromise Software Dependencies and Development Tools",
+          "url": "https://attack.mitre.org/techniques/T1195/001/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dep",
+          "kind": "attacker",
+          "label": "Flawed Dependency",
+          "sub": "T1195.001 / T1190",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SBOM + VEX Watch",
+          "sub": "matches new CVEs",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "AppSec Team",
+          "sub": "rapid remediation",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "dep",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "dep",
+          "to": "siem",
+          "pill": "T1195.001 / T1190",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "patch ticket",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK DEFENCE MAP",
+          "tone": "defence",
+          "text": "T1195.001: Track every direct & transitive pkg\nT1190: Pinpoint exposed public APIs in seconds",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "11:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "SBOM alerting mapped to MITRE ATT&CK T1195.001 and T1190"
+        }
+      ],
+      "narration": {
+        "en": "SBOMs directly counter two Initial Access paths in MITRE ATT&CK. They expose risky third-party libraries tied to T1195.001 and show defenders within seconds which internet-facing services need emergency patches to block T1190."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Know Every Software Ingredient",
+      "metrics": [
+        {
+          "label": "STANDARDS",
+          "value": "CDX / SPDX",
+          "accent": "success"
+        },
+        {
+          "label": "LOOKUP",
+          "value": "SECONDS"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "INDEXED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "build",
+          "kind": "laptop",
+          "label": "1. CI Generation",
+          "sub": "CycloneDX / SPDX",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "tree",
+          "kind": "database",
+          "label": "2. Transitive Graph",
+          "sub": "full nested visibility",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "vex",
+          "kind": "siem",
+          "label": "3. CVE + VEX Triage",
+          "sub": "fast impact checks",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "build",
+          "to": "tree"
+        },
+        {
+          "from": "tree",
+          "to": "vex"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "build",
+          "duration": 1.8
+        },
+        {
+          "at": 1.7,
+          "action": "highlight",
+          "target": "tree",
+          "duration": 1.8
+        },
+        {
+          "at": 3.4,
+          "action": "highlight",
+          "target": "vex",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. SBOMs list direct and transitive dependencies\n2. CycloneDX and SPDX use standard PURLs\n3. Central SBOM + VEX speeds CVE response",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "11:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for SBOMs quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Software Bills of Materials in CycloneDX or SPDX format expose nested transitive dependencies across every service. Generating SBOMs automatically in CI and pairing them with VEX turns days of emergency searching into fast, accurate CVE triage."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why is inspecting only top-level dependency files like package.json or requirements.txt insufficient during a new CVE alert?",
+      "options": [
+        "Vulnerable packages frequently enter an application indirectly as transitive dependencies pulled by direct libraries",
+        "Top-level dependency files are encrypted by the browser",
+        "Compilers automatically delete all direct dependencies",
+        "SBOM files do not include version numbers"
+      ],
+      "answer": 0,
+      "why": "Applications routinely pull in dozens or hundreds of nested transitive packages that never appear in top-level manifest files."
+    },
+    {
+      "q": "Which two open industry standards are most widely used for formatting Software Bills of Materials (SBOMs)?",
+      "options": ["ICMP and ARP", "CycloneDX and SPDX", "SAML and Kerberos", "Syslog and NetFlow"],
+      "answer": 1,
+      "why": "OWASP CycloneDX and ISO/IEC SPDX are the primary open standards for machine-readable SBOMs."
+    },
+    {
+      "q": "How does a VEX (Vulnerability Exploitability eXchange) document help Orbit Bank alongside an SBOM?",
+      "options": [
+        "It tells security teams whether a CVE in a present component is actually reachable and exploitable in that product",
+        "It compiles C++ applications faster",
+        "It replaces TLS certificates on API gateways",
+        "It blocks SSH connections automatically"
+      ],
+      "answer": 0,
+      "why": "VEX clarifies exploitability status (such as affected vs not_affected), helping teams skip false-alarm upgrades when vulnerable functions are unreachable."
+    },
+    {
+      "q": "When should Orbit Bank generate and store an application's SBOM so its component catalog never goes stale?",
+      "options": [
+        "Manually once every two years on a spreadsheet",
+        "Only after a breach occurs",
+        "Automatically inside the CI/CD build pipeline alongside every released artifact or container image",
+        "On developer laptops without version tags"
+      ],
+      "answer": 2,
+      "why": "Generating the SBOM inside CI on every build ties the exact component inventory directly to the shipped artifact digest."
+    }
+  ],
+  "glossary": [
+    "SBOM",
+    "CycloneDX",
+    "SPDX",
+    "Transitive Dependency",
+    "VEX",
+    "CVE",
+    "Supply Chain",
+    "SDLC",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://owasp.org/www-project-cyclonedx/",
+    "https://cyclonedx.org/specification/overview/",
+    "https://spdx.dev/learn/overview/",
+    "https://attack.mitre.org/techniques/T1195/001/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ],
+  "sources": [
+    "https://owasp.org/www-project-cyclonedx/",
+    "https://cyclonedx.org/specification/overview/",
+    "https://spdx.dev/learn/overview/",
+    "https://attack.mitre.org/techniques/T1195/001/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ]
+}

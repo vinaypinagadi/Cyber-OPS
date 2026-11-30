@@ -1,0 +1,1114 @@
+{
+  "id": "linux-ssh-and-keys",
+  "route": "linux/ssh-and-keys",
+  "module": "linux",
+  "title": "Linux: SSH & Key-Based Authentication",
+  "description": "Configure Ed25519 SSH key-based authentication on Orbit Bank's bastion host, disable root and password logins, verify known_hosts fingerprints, and contain brute-force probes with Fail2ban.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's admin workstation (10.10.10.25) connecting to bastion.orbitbank.lab (10.10.20.12)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1110",
+      "techniqueName": "Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/"
+    },
+    {
+      "tactic": "Persistence",
+      "techniqueId": "T1098",
+      "techniqueName": "Account Manipulation",
+      "url": "https://attack.mitre.org/techniques/T1098/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Securing Remote Admin Access to Orbit Bank's Bastion",
+      "metrics": [
+        {
+          "label": "AUTH MODE",
+          "value": "PASSWORD"
+        },
+        {
+          "label": "FAILED LOGINS",
+          "value": "0"
+        },
+        {
+          "label": "FAIL2BAN BANS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "admin-zone",
+          "label": "Admin VLAN · 10.10.10.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 235,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "bastion-zone",
+          "label": "Bastion & Security Zone · 10.10.20.0/24",
+          "x": 300,
+          "y": 115,
+          "width": 455,
+          "height": 305,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "admin",
+          "kind": "laptop",
+          "label": "Admin Laptop",
+          "sub": "10.10.10.25",
+          "x": 160,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "port 22/tcp",
+          "x": 385,
+          "y": 235
+        },
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "bastion.orbitbank.lab",
+          "sub": "10.10.20.12",
+          "x": 635,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.40.10",
+          "x": 635,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "admin",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "bastion"
+        },
+        {
+          "from": "bastion",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth.log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "bastion",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Host: bastion.orbitbank.lab (10.10.20.12)\nGoal: Replace SSH passwords with Ed25519 keys + Fail2ban",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "SSH audit started on bastion.orbitbank.lab (10.10.20.12)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's Linux lab. Every administrator reaches internal servers through bastion.orbitbank.lab at 10.10.20.12. Right now the server still accepts passwords over SSH, which leaves it open to automated guessing. Let's upgrade it to key-based authentication and active protection."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Public-Key Pairs vs Passwords",
+      "metrics": [
+        {
+          "label": "KEY TYPE",
+          "value": "ED25519"
+        },
+        {
+          "label": "PRIVATE KEY",
+          "value": "LOCAL"
+        },
+        {
+          "label": "PUBLIC KEY",
+          "value": "SERVER"
+        }
+      ],
+      "zones": [
+        {
+          "id": "key-concept",
+          "label": "Asymmetric SSH Key Pair Layout",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "Admin Laptop",
+          "sub": "~/.ssh/id_ed25519 (0600)",
+          "x": 165,
+          "y": 265,
+          "tone": "green"
+        },
+        {
+          "id": "pubkey",
+          "kind": "user",
+          "label": "Public Key (.pub)",
+          "sub": "safe to copy",
+          "x": 405,
+          "y": 265,
+          "tone": "blue"
+        },
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "bastion.orbitbank.lab",
+          "sub": "~/.ssh/authorized_keys",
+          "x": 640,
+          "y": 265,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "pubkey",
+          "label": "ssh-keygen"
+        },
+        {
+          "from": "pubkey",
+          "to": "bastion",
+          "label": "ssh-copy-id"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "laptop",
+          "to": "pubkey",
+          "pill": "generate .pub",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "pubkey",
+          "to": "bastion",
+          "pill": "append authorized_keys",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "KEY GENERATION",
+          "text": "ssh-keygen -t ed25519 -C \"ops@orbitbank.lab\"\nssh-copy-id -i ~/.ssh/id_ed25519.pub ops@10.10.20.12",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:01:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Generated Ed25519 key pair in ~/.ssh/id_ed25519 (mode 0600)"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "09:01:24",
+          "source": "auth",
+          "severity": "info",
+          "message": "Public key installed to /home/ops/.ssh/authorized_keys (mode 0600)"
+        }
+      ],
+      "narration": {
+        "en": "Instead of sharing a reusable password over the network, SSH keys use a mathematical pair. Your private key never leaves your laptop and is protected by a local passphrase and strict 0600 permissions. Only the matching public key is placed inside ~/.ssh/authorized_keys on the server."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Host Verification (known_hosts) & Challenge-Response",
+      "metrics": [
+        {
+          "label": "HOST CHECK",
+          "value": "PENDING"
+        },
+        {
+          "label": "KEY CHALLENGE",
+          "value": "SIGNED"
+        },
+        {
+          "label": "SESSION",
+          "value": "ENCRYPTED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "handshake-zone",
+          "label": "Mutual SSH Authentication Flow",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "laptop",
+          "kind": "laptop",
+          "label": "SSH Client",
+          "sub": "~/.ssh/known_hosts",
+          "x": 165,
+          "y": 265
+        },
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "sshd Daemon",
+          "sub": "/etc/ssh/ssh_host_*",
+          "x": 635,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "laptop",
+          "to": "bastion"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "bastion",
+          "to": "laptop",
+          "pill": "1. host key fingerprint",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "metric",
+          "index": 0,
+          "value": "VERIFIED"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "bastion",
+          "to": "laptop",
+          "pill": "2. random challenge",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 4.1,
+          "action": "flow",
+          "from": "laptop",
+          "to": "bastion",
+          "pill": "3. signed response",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HOST KEY CHECK",
+          "text": "ED25519 key fingerprint is SHA256:OrbitLabHostKey...\nSaved to ~/.ssh/known_hosts (detects MitM changes)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.4,
+          "timestamp": "09:02:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Client verified 10.10.20.12 host fingerprint against ~/.ssh/known_hosts"
+        },
+        {
+          "at": 4.5,
+          "timestamp": "09:02:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "Accepted publickey for ops from 10.10.10.25 port 51204 ssh2: ED25519"
+        }
+      ],
+      "narration": {
+        "en": "SSH authentication works in two directions. First, the server presents its host key fingerprint so your laptop can compare it against ~/.ssh/known_hosts and catch any machine-in-the-middle spoofing. Second, the server sends a random challenge that only your private key can sign, proving your identity without sending any secret."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Automated SSH Brute-Force & Spoofing Probes",
+      "metrics": [
+        {
+          "label": "PROBE SOURCE",
+          "value": "198.51.100.44",
+          "accent": "alert"
+        },
+        {
+          "label": "FAILED ATTEMPTS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "bastion-net",
+          "label": "Bastion Perimeter · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Untrusted Host",
+          "sub": "198.51.100.44",
+          "x": 135,
+          "y": 260,
+          "tone": "threat"
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Perimeter FW",
+          "sub": "allows :22",
+          "x": 375,
+          "y": 215
+        },
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "bastion.orbitbank.lab",
+          "sub": "10.10.20.12",
+          "x": 640,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates auth.log",
+          "x": 540,
+          "y": 340,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "bastion"
+        },
+        {
+          "from": "bastion",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "bastion",
+          "pill": "SSH password spray (root)",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "bastion",
+          "to": "rogue",
+          "pill": "Permission denied",
+          "tone": "beige",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "48",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "THREAT CONCEPT",
+          "tone": "alert",
+          "text": "Bot probes tcp/22 targeting root & common usernames\nAlso warns if server host key changes unexpectedly",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "bastion",
+          "to": "siem",
+          "pill": "Failed password burst",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "48",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "sshd: Failed password for root from 198.51.100.44\nSIEM rule: >5 failures in 60s -> Trigger Fail2ban",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:04:11",
+          "source": "auth",
+          "severity": "warn",
+          "message": "sshd: Failed password for invalid user admin from 198.51.100.44 port 44812"
+        },
+        {
+          "at": 1.4,
+          "timestamp": "09:04:15",
+          "source": "auth",
+          "severity": "warn",
+          "message": "sshd: Failed password for root from 198.51.100.44 port 44820"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:04:18",
+          "source": "siem",
+          "severity": "alert",
+          "message": "SSH brute-force burst detected from 198.51.100.44 (48 failures)",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "When password login is left enabled on port 22, automated scanners constantly test usernames like root and admin from outside addresses such as 198.51.100.44. Even if guesses fail, every prompt wastes server resources. Switch to Defender View to watch how sshd sends those failures straight into the SIEM."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Auditing auth.log, journalctl & authorized_keys",
+      "metrics": [
+        {
+          "label": "FAILED EVENTS",
+          "value": "48",
+          "accent": "alert"
+        },
+        {
+          "label": "KEY LOGINS",
+          "value": "3"
+        },
+        {
+          "label": "KEY INTEGRITY",
+          "value": "VERIFIED",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-visibility",
+          "label": "Defender Telemetry · Host & SIEM",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "bastion.orbitbank.lab",
+          "sub": "/var/log/auth.log",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "journal",
+          "kind": "database",
+          "label": "Audit & Journal",
+          "sub": "sshd + authorized_keys",
+          "x": 405,
+          "y": 225
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "alert triage",
+          "x": 645,
+          "y": 285
+        }
+      ],
+      "edges": [
+        {
+          "from": "bastion",
+          "to": "journal"
+        },
+        {
+          "from": "journal",
+          "to": "siem",
+          "dashed": true,
+          "label": "rsyslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "bastion",
+          "to": "journal",
+          "pill": "auth events",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "journal",
+          "to": "siem",
+          "pill": "ssh alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.5,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "AUDIT COMMANDS",
+          "tone": "alert",
+          "text": "journalctl -u ssh --since \"1 hour ago\"\ngrep \"Accepted publickey\" /var/log/auth.log\nfind /home -name authorized_keys -ls",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:05:02",
+          "source": "auth",
+          "severity": "info",
+          "message": "Accepted publickey for ops from 10.10.10.25 ssh2: ED25519 SHA256:OrbitOpsKey"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:05:10",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Audit check: verify no unauthorised entries added to ~/.ssh/authorized_keys"
+        }
+      ],
+      "narration": {
+        "en": "Defenders monitor two things in SSH telemetry: who is knocking on the door, and whose keys are trusted inside. Using journalctl and /var/log/auth.log, analysts separate legitimate Accepted publickey logins from brute-force noise, while periodic audits confirm no rogue keys slipped into authorized_keys."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Hardening sshd_config & Enabling Fail2ban",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "74"
+        },
+        {
+          "label": "ROOT LOGIN",
+          "value": "DISABLED",
+          "accent": "success"
+        },
+        {
+          "label": "FAIL2BAN",
+          "value": "ACTIVE",
+          "accent": "success"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-ssh",
+          "label": "Hardened Bastion · Key-Only + Rate-Banned",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Untrusted Host",
+          "sub": "198.51.100.44",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "f2b",
+          "kind": "firewall",
+          "label": "Fail2ban + UFW",
+          "sub": "maxretry = 3",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "hardening applied",
+            "value": 45
+          }
+        },
+        {
+          "id": "bastion",
+          "kind": "server",
+          "label": "Hardened sshd",
+          "sub": "keys only · no root",
+          "x": 645,
+          "y": 235,
+          "tone": "green"
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "f2b"
+        },
+        {
+          "from": "f2b",
+          "to": "bastion",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "f2b",
+          "pill": "retry #3",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "f2b",
+          "pill": "BANNED 1h"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "f2b",
+          "value": 100,
+          "label": "hardening applied"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "12"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "/etc/ssh/sshd_config & JAIL.LOCAL",
+          "tone": "defence",
+          "text": "PermitRootLogin no\nPasswordAuthentication no\nPubkeyAuthentication yes\nAllowGroups ssh-admins   # + fail2ban [sshd] maxretry = 3",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:06:02",
+          "source": "system",
+          "severity": "info",
+          "message": "sshd -t passed; reloaded sshd with PasswordAuthentication no & PermitRootLogin no"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:06:08",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "fail2ban.actions: [sshd] Ban 198.51.100.44 via ufw"
+        }
+      ],
+      "narration": {
+        "en": "Hardening SSH takes three clean steps. First, test your key login before turning off passwords. Next, set PermitRootLogin no, PasswordAuthentication no, and AllowGroups ssh-admins in /etc/ssh/sshd_config, validating syntax with sshd -t. Finally, enable Fail2ban's sshd jail to automatically ban repeat offenders."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping SSH Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0006/03"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH",
+          "accent": "success"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1110",
+          "techniqueName": "Brute Force",
+          "url": "https://attack.mitre.org/techniques/T1110/"
+        },
+        {
+          "tactic": "Persistence",
+          "techniqueId": "T1098",
+          "techniqueName": "Account Manipulation",
+          "url": "https://attack.mitre.org/techniques/T1098/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ssh-events",
+          "kind": "server",
+          "label": "SSH Telemetry",
+          "sub": "T1110 & T1098",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rules",
+          "sub": "detects bursts & key edits",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Playbook",
+          "sub": "ban + key rotation",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ssh-events",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ssh-events",
+          "to": "siem",
+          "pill": "T1110 / T1098",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "contain & rotate",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1110 Brute Force -> Disable passwords + Fail2ban\nT1098 Account Manipulation -> Alert on authorized_keys writes",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Detection rules linked to MITRE ATT&CK T1110 (Brute Force) and T1098 (Account Manipulation)"
+        }
+      ],
+      "narration": {
+        "en": "Security teams map SSH threats to MITRE ATT&CK so every control has a clear purpose. T1110 Brute Force is defeated by disabling password logins and banning repeated probes with Fail2ban. T1098 Account Manipulation is caught by auditing writes to ~/.ssh/authorized_keys."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Key-Only, Verified, Rate-Limited SSH",
+      "metrics": [
+        {
+          "label": "AUTH MODE",
+          "value": "ED25519",
+          "accent": "success"
+        },
+        {
+          "label": "ROOT SSH",
+          "value": "BLOCKED",
+          "accent": "success"
+        },
+        {
+          "label": "FAIL2BAN",
+          "value": "ENFORCED",
+          "accent": "success"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "keys",
+          "kind": "laptop",
+          "label": "Ed25519 + known_hosts",
+          "sub": "mutual verification",
+          "x": 165,
+          "y": 255,
+          "tone": "green"
+        },
+        {
+          "id": "sshd",
+          "kind": "server",
+          "label": "Hardened sshd",
+          "sub": "no root · no passwords",
+          "x": 415,
+          "y": 255,
+          "tone": "blue"
+        },
+        {
+          "id": "f2b",
+          "kind": "firewall",
+          "label": "Fail2ban + SIEM",
+          "sub": "auto-ban + key audit",
+          "x": 655,
+          "y": 255,
+          "tone": "teal"
+        }
+      ],
+      "edges": [
+        {
+          "from": "keys",
+          "to": "sshd"
+        },
+        {
+          "from": "sshd",
+          "to": "f2b"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "keys",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "sshd",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "f2b",
+          "duration": 2.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Use Ed25519 keys & verify known_hosts fingerprints\n2. Set PermitRootLogin no & PasswordAuthentication no\n3. Enable Fail2ban & audit ~/.ssh/authorized_keys",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for SSH & Keys knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Ed25519 public-key authentication removes guessable passwords from the wire, while ~/.ssh/known_hosts protects clients from impersonated servers. Locking down sshd_config, running Fail2ban, and auditing authorized_keys keep Orbit Bank's bastion resilient."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "When setting up SSH key-based authentication, where should the private key and public key reside?",
+      "options": [
+        "Keep the private key (id_ed25519) securely on the client and place the public key (.pub) in the server's ~/.ssh/authorized_keys",
+        "Upload the private key to /etc/ssh/authorized_keys on the server",
+        "Store both keys in /tmp so any local user can read them",
+        "Email the private key to the SIEM collector for backup"
+      ],
+      "answer": 0,
+      "why": "Your private key must stay exclusively on your client machine (mode 0600); only the public key is appended to ~/.ssh/authorized_keys on target servers."
+    },
+    {
+      "q": "What security risk does the client-side ~/.ssh/known_hosts file help prevent?",
+      "options": [
+        "Disk space exhaustion from large log files",
+        "Machine-in-the-middle impersonation where an impostor server presents an unexpected host key",
+        "Cron jobs running without root privileges",
+        "Firewall rules blocking outbound DNS traffic"
+      ],
+      "answer": 1,
+      "why": "known_hosts records each verified server's public host key so SSH alerts you immediately if a server's fingerprint unexpectedly changes."
+    },
+    {
+      "q": "Which combination of settings in /etc/ssh/sshd_config enforces key-only authentication and blocks direct root SSH login?",
+      "options": [
+        "PermitRootLogin yes and PasswordAuthentication yes",
+        "PubkeyAuthentication no and PermitEmptyPasswords yes",
+        "PermitRootLogin no, PasswordAuthentication no, and PubkeyAuthentication yes",
+        "AllowUsers * and Protocol 1"
+      ],
+      "answer": 2,
+      "why": "Disabling root login and password authentication while enabling public-key authentication ensures admins authenticate with personal keys and elevate via sudo."
+    },
+    {
+      "q": "How does Fail2ban protect an SSH server alongside sshd_config hardening?",
+      "options": [
+        "It replaces the SSH encryption algorithm with plaintext telnet",
+        "It watches authentication logs for repeated failures and temporarily bans offending source IPs via firewall rules",
+        "It automatically generates new Ed25519 keys every 5 minutes",
+        "It copies ~/.ssh/known_hosts to every user on the subnet"
+      ],
+      "answer": 1,
+      "why": "Fail2ban monitors logs like /var/log/auth.log or systemd journal and applies temporary firewall bans (for example via UFW) when maxretry is exceeded."
+    }
+  ],
+  "glossary": [
+    "SSH",
+    "Public-Key Authentication",
+    "Ed25519",
+    "authorized_keys",
+    "known_hosts",
+    "Fail2ban",
+    "Brute Force",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://man7.org/linux/man-pages/man5/sshd_config.5.html",
+    "https://man7.org/linux/man-pages/man1/ssh-keygen.1.html",
+    "https://ubuntu.com/server/docs/openssh-server",
+    "https://attack.mitre.org/techniques/T1110/"
+  ],
+  "sources": [
+    "https://man7.org/linux/man-pages/man5/sshd_config.5.html",
+    "https://man7.org/linux/man-pages/man1/ssh-keygen.1.html",
+    "https://ubuntu.com/server/docs/openssh-server",
+    "https://attack.mitre.org/techniques/T1110/"
+  ]
+}

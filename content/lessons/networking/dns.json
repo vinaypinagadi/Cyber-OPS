@@ -1,0 +1,1166 @@
+{
+  "id": "networking-dns",
+  "route": "networking/dns",
+  "module": "networking",
+  "title": "Networking: DNS Resolution & Security",
+  "description": "Follow how Orbit Bank resolves hostnames through recursive and authoritative DNS servers, explore A, AAAA, MX, and TXT records, and learn how DNSSEC and sinkholing stop spoofing.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's branch workstation (192.168.56.15) resolving portal.orbitbank.lab via internal DNS (10.10.20.53)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle"
+    },
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071.004",
+      "techniqueName": "Application Layer Protocol: DNS"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Why Orbit Bank Needs Name Resolution",
+      "metrics": [
+        {
+          "label": "QUERIES",
+          "value": "0"
+        },
+        {
+          "label": "RECORD TYPE",
+          "value": "-"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "branch-zone",
+          "label": "Branch LAN · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 235,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "core-zone",
+          "label": "Orbit Bank Core · 10.10.0.0/16",
+          "x": 305,
+          "y": 115,
+          "width": 445,
+          "height": 300,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Teller Laptop",
+          "sub": "192.168.56.15",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "resolver",
+          "kind": "server",
+          "label": "Internal DNS",
+          "sub": "10.10.20.53",
+          "x": 420,
+          "y": 195
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "portal.orbitbank.lab",
+          "sub": "10.10.30.80",
+          "x": 640,
+          "y": 315
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "resolver",
+          "label": "UDP/53"
+        },
+        {
+          "from": "client",
+          "to": "portal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "client",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "client",
+          "to": "resolver",
+          "pill": "portal.orbitbank.lab?",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 0,
+          "value": "1"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB SCENARIO",
+          "text": "Host: portal.orbitbank.lab\nGoal: Map hostname to 10.10.30.80 safely",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:00:01",
+          "source": "dns",
+          "severity": "info",
+          "message": "Stub resolver on 192.168.56.15 querying 10.10.20.53 for portal.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "When an Orbit Bank teller opens portal.orbitbank.lab, the laptop does not automatically know which IP address hosts that page. Before any web traffic can travel, the Domain Name System turns that friendly hostname into a numeric IP address such as 10.10.30.80."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Resource Records: A, AAAA, MX, and TXT",
+      "metrics": [
+        {
+          "label": "QUERIES",
+          "value": "4"
+        },
+        {
+          "label": "RECORD TYPE",
+          "value": "A/AAAA/MX/TXT"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "zone-records",
+          "label": "Authoritative Zone · orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 287,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Stub Resolver",
+          "sub": "192.168.56.15",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Zone Database",
+          "sub": "orbitbank.lab records",
+          "x": 415,
+          "y": 265
+        },
+        {
+          "id": "mail",
+          "kind": "server",
+          "label": "Mail & Web Targets",
+          "sub": "10.10.30.80 / .25",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "mail",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "auth",
+          "pill": "A / AAAA / MX / TXT",
+          "tone": "blue",
+          "duration": 2.2
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "auth",
+          "to": "client",
+          "pill": "10.10.30.80 + TTL",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "RFC 1035 RECORDS",
+          "text": "A    portal -> 10.10.30.80 (IPv4)\nAAAA portal -> fd10:30::80 (IPv6)\nMX   10 mail.orbitbank.lab | TXT v=spf1 ...",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:01:05",
+          "source": "dns",
+          "severity": "info",
+          "message": "Answered A record for portal.orbitbank.lab -> 10.10.30.80 (TTL 300s)"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:01:06",
+          "source": "dns",
+          "severity": "info",
+          "message": "Answered TXT record for orbitbank.lab -> v=spf1 mx -all"
+        }
+      ],
+      "narration": {
+        "en": "DNS stores information in typed resource records defined by RFC 1035. An A record maps a name to an IPv4 address, AAAA maps to IPv6, MX directs email to the right mail server with a priority number, and TXT holds policy text like SPF sender rules or domain verification tokens."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Recursive vs Authoritative Resolution",
+      "metrics": [
+        {
+          "label": "QUERIES",
+          "value": "3"
+        },
+        {
+          "label": "CACHE HIT",
+          "value": "MISS"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lan-zone",
+          "label": "Branch · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 205,
+          "height": 287,
+          "tone": "beige"
+        },
+        {
+          "id": "dns-hierarchy",
+          "label": "DNS Hierarchy · Internal & Lab Root",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Stub Client",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "rec",
+          "kind": "server",
+          "label": "Recursive Resolver",
+          "sub": "10.10.20.53 (caches)",
+          "x": 365,
+          "y": 265
+        },
+        {
+          "id": "root",
+          "kind": "cloud",
+          "label": "Lab Root & .lab TLD",
+          "sub": "referral servers",
+          "x": 545,
+          "y": 185
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Authoritative NS",
+          "sub": "owns orbitbank.lab",
+          "x": 645,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "rec"
+        },
+        {
+          "from": "rec",
+          "to": "root",
+          "dashed": true
+        },
+        {
+          "from": "rec",
+          "to": "auth"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "rec",
+          "pill": "recursive query",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "rec",
+          "to": "root",
+          "pill": "where is .lab?",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.4,
+          "action": "flow",
+          "from": "rec",
+          "to": "auth",
+          "pill": "portal.orbitbank.lab?",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 5.0,
+          "action": "flow",
+          "from": "auth",
+          "to": "rec",
+          "pill": "10.10.30.80",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 6.6,
+          "action": "flow",
+          "from": "rec",
+          "to": "client",
+          "pill": "cached answer",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 6.8,
+          "action": "metric",
+          "index": 1,
+          "value": "CACHED 300s"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "RESOLUTION STEPS",
+          "text": "1. Client asks Recursive Resolver (does the legwork)\n2. Resolver follows Root -> .lab -> Authoritative NS",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.9,
+          "timestamp": "09:02:10",
+          "source": "dns",
+          "severity": "info",
+          "message": "10.10.20.53 cache miss for portal.orbitbank.lab; walking lab delegation tree"
+        },
+        {
+          "at": 5.2,
+          "timestamp": "09:02:10",
+          "source": "dns",
+          "severity": "info",
+          "message": "Authoritative reply stored in resolver cache (TTL=300s)"
+        }
+      ],
+      "narration": {
+        "en": "Think of a recursive resolver as a helpful assistant: the laptop sends one question and expects the final answer back. Behind the scenes, the recursive resolver walks down the hierarchy from the root and top-level domain referrals until it reaches the authoritative nameserver that holds the official orbitbank.lab zone."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "DNS Spoofing & Cache Poisoning Risk",
+      "metrics": [
+        {
+          "label": "QUERIES",
+          "value": "1"
+        },
+        {
+          "label": "RESOLVED IP",
+          "value": "10.10.30.80"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "transit-zone",
+          "label": "Untrusted Path · 172.16.50.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Victim Host",
+          "sub": "192.168.56.15",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "On-Path Spoofer",
+          "sub": "172.16.50.99",
+          "x": 395,
+          "y": 195
+        },
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Legit Authoritative",
+          "sub": "10.10.20.53",
+          "x": 645,
+          "y": 195
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "DNSSEC + anomalies",
+          "x": 525,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "rogue",
+          "dashed": true
+        },
+        {
+          "from": "client",
+          "to": "auth"
+        },
+        {
+          "from": "auth",
+          "to": "siem",
+          "dashed": true,
+          "label": "dns logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "auth",
+          "pill": "A portal.orbitbank.lab?",
+          "tone": "blue",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "rogue",
+          "to": "client",
+          "pill": "forged: 172.16.50.99",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "attacker"
+        },
+        {
+          "at": 3.6,
+          "action": "metric",
+          "index": 1,
+          "value": "172.16.50.99!",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "UNVERIFIED DNS RISK",
+          "tone": "alert",
+          "text": "Plain UDP/53 has no signature check\nFirst matching TXID reply can redirect client",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "DNSSEC mismatch!",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "SERVFAIL: Missing RRSIG signature\nAlert: Conflicting A record from 172.16.50.99",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.6,
+          "timestamp": "09:03:21",
+          "source": "dns",
+          "severity": "warn",
+          "message": "Unsigned DNS reply received from unexpected peer 172.16.50.99",
+          "view": "both"
+        },
+        {
+          "at": 2.3,
+          "timestamp": "09:03:22",
+          "source": "siem",
+          "severity": "alert",
+          "message": "DNSSEC validation failed (SERVFAIL) for portal.orbitbank.lab",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Classic DNS over plain UDP was built for speed, not authenticity. If an adversary sits on the path and races in a forged reply first, an unverified client could be steered to a lookalike server. Switch to Defender View to see how cryptographic signatures and resolver telemetry catch that tampering immediately."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Spoofing & Tunneling in DNS Logs",
+      "metrics": [
+        {
+          "label": "QUERIES/MIN",
+          "value": "420"
+        },
+        {
+          "label": "NXDOMAIN SPIKE",
+          "value": "YES"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank SOC Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Lab Host",
+          "sub": "192.168.56.15",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "resolver",
+          "kind": "server",
+          "label": "Monitored DNS",
+          "sub": "10.10.20.53",
+          "x": 385,
+          "y": 210
+        },
+        {
+          "id": "ids",
+          "kind": "firewall",
+          "label": "Network IDS",
+          "sub": "checks entropy & TTL",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates anomalies",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "resolver"
+        },
+        {
+          "from": "resolver",
+          "to": "ids"
+        },
+        {
+          "from": "ids",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "resolver",
+          "pill": "long TXT / NXDOMAIN",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "ids",
+          "to": "siem",
+          "pill": "alert: DNS anomaly",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "7"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SIEM DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "1. Sudden A-record IP change or low TTL\n2. High-entropy subdomains / oversized TXT\n3. Direct UDP/53 bypassing 10.10.20.53",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:04:10",
+          "source": "dns",
+          "severity": "warn",
+          "message": "High-entropy subdomain burst to c2-test.external.lab from 192.168.56.15"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:04:12",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Possible DNS tunneling or DGA activity detected on UDP/53"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "09:04:13",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Correlated DNS anomaly rule triggered -> analyst triage opened"
+        }
+      ],
+      "narration": {
+        "en": "Centralised DNS logging gives defenders extraordinary visibility. Analysts watch for unexpected IP changes, DNSSEC failures, spikes in NXDOMAIN errors, or unusually long random-looking subdomains that hint at covert DNS tunneling. Watching who queries what often reveals trouble before a single byte of web traffic moves."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "DNSSEC Validation, Sinkholing, and Egress Control",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "74"
+        },
+        {
+          "label": "SINKHOLED",
+          "value": "0"
+        },
+        {
+          "label": "DNSSEC",
+          "value": "ENFORCED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-dns",
+          "label": "Protected DNS Architecture · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Branch Laptop",
+          "sub": "192.168.56.15",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Firewall",
+          "sub": "blocks rogue UDP/53",
+          "x": 380,
+          "y": 225,
+          "progress": {
+            "label": "DNSSEC & policy checks",
+            "value": 45
+          }
+        },
+        {
+          "id": "resolver",
+          "kind": "server",
+          "label": "DNSSEC + Sinkhole",
+          "sub": "10.10.20.53",
+          "x": 645,
+          "y": 225
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "resolver"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "fw",
+          "pill": "bad-domain.lab?",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "fw",
+          "to": "resolver",
+          "pill": "RPZ sinkhole",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 2.4,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 2.6,
+          "action": "progress",
+          "target": "fw",
+          "value": 95,
+          "label": "DNSSEC & policy checks"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 0,
+          "value": "15"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "12"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DNS HARDENING CONTROLS",
+          "tone": "defence",
+          "text": "1. DNSSEC (RFC 4033): verify RRSIG integrity\n2. DNS Sinkhole (RPZ): redirect bad domains\n3. Block external UDP/TCP 53 except resolver",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "09:05:02",
+          "source": "dns",
+          "severity": "info",
+          "message": "DNSSEC RRSIG verified for portal.orbitbank.lab"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "09:05:04",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Egress policy blocked direct UDP/53 bypass attempt; forced through 10.10.20.53 sinkhole"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank protects DNS with three practical layers. DNSSEC attaches cryptographic signatures so resolvers reject forged records, internal DNS sinkholing steers known bad domains to a safe blackhole while logging the host, and egress firewall rules stop workstations from bypassing the internal resolver."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping DNS Threats to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle"
+        },
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071.004",
+          "techniqueName": "Application Layer Protocol: DNS"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "DNS Abuse",
+          "sub": "T1557 / T1071.004",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Detections",
+          "sub": "DNSSEC + RPZ + entropy",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "isolates host",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1557 / T1071.004",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "DNS playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK TELEMETRY MAP",
+          "tone": "defence",
+          "text": "T1557: Forged DNS redirection -> DNSSEC\nT1071.004: Covert DNS C2 -> RPZ + query logs",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped DNS telemetry rules to MITRE ATT&CK T1557 and T1071.004"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, redirecting victims through forged name replies falls under T1557 Adversary-in-the-Middle, while hiding command traffic inside DNS lookups maps to T1071.004. Pairing DNSSEC with central resolver logs gives defenders clean coverage across both behaviours."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Trustworthy Name Resolution",
+      "metrics": [
+        {
+          "label": "RESOLUTION",
+          "value": "VERIFIED"
+        },
+        {
+          "label": "ATT&CK MAP",
+          "value": "T1557 / T1071.004"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "records",
+          "kind": "server",
+          "label": "A / AAAA / MX / TXT",
+          "sub": "RFC 1035 records",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "dnssec",
+          "kind": "firewall",
+          "label": "DNSSEC + Sinkhole",
+          "sub": "integrity & blocks",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Central DNS Logs",
+          "sub": "catches tunneling",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "records",
+          "to": "dnssec"
+        },
+        {
+          "from": "dnssec",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "records",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "dnssec",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Recursive resolvers query authoritative zones\n2. A/AAAA/MX/TXT each serve distinct roles\n3. DNSSEC + sinkholing + egress lock block abuse",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "DNS lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: recursive resolvers walk the DNS tree to fetch A, AAAA, MX, and TXT records from authoritative servers. Because plain DNS lacks built-in trust, defenders enable DNSSEC to verify signatures, sinkhole malicious domains, and route all lookups through logged internal resolvers."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which DNS record type maps a domain name like portal.orbitbank.lab to an IPv4 address?",
+      "options": ["MX", "TXT", "A", "AAAA"],
+      "answer": 2,
+      "why": "Per RFC 1035, an A record holds a 32-bit IPv4 address, whereas AAAA holds IPv6, MX identifies mail servers, and TXT stores text strings."
+    },
+    {
+      "q": "What is the main difference between a recursive resolver and an authoritative nameserver?",
+      "options": [
+        "A recursive resolver tracks down and caches answers for clients, while an authoritative server holds the official zone records",
+        "An authoritative server encrypts all web pages automatically",
+        "A recursive resolver only handles email MX lookups",
+        "Authoritative servers run exclusively on client laptops"
+      ],
+      "answer": 0,
+      "why": "Recursive resolvers perform the multi-step lookup on behalf of stub clients, querying authoritative nameservers that own the official zone data."
+    },
+    {
+      "q": "What security property does DNSSEC (RFC 4033) add to DNS responses?",
+      "options": [
+        "Full payload encryption of all HTTP traffic",
+        "Data origin authentication and integrity via cryptographic signatures",
+        "Automatic IP address assignment for new laptops",
+        "Unlimited cache lifetimes on routers"
+      ],
+      "answer": 1,
+      "why": "DNSSEC signs DNS records so validating resolvers can detect forged or tampered answers, though it does not encrypt queries for confidentiality."
+    },
+    {
+      "q": "How does an internal DNS sinkhole protect Orbit Bank workstations?",
+      "options": [
+        "It deletes the workstation's ARP table every minute",
+        "It resolves known malicious domains to a harmless internal address and logs which host asked",
+        "It opens UDP port 53 directly to every external server",
+        "It replaces TLS certificates with plaintext HTTP"
+      ],
+      "answer": 1,
+      "why": "A DNS sinkhole redirects requests for risky domains to a safe controlled address while alerting defenders to the affected internal host."
+    }
+  ],
+  "glossary": [
+    "DNS",
+    "Recursive Resolver",
+    "Authoritative Nameserver",
+    "DNSSEC",
+    "DNS Sinkhole",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://www.rfc-editor.org/rfc/rfc1035",
+    "https://www.rfc-editor.org/rfc/rfc4033",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1071/004/"
+  ],
+  "sources": [
+    "https://www.rfc-editor.org/rfc/rfc1035",
+    "https://www.rfc-editor.org/rfc/rfc4033",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1071/004/"
+  ]
+}

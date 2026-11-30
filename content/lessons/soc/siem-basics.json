@@ -1,0 +1,1147 @@
+{
+  "id": "soc-siem-basics",
+  "route": "soc/siem-basics",
+  "module": "soc",
+  "title": "SOC: SIEM Architecture & Correlation",
+  "description": "Learn how Orbit Bank's SIEM ingests, parses, and indexes telemetry, links related signals with correlation rules, and cuts alert fatigue.",
+  "level": "beginner",
+  "scenario": "Orbit Bank central SIEM cluster in 10.10.40.0/24 monitoring branch endpoints",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1110",
+      "techniqueName": "Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Drowning in Raw Events",
+      "metrics": [
+        {
+          "label": "EVENTS / SEC",
+          "value": "8,400"
+        },
+        {
+          "label": "RAW ALERTS",
+          "value": "310"
+        },
+        {
+          "label": "ANALYST LOAD",
+          "value": "HIGH"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-siem",
+          "label": "Orbit Bank Event Stream · 10.10.40.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth",
+          "kind": "server",
+          "label": "Identity Provider",
+          "sub": "10.10.30.20",
+          "x": 145,
+          "y": 195
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "VPN & Firewall",
+          "sub": "10.10.30.1",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "10.10.40.50",
+          "x": 415,
+          "y": 260
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Tier-1 Analyst",
+          "sub": "alert queue flooded",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth",
+          "to": "siem"
+        },
+        {
+          "from": "fw",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth",
+          "to": "siem",
+          "pill": "4,200 auth/s",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "4,200 flow/s",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "310 noisy alerts",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SIEM CHALLENGE",
+          "text": "Millions of daily logs -> hundreds of single-event alerts\nNeed: structured pipeline + correlation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:10:01",
+          "source": "auth",
+          "severity": "info",
+          "message": "High volume login telemetry arriving from branch offices"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:10:03",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Single-event rules firing on routine failed password typos"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's SIEM receives thousands of log lines every second. If every minor event opens a ticket, analysts burn out from alert fatigue. Let's see how a SIEM turns raw noise into clear, actionable alerts."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Four SIEM Pipeline Stages",
+      "metrics": [
+        {
+          "label": "STAGE 1-2",
+          "value": "INGEST/PARSE"
+        },
+        {
+          "label": "STAGE 3",
+          "value": "INDEX"
+        },
+        {
+          "label": "STAGE 4",
+          "value": "CORRELATE"
+        }
+      ],
+      "zones": [
+        {
+          "id": "siem-pipe",
+          "label": "SIEM Data Pipeline · 10.10.40.50",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingest",
+          "kind": "router",
+          "label": "1. Ingestion",
+          "sub": "agents + syslog",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "parse",
+          "kind": "server",
+          "label": "2. Parsing",
+          "sub": "extract key fields",
+          "x": 310,
+          "y": 260
+        },
+        {
+          "id": "index",
+          "kind": "database",
+          "label": "3. Indexing",
+          "sub": "fast search store",
+          "x": 480,
+          "y": 260
+        },
+        {
+          "id": "corr",
+          "kind": "siem",
+          "label": "4. Correlation",
+          "sub": "multi-event logic",
+          "x": 650,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingest",
+          "to": "parse"
+        },
+        {
+          "from": "parse",
+          "to": "index"
+        },
+        {
+          "from": "index",
+          "to": "corr"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ingest",
+          "to": "parse",
+          "pill": "collect",
+          "tone": "blue",
+          "duration": 1.4
+        },
+        {
+          "at": 1.4,
+          "action": "flow",
+          "from": "parse",
+          "to": "index",
+          "pill": "structured JSON",
+          "tone": "teal",
+          "duration": 1.4
+        },
+        {
+          "at": 2.8,
+          "action": "flow",
+          "from": "index",
+          "to": "corr",
+          "pill": "match rule",
+          "tone": "green",
+          "duration": 1.4
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PIPELINE FLOW",
+          "text": "Ingest -> Parse fields -> Index for speed -> Correlate patterns",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "09:11:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Ingest collector buffered batch from 10.10.20.0/24"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "09:11:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Parsed user, source.ip, and outcome indexed in 12ms"
+        }
+      ],
+      "narration": {
+        "en": "Every SIEM runs four key stages. First, ingestion collects logs from endpoints and network devices. Next, parsing splits text into searchable fields, indexing stores them for fast lookups, and correlation connects matching clues across time."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Connecting Clues with Correlation Rules",
+      "metrics": [
+        {
+          "label": "WINDOW",
+          "value": "5 min"
+        },
+        {
+          "label": "SOURCES",
+          "value": "2"
+        },
+        {
+          "label": "CONFIDENCE",
+          "value": "HIGH"
+        }
+      ],
+      "zones": [
+        {
+          "id": "corr-zone",
+          "label": "Correlation Engine · Time & Entity Grouping",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Auth Logs",
+          "sub": "repeated failures",
+          "x": 145,
+          "y": 195
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "VPN Gateway",
+          "sub": "sudden success",
+          "x": 145,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Correlation Rule",
+          "sub": "groups by user + IP",
+          "x": 415,
+          "y": 260
+        },
+        {
+          "id": "alert",
+          "kind": "user",
+          "label": "Single High Alert",
+          "sub": "prioritized case",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "idp",
+          "to": "siem"
+        },
+        {
+          "from": "vpn",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "alert",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "idp",
+          "to": "siem",
+          "pill": "25+ fails",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "vpn",
+          "to": "siem",
+          "pill": "login OK",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "alert",
+          "pill": "1 high alert",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "CORRELATION LOGIC",
+          "text": "IF failed_logins >= 25 in 5m\nFOLLOWED BY login_success on same user/IP -> ALERT",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:12:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "25 failed sign-in attempts grouped for user j.patel"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "09:12:04",
+          "source": "siem",
+          "severity": "info",
+          "message": "Correlation sequence matched within 5m window"
+        }
+      ],
+      "narration": {
+        "en": "A single failed password is just a typo. Correlation rules join multiple clues over a time window—such as twenty-five failed logins followed immediately by a successful sign-in from the same source. That sequence turns weak noise into one high-confidence signal."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Automated Login Burst Against VPN",
+      "metrics": [
+        {
+          "label": "ATTEMPTS",
+          "value": "0"
+        },
+        {
+          "label": "RAW LOGS",
+          "value": "0"
+        },
+        {
+          "label": "HIGH ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "edge-zone",
+          "label": "Orbit Bank Perimeter · 203.0.113.45 -> 10.10.30.20",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "probe",
+          "kind": "attacker",
+          "label": "Auth Prober",
+          "sub": "203.0.113.45",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "VPN Portal",
+          "sub": "vpn.orbitbank.lab",
+          "x": 395,
+          "y": 210
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Auth Directory",
+          "sub": "10.10.30.20",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "correlates sequence",
+          "x": 525,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "probe",
+          "to": "vpn"
+        },
+        {
+          "from": "vpn",
+          "to": "idp"
+        },
+        {
+          "from": "vpn",
+          "to": "siem",
+          "dashed": true,
+          "label": "auth stream"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "probe",
+          "to": "vpn",
+          "pill": "rapid auth spray",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "idp",
+          "to": "probe",
+          "pill": "1 token issued",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 0,
+          "value": "400",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "PROBER VIEW",
+          "text": "Slowly test logins across many accounts\nTry blending into normal morning traffic",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "vpn",
+          "to": "siem",
+          "pill": "400 fails + 1 OK",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 1,
+          "value": "401",
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "400 failures collapsed into 1 alert\nFlagged: Failure burst + success from 203.0.113.45",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:13:01",
+          "source": "auth",
+          "severity": "warn",
+          "message": "Multiple failed authentication events from 203.0.113.45"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:13:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "Successful VPN login for test_acct from 203.0.113.45"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "09:13:05",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Correlation rule triggered: Credential spray followed by sign-in",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here an external test host sends hundreds of rapid login guesses toward Orbit Bank's VPN and lands one valid session. Without correlation, defenders would see 400 scattered failure messages. Flip to Defender View to see the SIEM roll them into one critical alert."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Collapsing 400 Events into One Case",
+      "metrics": [
+        {
+          "label": "RAW EVENTS",
+          "value": "401"
+        },
+        {
+          "label": "DEDUPED ALERTS",
+          "value": "1"
+        },
+        {
+          "label": "SEVERITY",
+          "value": "HIGH"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-det",
+          "label": "Orbit Bank SOC · Correlated Case",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "vpn",
+          "kind": "firewall",
+          "label": "VPN Gateway",
+          "sub": "203.0.113.45",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Engine",
+          "sub": "aggregating by IP",
+          "x": 405,
+          "y": 260
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Queue",
+          "sub": "Case #OB-214",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "vpn",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "vpn",
+          "to": "siem",
+          "pill": "401 indexed rows",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "1 prioritized case",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "CORRELATED ALERT",
+          "tone": "alert",
+          "text": "Case #OB-214: Burst auth + success (203.0.113.45)\nGrouped count: 400 fails, 1 login -> Throttle & verify",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:14:01",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Deduplication suppressed 399 duplicate failure alerts"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:14:02",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-214 opened for rapid verification of test_acct session"
+        }
+      ],
+      "narration": {
+        "en": "Instead of paging an analyst 400 times, the SIEM groups events by source IP and opens one structured case. Notice how correlation links the failure burst to the one successful login, immediately showing why this event deserves attention."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Tuning Rules to Beat Alert Fatigue",
+      "metrics": [
+        {
+          "label": "NOISE DROP",
+          "value": "82%"
+        },
+        {
+          "label": "TUNING",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "FATIGUE",
+          "value": "LOW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tune-zone",
+          "label": "SIEM Tuning Controls",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "scanner",
+          "kind": "laptop",
+          "label": "Approved Scanner",
+          "sub": "10.10.20.99",
+          "x": 145,
+          "y": 260
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Tuned SIEM",
+          "sub": "thresholds + allowlist",
+          "x": 405,
+          "y": 240,
+          "progress": {
+            "label": "noise reduction",
+            "value": 35
+          }
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Focused SOC",
+          "sub": "high-signal queue",
+          "x": 645,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "scanner",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "siem",
+          "to": "soc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "scanner",
+          "to": "siem",
+          "pill": "allowlisted job",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "siem",
+          "value": 88,
+          "label": "noise reduction"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "clean queue",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ANTI-FATIGUE CHECKLIST",
+          "tone": "defence",
+          "text": "1. Baseline normal volume before alerting\n2. Deduplicate repeated triggers per entity\n3. Exclude approved maintenance scanners by ticket",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:15:01",
+          "source": "siem",
+          "severity": "info",
+          "message": "Scheduled asset scanner 10.10.20.99 suppressed during approved window"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:15:03",
+          "source": "siem",
+          "severity": "info",
+          "message": "Daily alert queue dropped from 310 to 54 actionable alerts"
+        }
+      ],
+      "narration": {
+        "en": "Great SIEM teams tune rules continuously. Baseline normal traffic first, aggregate repeats into one ticket, and safely filter out scheduled maintenance scanners. Fewer, sharper alerts keep analysts fast and accurate."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Auth Rules to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1110",
+          "techniqueName": "Brute Force",
+          "url": "https://attack.mitre.org/techniques/T1110/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "auth-threat",
+          "kind": "attacker",
+          "label": "Credential Abuse",
+          "sub": "T1110 -> T1078",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Correlation",
+          "sub": "links fail + success",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Defender",
+          "sub": "lockout + MFA check",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "auth-threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "auth-threat",
+          "to": "siem",
+          "pill": "T1110 / T1078",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "containment",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK MAPPING",
+          "tone": "defence",
+          "text": "T1110 Brute Force -> burst login failures\nT1078 Valid Accounts -> anomalous login success\nD3FEND: Account lockouts + phishing-resistant MFA",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:16:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Correlation rule tagged with MITRE ATT&CK T1110 and T1078"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank tags this correlation rule with two ATT&CK techniques: T1110 Brute Force for the repeated guesses, and T1078 Valid Accounts when a login finally succeeds. Paired with MFA and rate limiting, this catches account takeover early."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: From Raw Events to Clear Signal",
+      "metrics": [
+        {
+          "label": "STAGES",
+          "value": "4"
+        },
+        {
+          "label": "NOISE REDUCTION",
+          "value": "82%"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ingest",
+          "kind": "router",
+          "label": "Ingest & Parse",
+          "sub": "structured fields",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "index",
+          "kind": "database",
+          "label": "Index & Correlate",
+          "sub": "multi-source rules",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "tune",
+          "kind": "siem",
+          "label": "Tuned Alerts",
+          "sub": "low fatigue",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ingest",
+          "to": "index"
+        },
+        {
+          "from": "index",
+          "to": "tune"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ingest",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "index",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "tune",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. SIEM flow: Ingest -> Parse -> Index -> Correlate\n2. Group related clues over time windows\n3. Tune noisy rules to protect analyst focus",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:17:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: SIEM architecture and correlation reviewed"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: a SIEM ingests, parses, indexes, and correlates telemetry across your network. Multi-event correlation turns noisy fragments into clear cases, while ongoing rule tuning keeps alert fatigue low. Up next, we will walk through Tier-1 alert triage."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which order accurately describes the four core stages inside a SIEM pipeline?",
+      "options": [
+        "Correlate -> Delete -> Parse -> Ingest",
+        "Ingest -> Parse -> Index -> Correlate",
+        "Index -> Encrypt -> Drop -> Forward",
+        "Alert -> Reboot -> Parse -> Archive"
+      ],
+      "answer": 1,
+      "why": "A SIEM collects logs (ingest), extracts fields (parse), stores them for fast querying (index), and matches patterns (correlate)."
+    },
+    {
+      "q": "Why does correlating 25 failed logins with 1 subsequent success produce better signal than alerting on every failure?",
+      "options": [
+        "It disables authentication logs to save storage",
+        "It links sequence and context to separate real compromise risk from ordinary typos",
+        "It removes the need for NTP clock sync",
+        "It automatically patches the VPN gateway"
+      ],
+      "answer": 1,
+      "why": "Combining multiple related events within a time window filters routine typos and surfaces genuine compromise indicators."
+    },
+    {
+      "q": "What is the best first step to reduce alert fatigue caused by an authorised nightly vulnerability scanner?",
+      "options": [
+        "Turn off the entire SIEM overnight",
+        "Add a scoped exclusion matching the approved scanner IP and schedule",
+        "Delete all firewall logs from the index",
+        "Mark every alert as critical so analysts notice them"
+      ],
+      "answer": 1,
+      "why": "Documented, scoped exclusions for verified maintenance hosts eliminate predictable noise while keeping detection active elsewhere."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique applies when an adversary signs in using stolen legitimate credentials?",
+      "options": [
+        "T1078 — Valid Accounts",
+        "T1046 — Network Service Discovery",
+        "T1562 — Impair Defenses",
+        "T1070 — Indicator Removal"
+      ],
+      "answer": 0,
+      "why": "T1078 Valid Accounts captures adversaries abusing legitimate usernames and credentials for access."
+    }
+  ],
+  "glossary": [
+    "SIEM",
+    "Log Parsing",
+    "Log Indexing",
+    "Correlation Rule",
+    "Alert Fatigue",
+    "Brute Force",
+    "False Positive",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/92/final",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://d3fend.mitre.org/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/92/final",
+    "https://attack.mitre.org/techniques/T1110/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://d3fend.mitre.org/"
+  ]
+}

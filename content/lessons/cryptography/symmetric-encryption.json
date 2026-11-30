@@ -1,0 +1,1096 @@
+{
+  "id": "crypto-symmetric-encryption",
+  "route": "cryptography/symmetric-encryption",
+  "module": "cryptography",
+  "submodule": "",
+  "title": "Cryptography: Symmetric Encryption (AES-GCM)",
+  "description": "Learn how AES-GCM protects Orbit Bank data with one shared secret key, how block and stream cipher modes differ, why key sharing is tricky, and why reusing a nonce breaks security.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's internal ledger lab, 10.10.30.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1040",
+      "techniqueName": "Network Sniffing",
+      "url": "https://attack.mitre.org/techniques/T1040/"
+    },
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1552",
+      "techniqueName": "Unsecured Credentials",
+      "url": "https://attack.mitre.org/techniques/T1552/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Securing Orbit Bank's Vault Traffic",
+      "metrics": [
+        {
+          "label": "DATA STATE",
+          "value": "Plaintext"
+        },
+        {
+          "label": "CIPHER",
+          "value": "None"
+        },
+        {
+          "label": "AUTH TAG",
+          "value": "None"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank Lab · 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller App",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "gw",
+          "kind": "router",
+          "label": "Core Router",
+          "sub": "10.10.30.1",
+          "x": 400,
+          "y": 225
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Vault Storage",
+          "sub": "10.10.30.20",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "vault",
+          "pill": "acct=4410 bal=$920",
+          "tone": "threat",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Source: 192.168.56.15 -> Vault: 10.10.30.20\nRisk: Plaintext records readable on the wire",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "09:00:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "Unencrypted balance payload sent from 192.168.56.15 to 10.10.30.20"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's encryption lab. Our Teller App sends customer balance snapshots to Vault Storage at 10.10.30.20. Right now those records travel in plaintext, so anyone watching the wire can read or alter them. We need fast encryption to protect both secrecy and integrity."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Shared Keys: Block vs Stream Modes",
+      "metrics": [
+        {
+          "label": "KEY MODEL",
+          "value": "Shared Secret"
+        },
+        {
+          "label": "BLOCK SIZE",
+          "value": "128 bits"
+        },
+        {
+          "label": "SPEED",
+          "value": "Very Fast"
+        }
+      ],
+      "zones": [
+        {
+          "id": "sym-zone",
+          "label": "Symmetric Encryption · Same Key Both Sides",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sender",
+          "kind": "laptop",
+          "label": "Teller App",
+          "sub": "encrypts with K",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "keybox",
+          "kind": "server",
+          "label": "256-Bit Key (K)",
+          "sub": "must stay secret",
+          "x": 400,
+          "y": 205,
+          "tone": "beige"
+        },
+        {
+          "id": "receiver",
+          "kind": "database",
+          "label": "Vault Storage",
+          "sub": "decrypts with K",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "sender",
+          "to": "keybox",
+          "dashed": true,
+          "label": "uses K"
+        },
+        {
+          "from": "keybox",
+          "to": "receiver",
+          "dashed": true,
+          "label": "uses K"
+        },
+        {
+          "from": "sender",
+          "to": "receiver"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "keybox",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "sender",
+          "to": "receiver",
+          "pill": "AES ciphertext",
+          "tone": "green",
+          "duration": 2.4
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "SYMMETRIC BASICS",
+          "text": "AES (FIPS 197): 128-bit block cipher\nStream mode: XOR keystream byte-by-byte\nSame secret key locks and unlocks data",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:01:04",
+          "source": "system",
+          "severity": "info",
+          "message": "AES-256 symmetric cipher initialized using 256-bit shared key"
+        }
+      ],
+      "narration": {
+        "en": "Symmetric encryption uses the exact same secret key to lock and unlock data. A block cipher like AES processes fixed 128-bit blocks, while a stream cipher mixes a continuous keystream with each byte. Because AES runs directly on modern CPU hardware, it encrypts huge banking datasets quickly."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Inside AES-GCM Authenticated Encryption",
+      "metrics": [
+        {
+          "label": "MODE",
+          "value": "AEAD (GCM)"
+        },
+        {
+          "label": "IV / NONCE",
+          "value": "96 bits"
+        },
+        {
+          "label": "AUTH TAG",
+          "value": "128 bits"
+        }
+      ],
+      "zones": [
+        {
+          "id": "encrypt-zone",
+          "label": "CTR Keystream + GHASH Tag",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "verify-zone",
+          "label": "Authenticated Decryption",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Teller App",
+          "sub": "Key + 96-bit Nonce",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "engine",
+          "kind": "server",
+          "label": "AES-GCM Engine",
+          "sub": "CTR + GHASH",
+          "x": 325,
+          "y": 265
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Vault Storage",
+          "sub": "verifies 128-bit tag",
+          "x": 635,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "engine"
+        },
+        {
+          "from": "engine",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "engine",
+          "pill": "Plaintext + Nonce + AAD",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "engine",
+          "to": "vault",
+          "pill": "Ciphertext + Auth Tag",
+          "tone": "green",
+          "duration": 2.2
+        },
+        {
+          "at": 4.0,
+          "action": "highlight",
+          "target": "vault",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "AES-256-GCM (NIST SP 800-38D)",
+          "text": "In:  Key + 96-bit Nonce + Plaintext + AAD\nOut: Ciphertext + 128-bit Integrity Tag\nTamper any bit -> tag check fails!",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.2,
+          "timestamp": "09:02:15",
+          "source": "system",
+          "severity": "info",
+          "message": "AES-GCM tag verified for Vault payload (128-bit GHASH match)"
+        }
+      ],
+      "narration": {
+        "en": "Encryption alone hides data, but it does not prove nobody altered the bytes in transit. AES-GCM solves both problems at once as an authenticated encryption mode. It turns AES into a fast counter stream using a unique 96-bit nonce and computes a 128-bit tag that catches any tampering immediately."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Shared Key Leak & Nonce Reuse Hazard",
+      "metrics": [
+        {
+          "label": "NONCE STATUS",
+          "value": "Reused!"
+        },
+        {
+          "label": "PRIVACY",
+          "value": "Exposed"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vault-zone",
+          "label": "Target Service · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Teller App",
+          "sub": "reused nonce=0x01",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "sniffer",
+          "kind": "attacker",
+          "label": "Passive Observer",
+          "sub": "192.168.56.99",
+          "x": 385,
+          "y": 195
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Vault Storage",
+          "sub": "10.10.30.20",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "crypto telemetry",
+          "x": 535,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "teller",
+          "to": "sniffer",
+          "dashed": true
+        },
+        {
+          "from": "sniffer",
+          "to": "vault"
+        },
+        {
+          "from": "vault",
+          "to": "siem",
+          "dashed": true,
+          "label": "audit"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "teller",
+          "to": "vault",
+          "pill": "Msg1 (Nonce=0x01)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "teller",
+          "to": "vault",
+          "pill": "Msg2 (Nonce=0x01)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "sniffer",
+          "tone": "threat",
+          "duration": 2.2,
+          "view": "attacker"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 1,
+          "value": "Keystream Reused",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "NONCE REUSE FLAW",
+          "tone": "alert",
+          "text": "Same Key + Same Nonce -> Same Keystream\nC1 XOR C2 cancels keystream (P1 XOR P2)\nGHASH authentication key also exposed!",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "vault",
+          "to": "siem",
+          "pill": "alert: duplicate IV",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "code",
+          "header": "SIEM TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Duplicate AES-GCM IV detected\nKeyID=vault-dek-01 Nonce=0x01\nAction: Quarantine key & force rotation",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:03:02",
+          "source": "system",
+          "severity": "warn",
+          "message": "Duplicate AES-GCM nonce 0x01 observed under key vault-dek-01"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:03:04",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Crypto audit alert: non-unique IV risk on 10.10.30.20",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Symmetric encryption has two big pitfalls. First, sending the shared secret key carelessly can expose everything if the key leaks. Second, reusing the same 96-bit nonce with the same AES-GCM key repeats the keystream and destroys both privacy and tag integrity. Switch to Defender View to see how the SIEM flags repeated nonces."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Exposed Keys and Bad Nonces",
+      "metrics": [
+        {
+          "label": "KEY LEAKS",
+          "value": "1"
+        },
+        {
+          "label": "BAD NONCES",
+          "value": "2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Teller App",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "API Gateway",
+          "sub": "inspects crypto policy",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Vault Storage",
+          "sub": "10.10.30.20",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "KMS & CI scanner logs",
+          "x": 535,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "vault"
+        },
+        {
+          "from": "gw",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "gw",
+          "pill": "tag mismatch / reuse",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "gw",
+          "to": "siem",
+          "pill": "crypto alert",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "1. CI secret scanner found hardcoded AES key\n2. Gateway logged GCM tag failure spike\n3. KMS audit flagged overdue key rotation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:04:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Plaintext or legacy non-AEAD traffic rejected on 10.10.30.0/24"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "09:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-201: Static AES key found in staging config; rotation initiated"
+        }
+      ],
+      "narration": {
+        "en": "Defenders catch symmetric crypto failures through three telemetry streams. Secret scanners alert when engineers paste keys into config files, gateways log bursts of authentication tag errors, and KMS audits flag keys used past safe rotation limits."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "KMS Key Wrapping & Monotonic Nonces",
+      "metrics": [
+        {
+          "label": "CIPHER SUITE",
+          "value": "AES-256-GCM"
+        },
+        {
+          "label": "NONCE RULE",
+          "value": "Unique 96-bit"
+        },
+        {
+          "label": "KEY CUSTODY",
+          "value": "KMS Wrapped"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened KMS & Envelope Encryption",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Teller App",
+          "sub": "monotonic nonce",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "kms",
+          "kind": "server",
+          "label": "Orbit KMS",
+          "sub": "envelope key wrap",
+          "x": 385,
+          "y": 225,
+          "progress": {
+            "label": "key hygiene",
+            "value": 45
+          }
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Vault Storage",
+          "sub": "AES-256-GCM only",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "kms"
+        },
+        {
+          "from": "kms",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "app",
+          "to": "kms",
+          "pill": "request wrapped DEK",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "kms",
+          "pill": "block ECB/static key"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "kms",
+          "value": 100,
+          "label": "key hygiene"
+        },
+        {
+          "at": 2.3,
+          "action": "flow",
+          "from": "kms",
+          "to": "vault",
+          "pill": "fresh DEK + unique IV",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.1,
+          "action": "code",
+          "header": "DEFENCE POLICY",
+          "tone": "defence",
+          "text": "1. Use AES-256-GCM (AEAD) only\n2. Generate unique 96-bit nonces via counter\n3. Wrap Data Keys with KMS & rotate early",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.5,
+          "timestamp": "09:05:02",
+          "source": "system",
+          "severity": "info",
+          "message": "Envelope encryption active: DEK wrapped by KMS at 172.16.10.5"
+        },
+        {
+          "at": 2.6,
+          "timestamp": "09:05:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Legacy non-AEAD cipher suites denied by policy"
+        }
+      ],
+      "narration": {
+        "en": "To harden symmetric encryption, enforce three rules. Always pick an AEAD cipher like AES-256-GCM, guarantee every message gets a never-repeated 96-bit nonce, and manage keys through a Key Management Service with envelope encryption and scheduled key rotation."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Symmetric Risks to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0006"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1040",
+          "techniqueName": "Network Sniffing",
+          "url": "https://attack.mitre.org/techniques/T1040/"
+        },
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1552",
+          "techniqueName": "Unsecured Credentials",
+          "url": "https://attack.mitre.org/techniques/T1552/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threat",
+          "kind": "attacker",
+          "label": "Sniff / Key Leak",
+          "sub": "T1040 · T1552",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "maps T1040 & T1552",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "rotates & isolates",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threat",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threat",
+          "to": "siem",
+          "pill": "T1040 / T1552",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "rotate DEK",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK ALIGNMENT",
+          "tone": "defence",
+          "text": "T1040 Network Sniffing -> Defeat via AEAD\nT1552 Unsecured Credentials -> KMS + Secret Scan",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped symmetric crypto alerts to MITRE ATT&CK T1040 & T1552"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank maps these exposures to MITRE ATT&CK. Passive wire capture maps to T1040 Network Sniffing, which strong AEAD encryption stops cold. Hardcoded or poorly shared symmetric keys map to T1552 Unsecured Credentials, solved by KMS custody and secret scanning."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Fast Secrets Need Fresh Nonces",
+      "metrics": [
+        {
+          "label": "ALGORITHM",
+          "value": "AES-256-GCM"
+        },
+        {
+          "label": "KEY RULE",
+          "value": "Rotate via KMS"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "HARDENED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "app",
+          "kind": "laptop",
+          "label": "Unique Nonce",
+          "sub": "96-bit counter",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "kms",
+          "kind": "server",
+          "label": "KMS Custody",
+          "sub": "no hardcoded keys",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "AEAD Tag Check",
+          "sub": "privacy + integrity",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "app",
+          "to": "kms"
+        },
+        {
+          "from": "kms",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "app",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "kms",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "vault",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Symmetric = one fast shared secret key\n2. AES-GCM adds integrity via 128-bit tag\n3. Never reuse a nonce with the same key",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for symmetric encryption check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: symmetric encryption uses one shared key for high-speed privacy. Modern AES-GCM pairs counter-mode encryption with a GHASH tag so tampering is detected right away. Keep keys inside KMS, rotate them regularly, and never reuse a nonce."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why does Orbit Bank choose AES-GCM instead of unauthenticated block modes?",
+      "options": [
+        "AES-GCM provides both confidentiality and an authentication tag that catches tampering",
+        "AES-GCM eliminates the need for any secret key",
+        "AES-GCM allows two different messages to safely reuse the exact same nonce",
+        "AES-GCM turns symmetric keys into public keys"
+      ],
+      "answer": 0,
+      "why": "AES-GCM is an Authenticated Encryption with Associated Data (AEAD) mode that protects confidentiality with CTR encryption and integrity with a 128-bit GHASH tag."
+    },
+    {
+      "q": "What happens if an application encrypts two messages using the same AES-GCM key and the same 96-bit nonce?",
+      "options": [
+        "Decryption becomes slightly slower",
+        "The keystream repeats, leaking plaintext differences and endangering the authentication key",
+        "The authentication tag doubles in length automatically",
+        "Nothing happens because GCM ignores nonces"
+      ],
+      "answer": 1,
+      "why": "Under NIST SP 800-38D, reusing a key and nonce pair repeats the CTR keystream and exposes GHASH authentication secrets."
+    },
+    {
+      "q": "What is the main operational challenge of pure symmetric encryption between two new hosts?",
+      "options": [
+        "Symmetric ciphers are too slow for database records",
+        "Symmetric keys cannot encrypt more than 128 bits",
+        "Both sides must securely share the exact same secret key beforehand without interception",
+        "Symmetric encryption only works over UDP"
+      ],
+      "answer": 2,
+      "why": "Because the same key locks and unlocks data, distributing that shared secret safely over an untrusted network is the core key-distribution problem."
+    },
+    {
+      "q": "Which NIST publication specifies Galois/Counter Mode (GCM) and recommends a 96-bit IV?",
+      "options": ["NIST SP 800-61", "NIST SP 800-38D", "FIPS 180-4", "RFC 9293"],
+      "answer": 1,
+      "why": "NIST SP 800-38D defines GCM and GMAC and recommends a 96-bit (12-byte) IV/nonce for optimal efficiency and security."
+    }
+  ],
+  "glossary": [
+    "AES-GCM",
+    "Symmetric Encryption",
+    "Nonce",
+    "AEAD",
+    "Block Cipher",
+    "Stream Cipher",
+    "Envelope Encryption",
+    "Key Rotation",
+    "Confidentiality",
+    "Integrity"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/38/d/final",
+    "https://csrc.nist.gov/pubs/fips/197/upd1/final",
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1552/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/38/d/final",
+    "https://csrc.nist.gov/pubs/fips/197/upd1/final",
+    "https://datatracker.ietf.org/doc/html/rfc8446",
+    "https://attack.mitre.org/techniques/T1040/",
+    "https://attack.mitre.org/techniques/T1552/"
+  ]
+}

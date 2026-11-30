@@ -1,0 +1,1147 @@
+{
+  "id": "burp-intercepting-proxy",
+  "route": "tools/burp-suite/intercepting-proxy",
+  "module": "tools",
+  "submodule": "burp-suite",
+  "title": "Burp Suite: The Intercepting Proxy",
+  "description": "Learn how Burp Suite's intercepting proxy sits between a browser and Orbit Bank's local DVWA lab app to inspect and replay HTTP requests, headers, and cookies.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's isolated training lab (192.168.56.0/24) running DVWA at dvwa.orbitbank.lab",
+  "estimatedMinutes": 7,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Credential Access",
+      "techniqueId": "T1557",
+      "techniqueName": "Adversary-in-the-Middle",
+      "url": "https://attack.mitre.org/techniques/T1557/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1190",
+      "techniqueName": "Exploit Public-Facing Application",
+      "url": "https://attack.mitre.org/techniques/T1190/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Local Web Lab",
+      "metrics": [
+        {
+          "label": "INTERCEPTED",
+          "value": "0"
+        },
+        {
+          "label": "TARGET APP",
+          "value": "DVWA"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank Training Sandbox · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Lab Browser",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "proxy",
+          "kind": "router",
+          "label": "Burp Proxy",
+          "sub": "127.0.0.1:8080",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA Lab App",
+          "sub": "192.168.56.10:80",
+          "x": 645,
+          "y": 215
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Lab Database",
+          "sub": "192.168.56.20",
+          "x": 645,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "dvwa"
+        },
+        {
+          "from": "dvwa",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "browser",
+          "duration": 2.2
+        },
+        {
+          "at": 2.2,
+          "action": "highlight",
+          "target": "dvwa",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Target: http://dvwa.orbitbank.lab (192.168.56.10)\nScope: Authorised local DVWA training instance only",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Authorised web security lab started for dvwa.orbitbank.lab (192.168.56.10)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's isolated web application lab. Today our goal is to see what a web browser really sends behind the scenes when you click a button or submit a form. We will route browser traffic inside our sandbox toward a local Damn Vulnerable Web Application instance at 192.168.56.10."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "What an Intercepting Proxy Is",
+      "metrics": [
+        {
+          "label": "INTERCEPTED",
+          "value": "0"
+        },
+        {
+          "label": "PROXY PORT",
+          "value": "8080"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "proxy-zone",
+          "label": "Local Workstation & Sandbox · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Browser Client",
+          "sub": "sends HTTP request",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "proxy",
+          "kind": "router",
+          "label": "Burp Proxy",
+          "sub": "pauses & inspects",
+          "x": 400,
+          "y": 255
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA Server",
+          "sub": "dvwa.orbitbank.lab",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "dvwa"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "browser",
+          "to": "proxy",
+          "pill": "GET /login.php",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "highlight",
+          "target": "proxy",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "1"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "proxy",
+          "to": "dvwa",
+          "pill": "Forwarded request",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "PROXY LISTENER",
+          "text": "Listener: 127.0.0.1:8080\nMode: Intercept On -> Pause, inspect, Forward or Drop",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "10:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Burp Proxy listener bound to 127.0.0.1:8080"
+        },
+        {
+          "at": 2.5,
+          "timestamp": "10:01:07",
+          "source": "web",
+          "severity": "info",
+          "message": "GET /login.php HTTP/1.1 forwarded to dvwa.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "An intercepting proxy sits squarely between your browser and the web server. Normally, a browser sends an HTTP request straight to the site and renders the reply right away. With Burp Proxy listening on localhost port 8080, every request pauses so a security tester can read headers, cookies, and parameters before clicking Forward or Drop."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "TLS Interception, History & Replay",
+      "metrics": [
+        {
+          "label": "INTERCEPTED",
+          "value": "1"
+        },
+        {
+          "label": "HISTORY LOGS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "client-side",
+          "label": "Tester Host · 192.168.56.15",
+          "x": 45,
+          "y": 128,
+          "width": 355,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "lab-side",
+          "label": "Lab App Segment · 192.168.56.10",
+          "x": 425,
+          "y": 120,
+          "width": 330,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "browser",
+          "kind": "laptop",
+          "label": "Browser + CA Cert",
+          "sub": "trusts local proxy",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "proxy",
+          "kind": "router",
+          "label": "Proxy + History",
+          "sub": "records & replays",
+          "x": 325,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Lab Reverse Proxy",
+          "sub": "TLS termination",
+          "x": 500,
+          "y": 265
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA App",
+          "sub": "192.168.56.10",
+          "x": 660,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "browser",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "dvwa"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "browser",
+          "to": "proxy",
+          "pill": "TLS to Burp CA",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "proxy",
+          "to": "dvwa",
+          "pill": "TLS to Server",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 3.5,
+          "action": "metric",
+          "index": 1,
+          "value": "6"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HTTP MESSAGE ANATOMY",
+          "text": "POST /login.php HTTP/1.1\nHost: dvwa.orbitbank.lab\nCookie: PHPSESSID=lab9a8b7c; security=low",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:02:11",
+          "source": "system",
+          "severity": "info",
+          "message": "Browser verified PortSwigger CA certificate inside isolated lab profile"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "10:02:13",
+          "source": "web",
+          "severity": "info",
+          "message": "HTTP history recorded 6 requests including Host and Cookie headers"
+        }
+      ],
+      "narration": {
+        "en": "Even when a lab site uses HTTPS, Burp Proxy can inspect the conversation cleanly because the browser inside our lab profile trusts Burp's local certificate authority. Every request and response lands in HTTP history, showing the exact method, Host header, cookies, and form body—ready to send to Repeater so you do not stall the browser."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Modifying Headers and Hidden Parameters",
+      "metrics": [
+        {
+          "label": "INTERCEPTED",
+          "value": "6"
+        },
+        {
+          "label": "REPLAYED",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "target-zone",
+          "label": "Lab App Perimeter · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Proxy / Repeater",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "App Gateway",
+          "sub": "logs headers & cookies",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA App",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Orbit SIEM",
+          "sub": "correlates anomalies",
+          "x": 540,
+          "y": 338,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "dvwa"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "access logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "dvwa",
+          "pill": "Tampered Cookie / Header",
+          "tone": "threat",
+          "duration": 2.1,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "dvwa",
+          "to": "tester",
+          "pill": "200 OK (trusted input!)",
+          "tone": "pink",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.2,
+          "action": "metric",
+          "index": 1,
+          "value": "3",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "INTERCEPTED REQUEST EDIT",
+          "text": "Cookie: security=low; role=user -> role=reviewer\n# Shows why client-supplied cookies/fields cannot be trusted",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "unexpected role header",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "GATEWAY TELEMETRY",
+          "tone": "alert",
+          "text": "SRC=192.168.56.15 URI=/profile\nWARN: Client modified unsigned cookie attribute",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:03:20",
+          "source": "web",
+          "severity": "warn",
+          "message": "Modified request header and cookie value replayed from 192.168.56.15"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "10:03:21",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Anomaly detected: unsigned client cookie value changed mid-session",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Here is why intercepting proxies matter for security testing. Anything inside the browser—hidden form fields, User-Agent strings, or plain cookies—leaves the user's machine and can be edited before reaching the server. If DVWA blindly trusts a client-side cookie or hidden field, the tester spots the flaw right away. Switch to Defender View to see what the gateway logs."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "What Web Logs and Gateways Reveal",
+      "metrics": [
+        {
+          "label": "INTERCEPTED",
+          "value": "6"
+        },
+        {
+          "label": "ANOMALIES",
+          "value": "3"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "laptop",
+          "label": "Client Host",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "Reverse Proxy",
+          "sub": "inspects HTTP",
+          "x": 385,
+          "y": 215
+        },
+        {
+          "id": "dvwa",
+          "kind": "server",
+          "label": "DVWA App",
+          "sub": "192.168.56.10",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates replays",
+          "x": 540,
+          "y": 338
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "dvwa"
+        },
+        {
+          "from": "waf",
+          "to": "siem",
+          "dashed": true,
+          "label": "HTTP telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "waf",
+          "pill": "Rapid identical POSTs",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.7,
+          "action": "flow",
+          "from": "waf",
+          "to": "siem",
+          "pill": "alert: replay burst",
+          "tone": "threat",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "5"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SIEM CORRELATION",
+          "tone": "alert",
+          "text": "PATTERN: Repeated POST /transfer with altered params\nMissing CSRF token or mismatched Referer header",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:04:02",
+          "source": "web",
+          "severity": "warn",
+          "message": "HTTP 403 / parameter tampering indicator from 192.168.56.15 on /profile"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "10:04:04",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Missing or invalid anti-CSRF token during repeated manual replay"
+        },
+        {
+          "at": 2.4,
+          "timestamp": "10:04:05",
+          "source": "siem",
+          "severity": "critical",
+          "message": "SOC Triage: Confirm authorised pentest window for 192.168.56.15"
+        }
+      ],
+      "narration": {
+        "en": "Even though Burp Proxy runs silently on the tester's own machine, the server still sees every modified request that crosses the network. Reverse proxies and web logs flag sudden bursts of identical endpoints, unexpected parameter values, and invalid integrity tokens. Orbit Bank's SOC correlates those clues to tell authorised testing apart from real tampering."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Server-Side Validation & Signed State",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "74"
+        },
+        {
+          "label": "REJECTED",
+          "value": "0"
+        },
+        {
+          "label": "INTEGRITY",
+          "value": "STRICT"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened",
+          "label": "Hardened App Tier · 10.10.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Tampered Client",
+          "sub": "192.168.56.15",
+          "x": 135,
+          "y": 260
+        },
+        {
+          "id": "waf",
+          "kind": "firewall",
+          "label": "HTTPS + Schema",
+          "sub": "checks CSRF & types",
+          "x": 385,
+          "y": 240,
+          "progress": {
+            "label": "server checks active",
+            "value": 45
+          }
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Hardened App",
+          "sub": "server-side state",
+          "x": 650,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "waf"
+        },
+        {
+          "from": "waf",
+          "to": "app",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "waf",
+          "pill": "edited role=admin",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "block",
+          "target": "waf",
+          "pill": "403 Rejected"
+        },
+        {
+          "at": 2.0,
+          "action": "progress",
+          "target": "waf",
+          "value": 95,
+          "label": "server checks active"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 0,
+          "value": "14"
+        },
+        {
+          "at": 2.2,
+          "action": "metric",
+          "index": 1,
+          "value": "3"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "DEFENSIVE CONTROLS",
+          "tone": "defence",
+          "text": "1. Store roles & prices server-side, never in client cookies\n2. Re-validate all inputs & anti-CSRF tokens on server\n3. Enforce HTTPS + HSTS end-to-end",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:05:10",
+          "source": "web",
+          "severity": "warn",
+          "message": "Server-side policy rejected tampered request parameter on /profile"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:05:11",
+          "source": "siem",
+          "severity": "info",
+          "message": "Authorisation derived strictly from server-side session record"
+        }
+      ],
+      "narration": {
+        "en": "How do engineers make proxy tampering harmless? Never trust data coming from the browser. Keep sensitive state like user roles and account balances on the server, validate every parameter against strict server-side rules, require anti-CSRF tokens on state-changing requests, and enforce HTTPS with HSTS."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Proxy Interception & App Abuse",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0001/06"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Credential Access",
+          "techniqueId": "T1557",
+          "techniqueName": "Adversary-in-the-Middle",
+          "url": "https://attack.mitre.org/techniques/T1557/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1190",
+          "techniqueName": "Exploit Public-Facing Application",
+          "url": "https://attack.mitre.org/techniques/T1190/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "proxy",
+          "kind": "router",
+          "label": "Proxy Interception",
+          "sub": "T1557 · AiTM",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "T1557 & T1190",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "AppSec & SOC",
+          "sub": "verifies controls",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "proxy",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "proxy",
+          "to": "siem",
+          "pill": "T1557 / T1190",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "defence review",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION & MITIGATION",
+          "tone": "defence",
+          "text": "T1557: Protect TLS trust stores & monitor untrusted proxies\nT1190: Enforce server-side validation & web telemetry",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped HTTP proxy interception & app tampering rules to MITRE ATT&CK T1557 & T1190"
+        }
+      ],
+      "narration": {
+        "en": "In MITRE ATT&CK, positioning a proxy between client and server mirrors T1557 Adversary-in-the-Middle when abused maliciously, while probing exposed web apps maps to T1190 Exploit Public-Facing Application. Knowing both helps defenders protect certificate trust stores and harden server-side validation."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Inspecting HTTP Safely",
+      "metrics": [
+        {
+          "label": "PROXY PORT",
+          "value": "8080"
+        },
+        {
+          "label": "CORE RULE",
+          "value": "SERVER TRUST"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "proxy",
+          "kind": "router",
+          "label": "Burp Proxy",
+          "sub": "inspects HTTP/S",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Server Validation",
+          "sub": "never trust client",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Audit Visibility",
+          "sub": "logs & ATT&CK",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "proxy",
+          "to": "app"
+        },
+        {
+          "from": "app",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "proxy",
+          "duration": 2.0
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "app",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Burp Proxy intercepts & logs HTTP/HTTPS traffic\n2. HTTP History + Repeater test requests without stalling\n3. Always validate & store state server-side in lab scope",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To recap: Burp Proxy pauses browser traffic so you can inspect headers, cookies, and parameters clearly, while HTTP history and Repeater let you replay requests safely inside authorised labs like DVWA. Remember the golden rule for defenders: anything sent by a browser can be modified, so always enforce validation and state on the server."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "What is the main role of Burp Proxy when testing an authorised lab application like DVWA?",
+      "options": [
+        "It sits between the browser and server so you can pause, inspect, and forward or drop HTTP messages",
+        "It automatically patches vulnerabilities in the web server's source code",
+        "It replaces the operating system firewall on the target host",
+        "It encrypts local database backups at rest"
+      ],
+      "answer": 0,
+      "why": "Burp Proxy acts as a local intercepting web proxy between the browser and the target application so testers can observe and edit raw HTTP traffic."
+    },
+    {
+      "q": "Why do testers send a captured request from Proxy History to Repeater instead of leaving Intercept turned on for every click?",
+      "options": [
+        "Repeater disables HTTPS on the target server",
+        "Repeater lets you modify and resend one request cleanly without blocking live browser traffic",
+        "Proxy History deletes cookies after 5 seconds",
+        "Repeater hides all requests from web server access logs"
+      ],
+      "answer": 1,
+      "why": "Sending a request to Repeater avoids stalling normal browser page loads and makes iterative manual verification fast and tidy."
+    },
+    {
+      "q": "Which defensive practice prevents an attacker from gaining privileges by editing a cookie or hidden form field in an intercepting proxy?",
+      "options": [
+        "Obfuscating the HTML form with extra whitespace",
+        "Keeping role and authorisation state on the server and validating every input server-side",
+        "Asking users not to open browser developer tools",
+        "Disabling server-side session logging"
+      ],
+      "answer": 1,
+      "why": "Client-side data—including headers, cookies, and hidden inputs—can always be altered in transit, so authorisation and validation must live on the server."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes an adversary intercepting traffic between a client and server to inspect or manipulate communications?",
+      "options": [
+        "T1557 — Adversary-in-the-Middle",
+        "T1046 — Network Service Discovery",
+        "T1486 — Data Encrypted for Impact",
+        "T1053 — Scheduled Task/Job"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1557 covers positioning between communicating endpoints to sniff or tamper with network traffic."
+    }
+  ],
+  "glossary": [
+    "Intercepting Proxy",
+    "HTTP Header",
+    "Cookie",
+    "Burp Repeater",
+    "TLS",
+    "HSTS",
+    "MITRE ATT&CK",
+    "SIEM"
+  ],
+  "references": [
+    "https://portswigger.net/burp/documentation/desktop/tools/proxy",
+    "https://portswigger.net/burp/documentation/desktop/tools/proxy/intercept-messages",
+    "https://portswigger.net/burp/documentation/desktop/tools/repeater",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ],
+  "sources": [
+    "https://portswigger.net/burp/documentation/desktop/tools/proxy",
+    "https://portswigger.net/burp/documentation/desktop/tools/proxy/intercept-messages",
+    "https://portswigger.net/burp/documentation/desktop/tools/repeater",
+    "https://attack.mitre.org/techniques/T1557/",
+    "https://attack.mitre.org/techniques/T1190/"
+  ]
+}

@@ -1,0 +1,224 @@
+[
+  {
+    "order": 1,
+    "slug": "linux",
+    "title": "Linux Fundamentals",
+    "summary": "Filesystem hierarchy, permissions, processes, logs in /var/log, SSH, cron, ufw/iptables, and server hardening.",
+    "plannedLessons": 10,
+    "topics": [
+      "Filesystem layout",
+      "Users, groups, permissions",
+      "Processes and services",
+      "Package management",
+      "Shell, pipes and redirection",
+      "Text tools (grep, sed, awk)",
+      "Logs and journalctl",
+      "SSH and keys",
+      "Cron and automation",
+      "Linux hardening checklist"
+    ]
+  },
+  {
+    "order": 2,
+    "slug": "networking",
+    "title": "Networking Fundamentals",
+    "summary": "OSI & TCP/IP models, IP addressing, CIDR subnetting, ARP, routing, TCP vs UDP, DNS, DHCP, NAT, HTTP/HTTPS, and TLS.",
+    "plannedLessons": 12,
+    "topics": [
+      "OSI vs TCP/IP",
+      "IP addressing",
+      "Subnetting and CIDR",
+      "MAC, ARP and switching",
+      "Routing",
+      "TCP vs UDP",
+      "TCP handshake and teardown",
+      "Ports and sockets",
+      "DNS",
+      "DHCP and NAT",
+      "HTTP and HTTPS",
+      "TLS handshake and VPNs"
+    ]
+  },
+  {
+    "order": 3,
+    "slug": "security-foundations",
+    "title": "Security Foundations",
+    "summary": "CIA triad, STRIDE threat modeling, risk calculation, attack kill chain, and MITRE ATT&CK / D3FEND.",
+    "plannedLessons": 5,
+    "topics": [
+      "CIA triad",
+      "Threat modeling (STRIDE)",
+      "Risk (likelihood x impact)",
+      "Attack kill chain",
+      "MITRE ATT&CK and D3FEND"
+    ]
+  },
+  {
+    "order": 4,
+    "slug": "network-identity",
+    "title": "Network & Identity Security",
+    "summary": "TCP/IP and DNS for defenders, firewalls, IDS/IPS, IAM least privilege, MFA, SSO/SAML, OAuth 2.0/OIDC, and Kerberos.",
+    "plannedLessons": 8,
+    "topics": [
+      "TCP/IP and DNS for defenders",
+      "Firewalls",
+      "IDS/IPS",
+      "IAM and least privilege",
+      "MFA",
+      "SSO and SAML",
+      "OAuth 2.0 and OIDC",
+      "Kerberos basics"
+    ]
+  },
+  {
+    "order": 5,
+    "slug": "tools",
+    "title": "The Tool Track",
+    "summary": "Nmap, Burp Suite, Metasploit (concept & defender), Wireshark, and Aircrack-ng (concept & own-lab defence).",
+    "plannedLessons": 15,
+    "topics": [
+      "Nmap (3 scenarios)",
+      "Burp Suite (3 scenarios)",
+      "Metasploit (3 concept & defender scenarios)",
+      "Wireshark (3 scenarios)",
+      "Aircrack-ng suite (3 concept & defender scenarios)"
+    ]
+  },
+  {
+    "order": 6,
+    "slug": "web-security",
+    "title": "Web & Application Security",
+    "summary": "OWASP Top 10, broken access control, injection/SQLi, XSS, CSRF/SSRF, session flaws, and secure coding practices.",
+    "plannedLessons": 8,
+    "topics": [
+      "OWASP Top 10 overview",
+      "Broken access control",
+      "Injection and SQLi",
+      "XSS",
+      "CSRF and SSRF",
+      "Authentication and session flaws",
+      "Security misconfiguration",
+      "Secure coding and input validation"
+    ]
+  },
+  {
+    "order": 7,
+    "slug": "cloud-security",
+    "title": "Cloud Security",
+    "summary": "Shared responsibility, cloud misconfigurations, cloud IAM, secrets & Key Vault, zero trust, and cloud telemetry.",
+    "plannedLessons": 6,
+    "topics": [
+      "Shared responsibility",
+      "Misconfigurations",
+      "IAM in the cloud",
+      "Secrets and Key Vault",
+      "Zero trust",
+      "Cloud logging and monitoring"
+    ]
+  },
+  {
+    "order": 8,
+    "slug": "soc",
+    "title": "SOC Operations",
+    "summary": "Log sources, SIEM correlation, alert triage, Sigma detection rules, SOAR automation, and threat hunting.",
+    "plannedLessons": 6,
+    "topics": [
+      "Logs and log sources",
+      "SIEM basics",
+      "Alert triage",
+      "Detection rules (Sigma)",
+      "SOAR and automation",
+      "Threat hunting and threat intel"
+    ]
+  },
+  {
+    "order": 9,
+    "slug": "incident-response",
+    "title": "Incident Response & Forensics",
+    "summary": "IR lifecycle, playbooks, containment & eradication, forensics chain of custody, ransomware response, and postmortems.",
+    "plannedLessons": 6,
+    "topics": [
+      "IR lifecycle",
+      "Playbooks",
+      "Containment and eradication",
+      "Forensics basics and chain of custody",
+      "Ransomware response",
+      "Postmortems"
+    ]
+  },
+  {
+    "order": 10,
+    "slug": "devsecops",
+    "title": "Vulnerability Mgmt & DevSecOps",
+    "summary": "Vulnerability scanning & CVSS, patching, SBOMs, supply chain security, CI security gates, and secrets in code.",
+    "plannedLessons": 6,
+    "topics": [
+      "Vulnerability scanning and CVSS",
+      "Patch management",
+      "SBOMs",
+      "Supply chain attacks",
+      "CI security gates",
+      "Secrets in code"
+    ]
+  },
+  {
+    "order": 11,
+    "slug": "ai-security",
+    "title": "AI Security",
+    "summary": "Prompt injection, agent & MCP security, data leakage, guardrails, and AI threat modeling.",
+    "plannedLessons": 5,
+    "topics": [
+      "Prompt injection",
+      "Agent and MCP security",
+      "Data leakage",
+      "Guardrails",
+      "AI threat modeling"
+    ]
+  },
+  {
+    "order": 12,
+    "slug": "cryptography",
+    "title": "Cryptography",
+    "summary": "Symmetric vs asymmetric encryption, hashing & salting, digital signatures, PKI, TLS in depth, password storage, and post-quantum.",
+    "plannedLessons": 8,
+    "topics": [
+      "Symmetric encryption",
+      "Asymmetric encryption",
+      "Hashing and salting",
+      "Digital signatures",
+      "PKI and certificates",
+      "TLS in depth",
+      "Password storage",
+      "Classical ciphers and post-quantum"
+    ]
+  },
+  {
+    "order": 13,
+    "slug": "steganography",
+    "title": "Steganography",
+    "summary": "Concepts vs cryptography, image LSB, audio/video, text & file-format hiding, network steganography, and steganalysis.",
+    "plannedLessons": 6,
+    "topics": [
+      "Concepts and goals",
+      "Image LSB",
+      "Audio and video",
+      "Text and file-format methods",
+      "Network steganography",
+      "Steganalysis (detection)"
+    ]
+  },
+  {
+    "order": 14,
+    "slug": "grc",
+    "title": "GRC (Governance, Risk & Compliance)",
+    "summary": "NIST CSF 2.0, ISO 27001, GDPR & PCI DSS compliance, risk registers, audits, policies, and business continuity.",
+    "plannedLessons": 5,
+    "topics": [
+      "NIST CSF 2.0",
+      "ISO 27001",
+      "Compliance (GDPR, PCI DSS)",
+      "Risk registers",
+      "Audits and policies"
+    ]
+  }
+]

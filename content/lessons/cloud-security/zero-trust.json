@@ -1,0 +1,1174 @@
+{
+  "id": "cloud-zero-trust",
+  "route": "cloud-security/zero-trust",
+  "module": "cloud-security",
+  "title": "Cloud: Zero Trust Architecture",
+  "description": "Replace implicit perimeter trust at Orbit Bank with Zero Trust Architecture: continuous identity and device posture checks, micro-segmentation, and mutual TLS (mTLS) between cloud services.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's multi-tier cloud microservices in VPC 10.50.0.0/16 (mesh.orbitbank.internal)",
+  "estimatedMinutes": 9,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1021",
+      "techniqueName": "Remote Services",
+      "url": "https://attack.mitre.org/techniques/T1021/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1550",
+      "techniqueName": "Use Alternate Authentication Material",
+      "url": "https://attack.mitre.org/techniques/T1550/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Orbit Bank's Flat Perimeter Problem",
+      "metrics": [
+        {
+          "label": "TRUST MODEL",
+          "value": "PERIMETER"
+        },
+        {
+          "label": "LATERAL PATHS",
+          "value": "OPEN",
+          "accent": "alert"
+        },
+        {
+          "label": "SERVICE MTLS",
+          "value": "OFF"
+        }
+      ],
+      "zones": [
+        {
+          "id": "flat-vpc",
+          "label": "Flat Cloud VPC · 10.50.0.0/16 (Implicit Internal Trust)",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staff",
+          "kind": "laptop",
+          "label": "Remote Laptop",
+          "sub": "192.168.56.25 via VPN",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "gw",
+          "kind": "firewall",
+          "label": "Perimeter VPN",
+          "sub": "checks login once",
+          "x": 370,
+          "y": 255
+        },
+        {
+          "id": "web",
+          "kind": "server",
+          "label": "Staging Web",
+          "sub": "10.50.10.22",
+          "x": 525,
+          "y": 195
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Core Ledger DB",
+          "sub": "10.50.30.50",
+          "x": 645,
+          "y": 310
+        }
+      ],
+      "edges": [
+        {
+          "from": "staff",
+          "to": "gw"
+        },
+        {
+          "from": "gw",
+          "to": "web"
+        },
+        {
+          "from": "gw",
+          "to": "db"
+        },
+        {
+          "from": "web",
+          "to": "db",
+          "dashed": true,
+          "label": "unrestricted"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staff",
+          "to": "gw",
+          "pill": "VPN login once",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "gw",
+          "to": "web",
+          "pill": "internal IP trusted",
+          "tone": "beige",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "web",
+          "to": "db",
+          "pill": "flat east-west link",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CASTLE-AND-MOAT FLAW",
+          "tone": "alert",
+          "text": "Perimeter assumption: 'Inside 10.50.0.0/16 = trusted'\nNo re-check on device health or service identity",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "14:00:02",
+          "source": "firewall",
+          "severity": "info",
+          "message": "VPN session established; internal traffic permitted across 10.50.0.0/16"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank still runs a classic castle-and-moat network. Once a laptop clears the perimeter VPN, every server inside 10.50.0.0/16 trusts it automatically. Worse, internal services like Staging Web can reach the Core Ledger database directly without proving their identity."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Never Trust, Always Verify (NIST SP 800-207)",
+      "metrics": [
+        {
+          "label": "PRINCIPLE",
+          "value": "EXPLICIT CHECK"
+        },
+        {
+          "label": "ASSUME BREACH",
+          "value": "YES"
+        },
+        {
+          "label": "TRUST SCOPE",
+          "value": "PER REQUEST"
+        }
+      ],
+      "zones": [
+        {
+          "id": "zt-gate",
+          "label": "Zero Trust Control & Enforcement · mesh.orbitbank.internal",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "user",
+          "kind": "laptop",
+          "label": "Engineer + Device",
+          "sub": "ID token + device posture",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "pep",
+          "kind": "firewall",
+          "label": "Policy Enforcement",
+          "sub": "PEP access gate",
+          "x": 385,
+          "y": 255
+        },
+        {
+          "id": "pdp",
+          "kind": "cloud",
+          "label": "Policy Engine (PDP)",
+          "sub": "identity + posture + risk",
+          "x": 525,
+          "y": 185
+        },
+        {
+          "id": "app",
+          "kind": "server",
+          "label": "Ledger Console",
+          "sub": "10.50.20.40",
+          "x": 645,
+          "y": 305
+        }
+      ],
+      "edges": [
+        {
+          "from": "user",
+          "to": "pep"
+        },
+        {
+          "from": "pep",
+          "to": "pdp"
+        },
+        {
+          "from": "pep",
+          "to": "app"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "user",
+          "to": "pep",
+          "pill": "user + device state",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "pep",
+          "to": "pdp",
+          "pill": "verify policy",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.6,
+          "action": "flow",
+          "from": "pep",
+          "to": "app",
+          "pill": "least-priv session",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "ZERO TRUST PILLARS",
+          "text": "1. Never trust network location (even inside VPC)\n2. Verify user identity + device posture continuously\n3. Enforce least-privilege per session via PEP/PDP",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:01:05",
+          "source": "auth",
+          "severity": "info",
+          "message": "Policy Engine verified FIDO2 MFA + disk encryption + active EDR posture before grant"
+        }
+      ],
+      "narration": {
+        "en": "Zero Trust Architecture flips the rule to never trust, always verify. Following NIST SP 800-207, being inside a private VPC grants zero automatic trust. Every request passes through a Policy Enforcement Point that checks who the user is, whether their device is healthy, and only allows the exact resource needed."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Micro-Segmentation and Mutual TLS (mTLS)",
+      "metrics": [
+        {
+          "label": "POSTURE CHECK",
+          "value": "CONTINUOUS"
+        },
+        {
+          "label": "SEGMENTATION",
+          "value": "MICRO"
+        },
+        {
+          "label": "WORKLOAD AUTH",
+          "value": "MTLS"
+        }
+      ],
+      "zones": [
+        {
+          "id": "seg-api",
+          "label": "API Segment · 10.50.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 335,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "seg-db",
+          "label": "Ledger Segment · 10.50.30.0/24",
+          "x": 410,
+          "y": 115,
+          "width": 345,
+          "height": 305,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ca",
+          "kind": "cloud",
+          "label": "Workload CA",
+          "sub": "short-lived X.509 certs",
+          "x": 150,
+          "y": 190
+        },
+        {
+          "id": "api",
+          "kind": "server",
+          "label": "Payments API",
+          "sub": "client cert: api.mesh",
+          "x": 270,
+          "y": 310
+        },
+        {
+          "id": "proxy",
+          "kind": "firewall",
+          "label": "Mesh Sidecar",
+          "sub": "micro-seg policy",
+          "x": 485,
+          "y": 260
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Core Ledger DB",
+          "sub": "server cert: db.mesh",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "ca",
+          "to": "api",
+          "dashed": true,
+          "label": "issues cert"
+        },
+        {
+          "from": "api",
+          "to": "proxy"
+        },
+        {
+          "from": "proxy",
+          "to": "db"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ca",
+          "to": "api",
+          "pill": "24h workload cert",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "api",
+          "to": "proxy",
+          "pill": "mTLS client+server certs",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.8,
+          "action": "flow",
+          "from": "proxy",
+          "to": "db",
+          "pill": "verified service call",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "EAST-WEST ZERO TRUST",
+          "text": "Micro-segmentation: isolate each tier (default deny)\nmTLS: BOTH client & server verify X.509 certificates\nPosture drift: revoke access mid-session if device fails",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "14:02:10",
+          "source": "auth",
+          "severity": "info",
+          "message": "mTLS handshake verified: api.mesh.orbitbank.internal <-> db.mesh.orbitbank.internal"
+        }
+      ],
+      "narration": {
+        "en": "Zero Trust applies inside the cloud between services too. Micro-segmentation puts each workload in its own tight firewall zone with default-deny rules. Mutual TLS goes further: instead of only checking the server certificate, both services present short-lived X.509 certificates so neither side can be spoofed."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Lateral Movement Across a Flat VPC",
+      "metrics": [
+        {
+          "label": "SEGMENTATION",
+          "value": "NONE"
+        },
+        {
+          "label": "DB PROBES",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "vpc-core",
+          "label": "Orbit Bank Core Segment · 10.50.30.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "compromised",
+          "kind": "attacker",
+          "label": "Compromised Pod",
+          "sub": "10.50.10.22 (staging web)",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "net",
+          "kind": "switch",
+          "label": "VPC Router",
+          "sub": "flat east-west route",
+          "x": 405,
+          "y": 205
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Core Ledger DB",
+          "sub": "10.50.30.50:5432",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Zero Trust SIEM",
+          "sub": "flow + cert telemetry",
+          "x": 530,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "compromised",
+          "to": "net"
+        },
+        {
+          "from": "net",
+          "to": "db"
+        },
+        {
+          "from": "net",
+          "to": "siem",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "compromised",
+          "to": "net",
+          "pill": "east-west :5432 probe",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "net",
+          "to": "db",
+          "pill": "reaches prod DB subnet",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "OPEN",
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "LATERAL PIVOT RISK",
+          "text": "Staging web (10.50.10.22) reaches Prod DB (10.50.30.50)\nNo micro-segmentation or mTLS identity verification",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "net",
+          "to": "siem",
+          "pill": "unauthorised peer IP",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "5",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "code",
+          "header": "ZERO TRUST ALERT",
+          "tone": "alert",
+          "text": "SRC=10.50.10.22 (staging) -> DST=10.50.30.50:5432\nMISSING mTLS IDENTITY: payments-api.mesh",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "14:04:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Staging host 10.50.10.22 initiated connection to Core Ledger DB 10.50.30.50:5432"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "14:04:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Unexpected cross-tier east-west flow without valid mTLS workload certificate",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Watch what happens if a low-trust staging server is compromised on a flat VPC. Without micro-segmentation or mTLS, that staging host can probe the Core Ledger database directly across internal subnets. Switch to Defender View to see how identity-aware telemetry exposes that unexpected east-west connection right away."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Posture Drift & Unverified Flows",
+      "metrics": [
+        {
+          "label": "POSTURE ENGINE",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "FAILED MTLS",
+          "value": "5"
+        },
+        {
+          "label": "ALERTS",
+          "value": "5"
+        }
+      ],
+      "zones": [
+        {
+          "id": "zt-soc",
+          "label": "Orbit Bank Zero Trust Telemetry · SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mesh",
+          "kind": "firewall",
+          "label": "Mesh & Flow Logs",
+          "sub": "unverified peer flags",
+          "x": 150,
+          "y": 200
+        },
+        {
+          "id": "posture",
+          "kind": "laptop",
+          "label": "Device Posture Check",
+          "sub": "OS patch / EDR disabled",
+          "x": 150,
+          "y": 325
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates identity + flow",
+          "x": 440,
+          "y": 260
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "isolates workload",
+          "x": 645,
+          "y": 260
+        }
+      ],
+      "edges": [
+        {
+          "from": "mesh",
+          "to": "siem"
+        },
+        {
+          "from": "posture",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "mesh",
+          "to": "siem",
+          "pill": "mTLS cert missing",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "posture",
+          "to": "siem",
+          "pill": "EDR agent offline",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "quarantine session",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "CONTINUOUS VERIFICATION SIGNALS",
+          "tone": "alert",
+          "text": "1. Staging workload attempted prod DB port 5432\n2. Laptop posture drifted (EDR stopped mid-session)\n3. PDP revokes access token before damage spreads",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "14:05:01",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Service mesh rejected handshake: staging.mesh lacks SPIFFE ID for prod DB access"
+        },
+        {
+          "at": 1.6,
+          "timestamp": "14:05:02",
+          "source": "auth",
+          "severity": "critical",
+          "message": "Continuous posture monitor: laptop-19 failed EDR health check; session revoked"
+        },
+        {
+          "at": 2.8,
+          "timestamp": "14:05:04",
+          "source": "siem",
+          "severity": "info",
+          "message": "Containment triggered: staging pod isolated from core ledger VLAN"
+        }
+      ],
+      "narration": {
+        "en": "Because Zero Trust verifies continuously instead of once at login, defenders spot threats mid-session. If a user's laptop turns off endpoint protection, the policy engine revokes its session token immediately. Meanwhile, service mesh logs flag any workload trying to cross into another tier without a valid mTLS certificate."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Enforcing Micro-Segmentation & Strict mTLS",
+      "metrics": [
+        {
+          "label": "IMPLICIT TRUST",
+          "value": "NONE",
+          "accent": "success"
+        },
+        {
+          "label": "MTLS MODE",
+          "value": "STRICT"
+        },
+        {
+          "label": "LATERAL RISK",
+          "value": "LOW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zt",
+          "label": "Zero Trust Mesh · mesh.orbitbank.internal",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Unverified Staging",
+          "sub": "no prod DB identity",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "pep",
+          "kind": "firewall",
+          "label": "Zero Trust PEP",
+          "sub": "strict mTLS + posture",
+          "x": 385,
+          "y": 235,
+          "progress": {
+            "label": "strict mTLS coverage",
+            "value": 45
+          }
+        },
+        {
+          "id": "db",
+          "kind": "database",
+          "label": "Core Ledger DB",
+          "sub": "allow only payments-api",
+          "x": 640,
+          "y": 235
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "pep"
+        },
+        {
+          "from": "pep",
+          "to": "db",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "pep",
+          "pill": "connect :5432",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.7,
+          "action": "block",
+          "target": "pep",
+          "pill": "default-deny + mTLS"
+        },
+        {
+          "at": 2.2,
+          "action": "progress",
+          "target": "pep",
+          "value": 100,
+          "label": "strict mTLS coverage"
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ZERO TRUST POLICY",
+          "tone": "defence",
+          "text": "1. Default-deny east-west micro-segmentation rules\n2. Require STRICT mTLS between verified service identities\n3. Gate user admin consoles on MFA + compliant device posture",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:06:01",
+          "source": "firewall",
+          "severity": "warn",
+          "message": "Micro-segmentation policy dropped staging.mesh -> db.mesh:5432 (not on allowlist)"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "14:06:04",
+          "source": "auth",
+          "severity": "info",
+          "message": "Strict mTLS enforced across 100% of production ledger service endpoints"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank locks down its cloud VPC with three Zero Trust controls. First, default-deny micro-segmentation blocks staging pods from even routing packets to production databases. Second, strict mTLS ensures only the verified payments API identity can talk to the ledger. Third, every human session re-checks MFA and device health."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Zero Trust Defences to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1021",
+          "techniqueName": "Remote Services",
+          "url": "https://attack.mitre.org/techniques/T1021/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1550",
+          "techniqueName": "Use Alternate Authentication Material",
+          "url": "https://attack.mitre.org/techniques/T1550/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "threats",
+          "kind": "attacker",
+          "label": "Lateral Threats",
+          "sub": "T1078 / T1021 / T1550",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Zero Trust Rules",
+          "sub": "PEP + posture + mTLS",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "Cloud Defender",
+          "sub": "contains blast radius",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "threats",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "threats",
+          "to": "siem",
+          "pill": "T1078 / T1021",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "deny + isolate",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK DISRUPTION",
+          "tone": "defence",
+          "text": "T1078: Continuous device posture + MFA stops stolen accounts\nT1021: Micro-segmentation blocks lateral service hops\nT1550: Short-lived mTLS certs defeat token replay",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "14:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped Zero Trust controls to MITRE ATT&CK T1078, T1021, and T1550"
+        }
+      ],
+      "narration": {
+        "en": "Zero Trust disrupts lateral movement across MITRE ATT&CK. Continuous identity and posture checks constrain stolen valid accounts under T1078. Micro-segmentation blocks remote service hopping under T1021, and short-lived mTLS certificates bound to workloads prevent token replay under T1550."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Never Trust, Always Verify",
+      "metrics": [
+        {
+          "label": "TRUST MODEL",
+          "value": "ZERO TRUST",
+          "accent": "success"
+        },
+        {
+          "label": "SERVICE AUTH",
+          "value": "STRICT MTLS"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "CONTAINED"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "posture",
+          "kind": "laptop",
+          "label": "Identity + Posture",
+          "sub": "verified every request",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "seg",
+          "kind": "firewall",
+          "label": "Micro-Segmentation",
+          "sub": "default-deny east-west",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "mtls",
+          "kind": "cloud",
+          "label": "Mutual TLS (mTLS)",
+          "sub": "two-way cert identity",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "posture",
+          "to": "seg"
+        },
+        {
+          "from": "seg",
+          "to": "mtls"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "posture",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "seg",
+          "duration": 2.0
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "mtls",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Never trust IP location alone; verify identity + posture\n2. Enforce default-deny micro-segmentation between tiers\n3. Require strict mTLS for workload-to-workload traffic",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "14:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for Cloud Zero Trust Architecture quiz"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Zero Trust replaces implicit network trust with continuous verification. Check both user identity and device posture at every access gate, isolate cloud workloads with micro-segmentation, and require mutual TLS so services authenticate each other cryptographically."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Under NIST SP 800-207 Zero Trust Architecture, what replaces implicit trust based on being inside a corporate VPN or private VPC subnet?",
+      "options": [
+        "Every access request is explicitly evaluated using identity, device posture, and least-privilege policy regardless of network location",
+        "All internal servers disable authentication to improve latency",
+        "Perimeter firewalls allow any RFC 1918 IP address unrestricted database access",
+        "Encryption is removed inside private cloud subnets"
+      ],
+      "answer": 0,
+      "why": "Zero Trust assumes the network may already be compromised and enforces explicit per-request authentication, authorisation, and posture checks through a Policy Enforcement Point."
+    },
+    {
+      "q": "How does mutual TLS (mTLS) differ from standard server-only TLS between two cloud microservices?",
+      "options": [
+        "mTLS skips certificate validation inside private subnets",
+        "In mTLS, both the client service and server service present and verify X.509 certificates before exchanging data",
+        "mTLS replaces TLS with plain HTTP headers",
+        "mTLS only encrypts DNS queries"
+      ],
+      "answer": 1,
+      "why": "Standard TLS authenticates only the server, whereas mutual TLS requires cryptographic certificate verification from both the calling and receiving workloads."
+    },
+    {
+      "q": "Why does Orbit Bank combine micro-segmentation with continuous device posture checks?",
+      "options": [
+        "To let staging servers reach production databases freely",
+        "To contain lateral movement (MITRE T1021) and revoke access automatically if an endpoint becomes unhealthy or non-compliant",
+        "To eliminate the need for SIEM logging",
+        "To allow static passwords to never expire"
+      ],
+      "answer": 1,
+      "why": "Micro-segmentation restricts east-west traffic between tiers, and continuous posture checks revoke sessions promptly when device health drops."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique describes an adversary moving laterally across internal cloud hosts via remote interfaces when network segmentation is missing?",
+      "options": [
+        "T1021 — Remote Services",
+        "T1552.001 — Credentials In Files",
+        "T1562.008 — Disable or Modify Cloud Logs",
+        "T1530 — Data from Cloud Storage"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1021 covers adversaries using valid credentials or open internal services to pivot laterally to other hosts."
+    }
+  ],
+  "glossary": [
+    "Zero Trust",
+    "Micro-Segmentation",
+    "mTLS",
+    "Policy Enforcement Point",
+    "Device Posture",
+    "Network Segmentation",
+    "Trust Boundary",
+    "TLS",
+    "Least Privilege",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/207/final",
+    "https://learn.microsoft.com/en-us/security/zero-trust/zero-trust-overview",
+    "https://cloud.google.com/docs/security",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1021/",
+    "https://attack.mitre.org/techniques/T1550/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/207/final",
+    "https://learn.microsoft.com/en-us/security/zero-trust/zero-trust-overview",
+    "https://cloud.google.com/docs/security",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1021/",
+    "https://attack.mitre.org/techniques/T1550/"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "steganography",
+  "title": "Steganography & Steganalysis Cheat Sheet",
+  "module": "steganography",
+  "tags": ["steganography", "detection"],
+  "summary": "Steganography hides data inside everyday carriers (images, audio, text, or network headers), while steganalysis and Content Disarm and Reconstruction (CDR) detect and strip hidden payloads.",
+  "whenToUse": "Use during forensic media triage, untrusted file-upload checks, covert-channel analysis, or when designing CDR sanitization pipelines.",
+  "labWarning": "Inspect only sample media files and captures inside your own forensic lab workspace (such as /lab/samples or 192.168.56.x)—never analyze third-party files without authorization.",
+  "groups": [
+    {
+      "name": "Magic bytes, metadata & appended data checks",
+      "commands": [
+        {
+          "cmd": "file sample-upload.png && xxd -l 32 sample-upload.png",
+          "explain": "Compare actual file magic bytes (PNG header 89 50 4E 47) against the filename extension to spot disguised executables, archives, or polyglots.",
+          "output": "sample-upload.png: PNG image data, 800 x 600, 8-bit/color RGB",
+          "defenderSees": "Upload gateways reject files when detected magic bytes disagree with the claimed MIME type or extension."
+        },
+        {
+          "cmd": "exiftool -a -u -g1 sample-upload.png",
+          "explain": "Inspect all EXIF, XMP, and text-comment metadata tags (-a duplicates, -u unknown tags) where hidden notes or tags are frequently stored.",
+          "output": "---- PNG ----\nComment                         : lab-reference-id-409",
+          "defenderSees": "Media sanitization pipelines strip non-essential metadata chunks before archiving or serving user uploads."
+        },
+        {
+          "cmd": "binwalk sample-upload.png",
+          "explain": "Scan carrier files for nested file signatures or trailing payloads appended after end-of-file markers (such as PNG IEND or JPEG FF D9).",
+          "defenderSees": "Content inspection rules flag trailing bytes past format EOF boundaries or unexpected embedded archive headers."
+        }
+      ]
+    },
+    {
+      "name": "LSB image, audio & text steganalysis",
+      "commands": [
+        {
+          "cmd": "zsteg sample-upload.png",
+          "explain": "Inspect lossless PNG/BMP images for Least Significant Bit (LSB) anomalies across RGB color channels and bit planes during triage.",
+          "defenderSees": "Statistical steganalysis checks compare LSB bit-plane randomness against expected natural-image noise profiles."
+        },
+        {
+          "cmd": "sox audio-clip.wav -n spectrogram -o spectrogram.png",
+          "explain": "Generate a frequency spectrogram of a WAV recording to visualize hidden spectral patterns or unexpected high-frequency energy.",
+          "defenderSees": "Audio triage monitors flag anomalous ultrasonic bands or inflated file sizes relative to duration and sample rate."
+        },
+        {
+          "cmd": "python3 -c \"s=open('note.txt',encoding='utf-8').read(); print([hex(ord(c)) for c in s if ord(c) in (0x200b,0x200c,0x200d,0xfeff)])\"",
+          "explain": "Detect invisible zero-width Unicode characters (U+200B, U+200C, U+200D, U+FEFF) used in text steganography or hidden watermarking.",
+          "output": "['0x200b', '0x200c']",
+          "defenderSees": "DLP and email gateways normalize or alert on unexpected zero-width formatting characters in inbound text."
+        }
+      ]
+    },
+    {
+      "name": "Network covert-channel checks & CDR sanitization",
+      "commands": [
+        {
+          "cmd": "tshark -r lab-capture.pcapng -Y \"icmp.data.len > 64 || dns.qry.name.len > 50\" -T fields -e ip.src -e dns.qry.name",
+          "explain": "Filter lab packet captures for oversized ICMP payloads or unusually long DNS query labels that can indicate covert channels or tunneling.",
+          "defenderSees": "Network detection sensors alert on high DNS label entropy, anomalous ICMP payload lengths, or irregular header timing."
+        },
+        {
+          "cmd": "magick sample-upload.png -strip -resize 100% sanitized.png",
+          "explain": "Apply Content Disarm and Reconstruction (CDR) style re-encoding to strip metadata, drop trailing EOF bytes, and rebuild pixel grids—neutralizing LSB and appended data.",
+          "defenderSees": "Ingest pipelines quarantine raw uploads and deliver only freshly decoded and re-encoded media to internal users."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Trusting file extensions (.png, .jpg) or HTTP Content-Type headers instead of validating magic bytes and EOF boundaries",
+    "Assuming antivirus signature scans alone catch steganographic carriers that remain valid image or audio files",
+    "Stripping EXIF metadata and assuming pixel LSB data is gone—only full decoding and re-encoding (CDR) disrupts LSB encodings",
+    "Overlooking text and network carriers such as zero-width Unicode characters or oversized DNS/ICMP payloads"
+  ],
+  "defence": [
+    "Enforce strict magic-byte checks, size limits, and Content Disarm and Reconstruction (CDR) re-encoding on all untrusted file uploads",
+    "Strip all non-essential EXIF/XMP/comment metadata and discard bytes trailing valid format EOF markers",
+    "Normalize or flag invisible zero-width Unicode characters in inbound emails, chat, and document pipelines",
+    "Monitor egress network telemetry (Zeek/Suricata) for high-entropy DNS labels, abnormal ICMP payloads, and covert-channel timing"
+  ],
+  "relatedLessons": [
+    "stego-concepts-and-goals",
+    "stego-image-lsb",
+    "stego-audio-and-video",
+    "stego-text-and-file-format",
+    "stego-network-steganography",
+    "stego-steganalysis-detection"
+  ],
+  "sources": [
+    "https://exiftool.org/",
+    "https://csrc.nist.gov/glossary/term/steganography",
+    "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+    "https://www.iana.org/assignments/media-types/media-types.xhtml"
+  ],
+  "lastReviewed": "2026-11-30"
+}

@@ -1,0 +1,1053 @@
+{
+  "id": "networking-tcp-handshake-teardown",
+  "route": "networking/tcp-handshake-teardown",
+  "module": "networking",
+  "title": "Networking: TCP Handshake & Teardown",
+  "description": "Follow the TCP three-way handshake (SYN, SYN-ACK, ACK), sequence numbers, graceful FIN vs abrupt RST teardown, and how SYN cookies defend against SYN flood exhaustion.",
+  "level": "beginner",
+  "scenario": "Orbit Bank teller browser establishing and closing a TCP session with portal.orbitbank.lab (10.10.30.80:443)",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1499",
+      "techniqueName": "Endpoint Denial of Service",
+      "url": "https://attack.mitre.org/techniques/T1499/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Opening a Session with Orbit Bank's Portal",
+      "metrics": [
+        {
+          "label": "TCP STATE",
+          "value": "CLOSED"
+        },
+        {
+          "label": "TARGET",
+          "value": "10.10.30.80:443"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "tcp-lab",
+          "label": "Orbit Bank Session Lab · RFC 9293",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "192.168.10.25",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Segment Firewall",
+          "sub": "tracks connection state",
+          "x": 400,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "10.10.30.80:443",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "client",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "SYN (Setup)",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 0,
+          "value": "SYN_SENT"
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "CONNECTION LIFECYCLE",
+          "text": "1. Three-way handshake synchronises sequence numbers\n2. Data transfers while state = ESTABLISHED\n3. Teardown releases memory cleanly",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:30:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Teller browser initiating TCP connection to 10.10.30.80:443"
+        }
+      ],
+      "narration": {
+        "en": "Before any HTTPS request travels to Orbit Bank's portal, client and server must agree on starting sequence numbers and confirm both sides are ready. TCP manages that lifecycle through a three-step handshake at the start and an orderly teardown at the end."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "The Three-Way Handshake and Sequence Numbers",
+      "metrics": [
+        {
+          "label": "CLIENT SEQ",
+          "value": "1000"
+        },
+        {
+          "label": "SERVER SEQ",
+          "value": "5000"
+        },
+        {
+          "label": "STATE",
+          "value": "SYN_SENT"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hs-zone",
+          "label": "SYN -> SYN-ACK -> ACK (RFC 9293)",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "ISN = 1000",
+          "x": 155,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "ISN = 5000",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "1. SYN Seq=1000",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "portal",
+          "to": "client",
+          "pill": "2. SYN-ACK Seq=5000 Ack=1001",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 3.7,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "3. ACK Seq=1001 Ack=5001",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 5.3,
+          "action": "metric",
+          "index": 2,
+          "value": "ESTABLISHED"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "SEQUENCE MATH",
+          "text": "SYN consumes 1 seq number: Ack = Peer ISN + 1\nClient ISN 1000 -> Server replies Ack=1001\nServer ISN 5000 -> Client replies Ack=5001",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:31:02",
+          "source": "system",
+          "severity": "info",
+          "message": "SYN Seq=1000 -> SYN-ACK Seq=5000 Ack=1001 -> ACK Ack=5001 (ESTABLISHED)"
+        }
+      ],
+      "narration": {
+        "en": "First, the client picks a random initial sequence number, say 1000, and sends SYN. Because the SYN flag consumes one sequence number, the server replies with SYN-ACK setting Ack to 1001 alongside its own sequence number 5000. The client confirms with ACK 5001, entering ESTABLISHED."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Graceful FIN Teardown vs Abrupt RST",
+      "metrics": [
+        {
+          "label": "GRACEFUL",
+          "value": "FIN / ACK"
+        },
+        {
+          "label": "ABORT",
+          "value": "RST"
+        },
+        {
+          "label": "STATE",
+          "value": "CLOSED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "fin-zone",
+          "label": "Closing a TCP Stream",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "client",
+          "kind": "laptop",
+          "label": "Teller Browser",
+          "sub": "finishes request",
+          "x": 150,
+          "y": 265
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "flushes + closes",
+          "x": 645,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "FIN (done sending)",
+          "tone": "blue",
+          "duration": 1.5
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "portal",
+          "to": "client",
+          "pill": "ACK + FIN",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 3.3,
+          "action": "flow",
+          "from": "client",
+          "to": "portal",
+          "pill": "Final ACK (TIME_WAIT)",
+          "tone": "neutral",
+          "duration": 1.5
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "FIN VS RST",
+          "text": "FIN: Closes each half cleanly; sender enters TIME_WAIT\nRST: Immediately aborts a broken or refused session",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 2.0,
+          "timestamp": "09:32:04",
+          "source": "system",
+          "severity": "info",
+          "message": "Session closed gracefully via FIN/ACK exchange; client briefly in TIME_WAIT"
+        }
+      ],
+      "narration": {
+        "en": "When data finishes flowing, each side closes its half of the stream with a FIN packet acknowledged by the peer, then pauses briefly in TIME_WAIT so stray packets do not confuse a new session. By contrast, a Reset or RST flag tears down state instantly when a port is closed or an error occurs."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "SYN Flood: Exhausting Half-Open Queues",
+      "metrics": [
+        {
+          "label": "SYN QUEUE",
+          "value": "12%"
+        },
+        {
+          "label": "HALF-OPEN",
+          "value": "32"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "syn-zone",
+          "label": "Without SYN Cookies · Backlog Exhaustion",
+          "x": 40,
+          "y": 128,
+          "width": 715,
+          "height": 297,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rogue",
+          "kind": "attacker",
+          "label": "Flood Source",
+          "sub": "spoofed SYN burst",
+          "x": 140,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "SYN-RECEIVED backlog",
+          "x": 415,
+          "y": 215,
+          "progress": {
+            "label": "SYN backlog used",
+            "value": 20
+          }
+        },
+        {
+          "id": "teller",
+          "kind": "laptop",
+          "label": "Legit Teller",
+          "sub": "cannot connect",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "monitors SYN_RECV",
+          "x": 525,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "rogue",
+          "to": "portal"
+        },
+        {
+          "from": "teller",
+          "to": "portal",
+          "dashed": true
+        },
+        {
+          "from": "portal",
+          "to": "siem",
+          "dashed": true,
+          "label": "metrics"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rogue",
+          "to": "portal",
+          "pill": "SYN burst (never ACKs)",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "both"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "portal",
+          "value": 98,
+          "label": "SYN backlog used",
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 0,
+          "value": "99% FULL",
+          "view": "attacker"
+        },
+        {
+          "at": 2.2,
+          "action": "block",
+          "target": "teller",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "BACKLOG EXHAUSTION",
+          "tone": "alert",
+          "text": "Server allocates memory in SYN_RECV for each SYN\nMissing final ACK fills queue -> legit SYNs dropped",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.6,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "portal",
+          "to": "siem",
+          "pill": "SYN_RECV overflow",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 2.5,
+          "action": "metric",
+          "index": 2,
+          "value": "7",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "KERNEL TELEMETRY",
+          "tone": "alert",
+          "text": "ss -tan state syn-recv | wc -l -> spike\ndmesg: TCP: request_sock_TCP: Possible SYN flooding",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.9,
+          "timestamp": "09:33:10",
+          "source": "system",
+          "severity": "warn",
+          "message": "High count of half-open TCP sockets in SYN-RECEIVED state on port 443",
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "09:33:11",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Kernel warning: Possible SYN flooding on 10.10.30.80:443",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Normally, a server reserves a memory slot as soon as a SYN arrives and waits in SYN-RECEIVED for the final ACK. During a SYN flood, spoofed SYNs fill that half-open queue so legitimate tellers are turned away. Switch to Defender View to see the kernel backlog warning."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Detecting Half-Open Spikes and Handshake Drops",
+      "metrics": [
+        {
+          "label": "SYN_RECV",
+          "value": "1,024"
+        },
+        {
+          "label": "ACK RATIO",
+          "value": "4%"
+        },
+        {
+          "label": "ALERTS",
+          "value": "5"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Host & Firewall",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ext",
+          "kind": "attacker",
+          "label": "SYN Flood",
+          "sub": "uncompleted handshakes",
+          "x": 140,
+          "y": 260
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Edge Firewall",
+          "sub": "tracks SYN vs ACK rate",
+          "x": 395,
+          "y": 215
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "logs SYN queue full",
+          "x": 650,
+          "y": 215
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates SYN/ACK gap",
+          "x": 525,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "ext",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ext",
+          "to": "fw",
+          "pill": "SYN without ACK",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "SYN/ACK mismatch",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "DETECTION SIGNALS",
+          "tone": "alert",
+          "text": "1. SYN_RECV sockets spike while ESTABLISHED stays flat\n2. IDS flags abnormal SYN-to-ACK completion ratio",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:34:02",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Abnormal handshake ratio: 2,400 SYNs/sec with <5% completed ACKs"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "09:34:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Availability alert triggered for portal.orbitbank.lab:443"
+        }
+      ],
+      "narration": {
+        "en": "SOC analysts recognise a SYN flood by comparing incoming SYNs against completed handshakes. When half-open SYN-RECEIVED counts climb sharply while established connections stay flat, kernel logs and IDS counters trigger an availability alert immediately."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "SYN Cookies (RFC 4987) and Rate Limiting",
+      "metrics": [
+        {
+          "label": "QUEUE MEM",
+          "value": "0 B (Cookie)"
+        },
+        {
+          "label": "LEGIT ACCESS",
+          "value": "100%"
+        },
+        {
+          "label": "SYN COOKIES",
+          "value": "ENABLED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "cookie-zone",
+          "label": "Hardened TCP Stack · Stateless Cookie Verification",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "flood",
+          "kind": "attacker",
+          "label": "Flood + Legit SYNs",
+          "sub": "mixed traffic",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "SYN Proxy / Limit",
+          "sub": "throttles flood bursts",
+          "x": 395,
+          "y": 235
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "Portal Server",
+          "sub": "tcp_syncookies = 1",
+          "x": 650,
+          "y": 235,
+          "progress": {
+            "label": "cookie verification",
+            "value": 45
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "flood",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "portal"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "flood",
+          "to": "portal",
+          "pill": "SYN -> Cookie in ISN",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "portal",
+          "value": 100,
+          "label": "cookie verification"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "SYN COOKIES (RFC 4987)",
+          "tone": "defence",
+          "text": "sysctl -w net.ipv4.tcp_syncookies=1\nServer encodes hash of 4-tuple + key in SYN-ACK Seq\nAllocates socket memory ONLY after valid ACK returns",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.6,
+          "timestamp": "09:35:10",
+          "source": "system",
+          "severity": "info",
+          "message": "SYN cookies active: stateless SYN-ACK issued without allocating backlog slot"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "09:35:11",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Legitimate teller ACK validated cookie; session promoted to ESTABLISHED"
+        }
+      ],
+      "narration": {
+        "en": "SYN cookies defeat queue exhaustion by storing zero memory when a SYN arrives. Instead, the server encodes a keyed hash inside its SYN-ACK sequence number and only allocates a socket once a real client echoes that value back in the final ACK."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping SYN Floods to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0040"
+        },
+        {
+          "label": "TECHNIQUE",
+          "value": "T1499"
+        },
+        {
+          "label": "CONTROL",
+          "value": "SYN Cookies"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1499",
+          "techniqueName": "Endpoint Denial of Service",
+          "url": "https://attack.mitre.org/techniques/T1499/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "syn",
+          "kind": "attacker",
+          "label": "OS Queue Flood",
+          "sub": "T1499 · Endpoint DoS",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "portal",
+          "kind": "server",
+          "label": "SYN Cookies + Proxy",
+          "sub": "stateless validation",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "siem",
+          "label": "SOC Playbook",
+          "sub": "protects availability",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "syn",
+          "to": "portal"
+        },
+        {
+          "from": "portal",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "syn",
+          "to": "portal",
+          "pill": "T1499 Mitigated",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "portal",
+          "to": "soc",
+          "pill": "Service Healthy",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK COVERAGE",
+          "tone": "defence",
+          "text": "T1499: Endpoint Denial of Service (exhausting host queues)\nMitigation: SYN cookies, SYN proxy, rate limits",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:36:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "SYN flood safeguards and backlog alerts mapped to MITRE ATT&CK T1499"
+        }
+      ],
+      "narration": {
+        "en": "Exhausting a host's TCP state queue falls under MITRE ATT&CK T1499 Endpoint Denial of Service. Enabling SYN cookies on servers and SYN-proxy rate limits at the perimeter keeps Orbit Bank's portal responsive even under heavy flood pressure."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Handshake, Teardown & SYN Cookies",
+      "metrics": [
+        {
+          "label": "SETUP",
+          "value": "SYN / SYN-ACK / ACK"
+        },
+        {
+          "label": "TEARDOWN",
+          "value": "FIN vs RST"
+        },
+        {
+          "label": "DEFENCE",
+          "value": "SYN Cookies"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "hs",
+          "kind": "laptop",
+          "label": "3-Way Handshake",
+          "sub": "Syncs ISN + 1",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fin",
+          "kind": "server",
+          "label": "FIN & RST",
+          "sub": "Clean close vs abort",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "cookie",
+          "kind": "firewall",
+          "label": "SYN Cookies",
+          "sub": "Stateless queue shield",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "hs",
+          "to": "fin"
+        },
+        {
+          "from": "fin",
+          "to": "cookie"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "hs",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "fin",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "cookie",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. SYN, SYN-ACK, ACK sync sequence numbers (+1)\n2. FIN closes streams cleanly; RST aborts immediately\n3. SYN cookies defeat half-open backlog floods",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:37:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: TCP opens connections with a three-way SYN, SYN-ACK, ACK handshake that increments sequence numbers, and closes cleanly with FIN or abruptly with RST. Enabling SYN cookies ensures spoofed SYNs cannot exhaust server memory."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "If a client sends a TCP SYN packet with Initial Sequence Number (ISN) 1000, what acknowledgment number does the server send in its SYN-ACK?",
+      "options": ["1000", "1001", "0", "65535"],
+      "answer": 1,
+      "why": "Under RFC 9293, the SYN flag consumes one sequence number, so the server acknowledges it with Ack = 1001."
+    },
+    {
+      "q": "What is the key difference between TCP FIN and TCP RST?",
+      "options": [
+        "FIN gracefully closes a stream after flushing data, whereas RST abruptly aborts the connection immediately",
+        "RST is used only for UDP traffic",
+        "FIN opens a new handshake while RST encrypts the session",
+        "FIN works at Layer 2 while RST works at Layer 1"
+      ],
+      "answer": 0,
+      "why": "FIN negotiates an orderly teardown of each stream direction, while RST immediately terminates an invalid or refused connection."
+    },
+    {
+      "q": "How do SYN cookies (RFC 4987) protect a server during a SYN flood?",
+      "options": [
+        "They encode handshake validation data into the SYN-ACK sequence number so no half-open socket memory is allocated until a valid ACK returns",
+        "They disable TCP sequence numbers completely",
+        "They convert all TCP traffic into UDP broadcasts",
+        "They store a permanent entry in the switch CAM table"
+      ],
+      "answer": 0,
+      "why": "SYN cookies verify returning clients statelessly via the sequence number, preventing spoofed SYNs from exhausting the backlog queue."
+    },
+    {
+      "q": "Which combination of symptoms indicates a TCP SYN flood against Orbit Bank's portal?",
+      "options": [
+        "All sockets are in TIME_WAIT with zero inbound SYNs",
+        "High SYN-RECEIVED backlog counts paired with a very low rate of completed final ACKs",
+        "Only ICMP echo replies arriving from localhost",
+        "ARP replies changing the gateway MAC address"
+      ],
+      "answer": 1,
+      "why": "A flood of SYNs without matching final ACKs causes SYN-RECEIVED queues to swell while legitimate connections fail."
+    }
+  ],
+  "glossary": [
+    "TCP Handshake",
+    "SYN",
+    "SYN-ACK",
+    "Sequence Number",
+    "FIN",
+    "RST",
+    "SYN Flood",
+    "SYN Cookies",
+    "Rate Limiting",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://datatracker.ietf.org/doc/html/rfc9293",
+    "https://datatracker.ietf.org/doc/html/rfc4987",
+    "https://attack.mitre.org/techniques/T1499/"
+  ],
+  "sources": [
+    "https://datatracker.ietf.org/doc/html/rfc9293",
+    "https://datatracker.ietf.org/doc/html/rfc4987",
+    "https://attack.mitre.org/techniques/T1499/"
+  ]
+}

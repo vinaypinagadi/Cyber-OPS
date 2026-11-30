@@ -1,0 +1,1069 @@
+{
+  "id": "metasploit-framework-architecture",
+  "route": "tools/metasploit/framework-architecture",
+  "module": "tools",
+  "submodule": "metasploit",
+  "title": "Metasploit: Framework Architecture",
+  "description": "Understand Metasploit's modular architecture—modules, auxiliary checks, payload concepts, and handlers—at a concept and defender level inside Orbit Bank's authorised lab.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank's purple-team lab, 192.168.56.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": true,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Discovery",
+      "techniqueId": "T1046",
+      "techniqueName": "Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/"
+    },
+    {
+      "tactic": "Command and Control",
+      "techniqueId": "T1071",
+      "techniqueName": "Application Layer Protocol",
+      "url": "https://attack.mitre.org/techniques/T1071/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Purple-Team Validation in Orbit Bank's Lab",
+      "metrics": [
+        {
+          "label": "LAB SCOPE",
+          "value": "192.168.56.0/24"
+        },
+        {
+          "label": "MODULES",
+          "value": "MODULAR"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-lab",
+          "label": "Orbit Bank Purple-Team Lab · 192.168.56.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "analyst",
+          "kind": "laptop",
+          "label": "Purple Team Host",
+          "sub": "192.168.56.15",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "sw",
+          "kind": "switch",
+          "label": "Lab Switch",
+          "sub": "isolated VLAN",
+          "x": 400,
+          "y": 215
+        },
+        {
+          "id": "staging",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "192.168.56.25",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Lab SIEM",
+          "sub": "192.168.56.50",
+          "x": 645,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "analyst",
+          "to": "sw"
+        },
+        {
+          "from": "sw",
+          "to": "staging"
+        },
+        {
+          "from": "sw",
+          "to": "siem",
+          "dashed": true,
+          "label": "telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "analyst",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "LAB CHARTER",
+          "text": "Target: staging.orbitbank.lab (192.168.56.25)\nGoal: Verify detection coverage & kill-chain controls",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Authorised purple-team architecture review opened in 192.168.56.0/24"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's purple-team lab. Security teams study Metasploit's architecture not to attack systems blindly, but to understand how verification tools are structured and where defensive telemetry catches each step. Every check here stays strictly inside our isolated 192.168.56.0/24 lab."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "A Modular Framework Built Around Interchangeable Parts",
+      "metrics": [
+        {
+          "label": "CORE ENGINE",
+          "value": "REX + CORE"
+        },
+        {
+          "label": "MODULE TYPES",
+          "value": "5+"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "arch-zone",
+          "label": "Metasploit Conceptual Architecture",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "core",
+          "kind": "server",
+          "label": "Framework Core",
+          "sub": "sockets + API",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "aux",
+          "kind": "laptop",
+          "label": "Auxiliary",
+          "sub": "scanners & checks",
+          "x": 400,
+          "y": 185
+        },
+        {
+          "id": "payload",
+          "kind": "cloud",
+          "label": "Payload & Post",
+          "sub": "session actions",
+          "x": 400,
+          "y": 320
+        },
+        {
+          "id": "handler",
+          "kind": "router",
+          "label": "Handler",
+          "sub": "session listener",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "core",
+          "to": "aux"
+        },
+        {
+          "from": "core",
+          "to": "payload"
+        },
+        {
+          "from": "payload",
+          "to": "handler"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "core",
+          "to": "aux",
+          "pill": "non-intrusive check",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "payload",
+          "to": "handler",
+          "pill": "session model",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "FRAMEWORK LAYERS",
+          "text": "Core + Rex: networking & module loading\nAuxiliary: discovery without code execution\nPayloads + Handlers: action & session channel",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:01:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Architecture map loaded: Auxiliary, Exploit, Payload, Post, and Handler components"
+        }
+      ],
+      "narration": {
+        "en": "At its heart, Metasploit separates tasks into reusable modules on top of a core networking library. Auxiliary modules handle non-exploit checks like banner grabbing and version verification, while exploits, payloads, and post-exploitation modules are kept distinct so operators and defenders can reason about each phase separately."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Auxiliary Checks, Payload Concepts, and Handlers",
+      "metrics": [
+        {
+          "label": "PHASE",
+          "value": "VALIDATION"
+        },
+        {
+          "label": "CHANNEL",
+          "value": "HANDLER"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "lab-operator",
+          "label": "Lab Console · 192.168.56.15",
+          "x": 45,
+          "y": 128,
+          "width": 325,
+          "height": 292,
+          "tone": "beige"
+        },
+        {
+          "id": "lab-target",
+          "label": "Staging Target · 192.168.56.25",
+          "x": 405,
+          "y": 120,
+          "width": 350,
+          "height": 300,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "console",
+          "kind": "laptop",
+          "label": "Lab Console",
+          "sub": "auxiliary + handler",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Lab Firewall",
+          "sub": "inspects ingress/egress",
+          "x": 465,
+          "y": 255
+        },
+        {
+          "id": "staging",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "192.168.56.25",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "console",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "staging"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "console",
+          "to": "staging",
+          "pill": "1. Auxiliary Check",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "staging",
+          "to": "console",
+          "pill": "2. Handler Channel Concept",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CONCEPTUAL ROLES",
+          "text": "Auxiliary -> confirms service state safely\nPayload (Single/Staged) -> conceptual task\nHandler -> manages listener & session state",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:02:05",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Lab service version check observed toward staging.orbitbank.lab:443"
+        }
+      ],
+      "narration": {
+        "en": "Think of an auxiliary module as a polite inspector that checks whether a service version is exposed without changing the host. In theory, a payload describes what runs if validation succeeds—either self-contained as a single or split into a tiny stager and stage—while the handler acts as the listening switchboard that manages any resulting session."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Where Validation Fits in the Cyber Kill Chain",
+      "metrics": [
+        {
+          "label": "KILL CHAIN",
+          "value": "RECON/DELIVERY"
+        },
+        {
+          "label": "SESSION",
+          "value": "CONCEPT"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "target-seg",
+          "label": "Orbit Bank Lab Target · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tester",
+          "kind": "attacker",
+          "label": "Tester / Threat",
+          "sub": "192.168.56.15",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Lab Firewall",
+          "sub": "egress + ingress logs",
+          "x": 385,
+          "y": 205
+        },
+        {
+          "id": "staging",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "192.168.56.25",
+          "x": 645,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates events",
+          "x": 540,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "tester",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "staging"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "dashed": true,
+          "label": "syslog"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tester",
+          "to": "staging",
+          "pill": "service check",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.2,
+          "action": "flow",
+          "from": "staging",
+          "to": "tester",
+          "pill": "reverse channel attempt",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "TESTER CONCEPT",
+          "text": "1. Recon/Check: verify exposure via auxiliary\n2. Delivery/Handler: test if outbound channel\n   could reach a listener if unpatched",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "egress anomaly",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.6,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "ALERT: Server initiated unexpected outbound\nconnection toward workstation 192.168.56.15",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:03:10",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Auxiliary service fingerprint probe detected from 192.168.56.15"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "10:03:12",
+          "source": "firewall",
+          "severity": "alert",
+          "message": "Unexpected server-initiated outbound flow 192.168.56.25 -> 192.168.56.15",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "From a tester or threat perspective, modular checks sit across the middle of the cyber kill chain: reconnaissance verifies the target, and a handler awaits an outbound callback. Flip to Defender View to see why servers initiating outbound connections immediately stand out in firewall telemetry."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Auxiliary Probes and Handler Callbacks",
+      "metrics": [
+        {
+          "label": "VISIBILITY",
+          "value": "HOST+NET"
+        },
+        {
+          "label": "EGRESS RULE",
+          "value": "ALERT"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Orbit Bank SOC Telemetry",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "staging",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "192.168.56.25",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Firewall",
+          "sub": "logs outbound TCP",
+          "x": 395,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "correlates bursts",
+          "x": 645,
+          "y": 210
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "reviews alert",
+          "x": 540,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "from": "staging",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem",
+          "label": "flow logs"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staging",
+          "to": "fw",
+          "pill": "egress probe",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "fw",
+          "to": "siem",
+          "pill": "high-severity alert",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "SIEM DETECTION RULE",
+          "tone": "alert",
+          "text": "Rule: Server Role Initiating Egress to Workstation\nAction: Alert SOC & verify change ticket",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "10:04:01",
+          "source": "ids",
+          "severity": "warn",
+          "message": "Sequential banner/version checks observed against staging.orbitbank.lab"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "10:04:02",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Correlated anomaly: service probe followed by outbound TCP attempt from 192.168.56.25"
+        }
+      ],
+      "narration": {
+        "en": "Web and application servers are designed to answer requests, not initiate new connections back to random workstations. When defenders combine IDS alerts on service probes with strict egress logging, reverse handler patterns become noisy and easy to triage."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Breaking the Architecture with Egress Filtering",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "15"
+        },
+        {
+          "label": "EGRESS",
+          "value": "DENY"
+        },
+        {
+          "label": "STATUS",
+          "value": "HARDENED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-zone",
+          "label": "Hardened Lab Segment · 192.168.56.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "listener",
+          "kind": "attacker",
+          "label": "External Listener",
+          "sub": "blocked destination",
+          "x": 140,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Firewall",
+          "sub": "default-deny outbound",
+          "x": 395,
+          "y": 240,
+          "progress": {
+            "label": "egress policy enforced",
+            "value": 45
+          }
+        },
+        {
+          "id": "staging",
+          "kind": "server",
+          "label": "Staging Portal",
+          "sub": "patched & segmented",
+          "x": 645,
+          "y": 240
+        }
+      ],
+      "edges": [
+        {
+          "from": "staging",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "listener",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "staging",
+          "to": "fw",
+          "pill": "blocked callback",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "block",
+          "target": "fw"
+        },
+        {
+          "at": 1.9,
+          "action": "progress",
+          "target": "fw",
+          "value": 98,
+          "label": "egress policy enforced"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENCE CONTROLS",
+          "tone": "defence",
+          "text": "1. Default-deny server egress traffic\n2. Patch exposed service versions promptly\n3. Restrict lab tooling to authorised ranges",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.2,
+          "timestamp": "10:05:00",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Egress policy blocked unapproved outbound TCP attempt from staging.orbitbank.lab"
+        }
+      ],
+      "narration": {
+        "en": "Strong egress filtering stops reverse handler channels cold because a server cannot phone out to an unapproved listener. Pairing egress allowlists with timely patching and service minimisation closes both the check phase and the session phase."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Architecture Phases to MITRE ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "TA0007/TA0011"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "2"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Discovery",
+          "techniqueId": "T1046",
+          "techniqueName": "Network Service Discovery",
+          "url": "https://attack.mitre.org/techniques/T1046/"
+        },
+        {
+          "tactic": "Command and Control",
+          "techniqueId": "T1071",
+          "techniqueName": "Application Layer Protocol",
+          "url": "https://attack.mitre.org/techniques/T1071/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "aux",
+          "kind": "laptop",
+          "label": "Service Checks",
+          "sub": "T1046 · Discovery",
+          "x": 160,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Mapping",
+          "sub": "T1046 & T1071",
+          "x": 410,
+          "y": 255
+        },
+        {
+          "id": "c2",
+          "kind": "cloud",
+          "label": "Handler Channel",
+          "sub": "T1071 · C2 Concept",
+          "x": 650,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "aux",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "c2",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "aux",
+          "to": "siem",
+          "pill": "T1046 Discovery",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "c2",
+          "to": "siem",
+          "pill": "T1071 C2 telemetry",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ATT&CK COVERAGE",
+          "tone": "defence",
+          "text": "T1046: Monitor automated service fingerprinting\nT1071: Inspect anomalous server egress protocols",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "10:06:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Tagged purple-team detections with MITRE ATT&CK T1046 and T1071"
+        }
+      ],
+      "narration": {
+        "en": "Mapping framework components to MITRE ATT&CK gives defenders a shared vocabulary. Auxiliary scanning aligns with T1046 Network Service Discovery, while handler communication channels over standard ports align with T1071 Application Layer Protocol."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Modular Thinking Helps Defenders",
+      "metrics": [
+        {
+          "label": "KEY PARTS",
+          "value": "AUX / PAYLOAD / HANDLER"
+        },
+        {
+          "label": "PRIMARY DEFENCE",
+          "value": "EGRESS + PATCH"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "aux",
+          "kind": "laptop",
+          "label": "Auxiliary Checks",
+          "sub": "verify exposure",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Egress Controls",
+          "sub": "block callbacks",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Visibility",
+          "sub": "T1046 + T1071",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "aux",
+          "to": "fw"
+        },
+        {
+          "from": "fw",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "aux",
+          "duration": 1.8
+        },
+        {
+          "at": 1.5,
+          "action": "highlight",
+          "target": "fw",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "highlight",
+          "target": "siem",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Auxiliary modules check without payloads\n2. Handlers manage session communications\n3. Egress allowlists & patching break the chain",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "10:07:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for framework architecture quiz"
+        }
+      ],
+      "narration": {
+        "en": "To sum up: Metasploit's modular design separates discovery checks, payload concepts, and session handlers. Defenders use that exact structure to design layered controls—patching exposed services, restricting outbound server traffic, and alerting on anomalous probes in the SIEM."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "In Metasploit's architecture, what distinguishes an auxiliary module from an exploit module?",
+      "options": [
+        "Auxiliary modules perform tasks like scanning and verification without delivering an exploitation payload",
+        "Auxiliary modules permanently disable host firewalls",
+        "Auxiliary modules only run inside production banking databases",
+        "Auxiliary modules replace the need for network interfaces"
+      ],
+      "answer": 0,
+      "why": "Auxiliary modules handle non-exploit operations such as service discovery, version checks, and protocol verification without executing a payload."
+    },
+    {
+      "q": "Conceptually, what role does a handler play in the Metasploit Framework?",
+      "options": [
+        "It encrypts hard drives on lab servers",
+        "It acts as the connection listener and session coordinator for incoming or outgoing payload channels",
+        "It compiles operating system kernels",
+        "It assigns DHCP addresses to VLANs"
+      ],
+      "answer": 1,
+      "why": "A handler listens for or initiates transport connections and wraps the channel into an interactive session."
+    },
+    {
+      "q": "Which defensive control most directly prevents a compromised server from reaching an external reverse handler?",
+      "options": [
+        "Allowing all outbound TCP ports by default",
+        "Disabling SIEM log forwarding",
+        "Enforcing strict default-deny outbound (egress) firewall filtering on servers",
+        "Renaming hostnames in local DNS"
+      ],
+      "answer": 2,
+      "why": "Servers rarely need unrestricted outbound internet or workstation access; strict egress allowlists block reverse handler connections."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique corresponds to automated service and port checks?",
+      "options": [
+        "T1046 — Network Service Discovery",
+        "T1485 — Data Destruction",
+        "T1566 — Phishing",
+        "T1098 — Account Manipulation"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1046 covers discovering active services and listening ports on networked hosts."
+    }
+  ],
+  "glossary": [
+    "Metasploit Module",
+    "Auxiliary Module",
+    "Payload",
+    "Handler",
+    "Egress Filtering",
+    "Cyber Kill Chain",
+    "SIEM",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://docs.metasploit.com/",
+    "https://docs.metasploit.com/docs/modules",
+    "https://docs.metasploit.com/docs/using-metasploit/basics",
+    "https://attack.mitre.org/techniques/T1046/",
+    "https://attack.mitre.org/techniques/T1071/"
+  ],
+  "sources": [
+    "https://docs.metasploit.com/",
+    "https://docs.metasploit.com/docs/modules",
+    "https://docs.metasploit.com/docs/using-metasploit/basics",
+    "https://attack.mitre.org/techniques/T1046/",
+    "https://attack.mitre.org/techniques/T1071/"
+  ]
+}

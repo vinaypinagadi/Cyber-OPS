@@ -1,0 +1,1058 @@
+{
+  "id": "linux-shell-pipes-redirection",
+  "route": "linux/shell-pipes-redirection",
+  "module": "linux",
+  "title": "Linux: Shell, Pipes & Redirection",
+  "description": "Master Linux standard streams (stdin, stdout, stderr), file redirection, and command pipes on Orbit Bank's lab host, and learn how safe quoting prevents shell injection pitfalls.",
+  "level": "beginner",
+  "scenario": "Orbit Bank's Linux automation host ops01.orbitbank.lab (10.10.20.30)",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Automating Reports on Orbit Bank's Ops Host",
+      "metrics": [
+        {
+          "label": "HOST",
+          "value": "ops01.lab"
+        },
+        {
+          "label": "STREAMS",
+          "value": "0, 1, 2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "ops-zone",
+          "label": "Orbit Bank Operations Zone · 10.10.20.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "analyst",
+          "kind": "laptop",
+          "label": "Ops Engineer",
+          "sub": "10.10.10.25",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "ops01",
+          "kind": "server",
+          "label": "ops01.orbitbank.lab",
+          "sub": "10.10.20.30 (Bash)",
+          "x": 415,
+          "y": 265
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "10.10.50.10",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "analyst",
+          "to": "ops01"
+        },
+        {
+          "from": "ops01",
+          "to": "siem",
+          "dashed": true,
+          "label": "execve logs"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "ops01",
+          "duration": 2.4
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "LAB BRIEF",
+          "text": "Host: ops01.orbitbank.lab (10.10.20.30)\nGoal: Chain commands cleanly & script without injection",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:00:01",
+          "source": "system",
+          "severity": "info",
+          "message": "Shell automation lab started on ops01.orbitbank.lab (10.10.20.30)"
+        }
+      ],
+      "narration": {
+        "en": "Welcome to Orbit Bank's shell and pipelines lab. Linux administrators combine small commands into powerful workflows using streams, pipes, and redirection. Today we will see how standard input, output, and error streams work—and how careful quoting keeps automation scripts safe from injection."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Standard Streams: stdin (0), stdout (1), stderr (2)",
+      "metrics": [
+        {
+          "label": "FD 0",
+          "value": "stdin"
+        },
+        {
+          "label": "FD 1",
+          "value": "stdout"
+        },
+        {
+          "label": "FD 2",
+          "value": "stderr"
+        }
+      ],
+      "zones": [
+        {
+          "id": "streams-zone",
+          "label": "Linux Process File Descriptors · ops01.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "stdin",
+          "kind": "laptop",
+          "label": "stdin (FD 0)",
+          "sub": "keyboard / input",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "cmd",
+          "kind": "server",
+          "label": "Running Command",
+          "sub": "reads 0 -> writes 1 & 2",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "stdout",
+          "kind": "database",
+          "label": "stdout (FD 1)",
+          "sub": "normal data stream",
+          "x": 650,
+          "y": 205
+        },
+        {
+          "id": "stderr",
+          "kind": "firewall",
+          "label": "stderr (FD 2)",
+          "sub": "error diagnostics",
+          "x": 650,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "stdin",
+          "to": "cmd"
+        },
+        {
+          "from": "cmd",
+          "to": "stdout"
+        },
+        {
+          "from": "cmd",
+          "to": "stderr",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "stdin",
+          "to": "cmd",
+          "pill": "FD 0 (input)",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "cmd",
+          "to": "stdout",
+          "pill": "FD 1 (results)",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "cmd",
+          "to": "stderr",
+          "pill": "FD 2 (errors)",
+          "tone": "beige",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "THREE STANDARD STREAMS",
+          "text": "0 = stdin  (standard input)\n1 = stdout (standard output — normal results)\n2 = stderr (standard error — warnings & errors)",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:01:05",
+          "source": "system",
+          "severity": "info",
+          "message": "Process opened default file descriptors: 0 (stdin), 1 (stdout), 2 (stderr)"
+        }
+      ],
+      "narration": {
+        "en": "Every Linux command starts with three numbered streams called file descriptors. Descriptor 0 is stdin for reading input, descriptor 1 is stdout for normal results, and descriptor 2 is stderr for error messages. Separating stdout from stderr ensures diagnostic warnings do not corrupt structured report data."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Pipes (|) & File Redirection (>, >>, 2>)",
+      "metrics": [
+        {
+          "label": "OVERWRITE",
+          "value": ">"
+        },
+        {
+          "label": "APPEND",
+          "value": ">>"
+        },
+        {
+          "label": "PIPE",
+          "value": "|"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pipe-zone",
+          "label": "Shell Pipeline Flow · ops01.orbitbank.lab",
+          "x": 45,
+          "y": 128,
+          "width": 710,
+          "height": 297,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "grep",
+          "kind": "server",
+          "label": "grep 'WARN'",
+          "sub": "filters auth.log",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "sort",
+          "kind": "server",
+          "label": "sort | uniq -c",
+          "sub": "reads stdin from pipe",
+          "x": 410,
+          "y": 265
+        },
+        {
+          "id": "report",
+          "kind": "database",
+          "label": "summary.txt",
+          "sub": "> overwrite / >> append",
+          "x": 650,
+          "y": 265
+        }
+      ],
+      "edges": [
+        {
+          "from": "grep",
+          "to": "sort",
+          "label": "pipe |"
+        },
+        {
+          "from": "sort",
+          "to": "report",
+          "label": "redirect >"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "grep",
+          "to": "sort",
+          "pill": "stdout | stdin",
+          "tone": "blue",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "sort",
+          "to": "report",
+          "pill": "> summary.txt",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.1,
+          "action": "code",
+          "header": "REDIRECTION & PIPES",
+          "text": "grep 'WARN' auth.log | sort | wc -l > summary.txt\n# > overwrites | >> appends | 2> captures stderr\n# 2>&1 merges stderr into stdout before piping",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:02:11",
+          "source": "system",
+          "severity": "info",
+          "message": "Pipeline completed cleanly; stderr saved separately via 2> errors.log"
+        }
+      ],
+      "narration": {
+        "en": "A pipe connects the stdout of one program directly into the stdin of the next, letting you filter and count log lines in memory without temporary files. Redirection sends stdout to a file with a single arrow to overwrite or double arrow to append, while 2> saves stderr separately."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Unquoted Input & Shell Injection Pitfalls",
+      "metrics": [
+        {
+          "label": "UNQUOTED VARS",
+          "value": "1"
+        },
+        {
+          "label": "SUBSHELLS",
+          "value": "0"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "script-scope",
+          "label": "Script Execution Scope · ops01.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "input",
+          "kind": "attacker",
+          "label": "Untrusted Input",
+          "sub": "contains ; | $(...)",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "wrapper",
+          "kind": "server",
+          "label": "Unsafe Shell Script",
+          "sub": "unquoted / eval",
+          "x": 410,
+          "y": 210
+        },
+        {
+          "id": "subshell",
+          "kind": "server",
+          "label": "Unexpected /bin/sh",
+          "sub": "extra command parsed",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "auditd execve",
+          "x": 540,
+          "y": 335,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "input",
+          "to": "wrapper"
+        },
+        {
+          "from": "wrapper",
+          "to": "subshell"
+        },
+        {
+          "from": "wrapper",
+          "to": "siem",
+          "dashed": true,
+          "label": "execve log"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "input",
+          "to": "wrapper",
+          "pill": "untrusted metachar",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "both"
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "wrapper",
+          "to": "subshell",
+          "pill": "spawns extra cmd",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "attacker"
+        },
+        {
+          "at": 3.4,
+          "action": "metric",
+          "index": 1,
+          "value": "1",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "INJECTION PITFALL",
+          "text": "# Unsafe: concatenating input into a shell string\n# Characters like ; | & $(...) alter shell parsing\n# Avoid eval and unquoted variables on untrusted data",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "flow",
+          "from": "wrapper",
+          "to": "siem",
+          "pill": "unexpected child sh",
+          "tone": "threat",
+          "duration": 2.0,
+          "view": "defender"
+        },
+        {
+          "at": 2.8,
+          "action": "metric",
+          "index": 2,
+          "value": "2",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER TELEMETRY",
+          "tone": "alert",
+          "text": "auditd SYSCALL=execve comm=\"sh\" ppid=report-tool\nSIEM: Report script spawned unexpected child shell",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "12:04:05",
+          "source": "system",
+          "severity": "warn",
+          "message": "Shell parser interpreted metacharacters inside unquoted filename parameter"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "12:04:07",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Process anomaly: report wrapper spawned unexpected child shell (/bin/sh)",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Because the shell treats symbols like semicolons, pipes, and dollar-parentheses as special instructions, building a shell command from untrusted text—or leaving variables unquoted—lets data turn into extra commands. Switch to Defender View to see how unexpected child shells show up in audit logs."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Spotting Unexpected Shell Spawns in SIEM",
+      "metrics": [
+        {
+          "label": "EXECVE EVENTS",
+          "value": "3"
+        },
+        {
+          "label": "ODD PARENT",
+          "value": "1"
+        },
+        {
+          "label": "ALERTS",
+          "value": "2"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-zone",
+          "label": "Defender Telemetry · Orbit Bank SOC",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ops01",
+          "kind": "server",
+          "label": "ops01.orbitbank.lab",
+          "sub": "auditd execve",
+          "x": 145,
+          "y": 265
+        },
+        {
+          "id": "auditd",
+          "kind": "firewall",
+          "label": "Process Audit",
+          "sub": "tracks parent -> child",
+          "x": 410,
+          "y": 210
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC SIEM",
+          "sub": "shell-spawn rule",
+          "x": 650,
+          "y": 210
+        },
+        {
+          "id": "analyst",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "reviews script input",
+          "x": 540,
+          "y": 335
+        }
+      ],
+      "edges": [
+        {
+          "from": "ops01",
+          "to": "auditd"
+        },
+        {
+          "from": "auditd",
+          "to": "siem",
+          "label": "alert"
+        },
+        {
+          "from": "siem",
+          "to": "analyst",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ops01",
+          "to": "auditd",
+          "pill": "execve /bin/sh",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "auditd",
+          "to": "siem",
+          "pill": "unexpected ppid",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 2.2,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "EXECVE TELEMETRY",
+          "tone": "alert",
+          "text": "SYSCALL=execve exe=\"/bin/sh\" ppid_comm=\"report-api\"\n# Normal data processing should never launch a shell",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:05:01",
+          "source": "system",
+          "severity": "warn",
+          "message": "auditd recorded unexpected execve of /bin/sh from service account process"
+        },
+        {
+          "at": 2.0,
+          "timestamp": "12:05:03",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Case #OB-508: Possible command injection in report wrapper on ops01"
+        }
+      ],
+      "narration": {
+        "en": "When command injection occurs, the clearest signal is an abnormal parent-child process tree. With auditd logging execve calls, Orbit Bank's SIEM flags whenever a web app or report tool suddenly spawns /bin/sh or bash."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Safe Quoting, noclobber & Parameterised Calls",
+      "metrics": [
+        {
+          "label": "RISK SCORE",
+          "value": "72"
+        },
+        {
+          "label": "QUOTING",
+          "value": "STRICT"
+        },
+        {
+          "label": "NOCLOBBER",
+          "value": "OFF"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardened-script",
+          "label": "Safe Scripting Controls · ops01.orbitbank.lab",
+          "x": 298,
+          "y": 115,
+          "width": 457,
+          "height": 310,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dev",
+          "kind": "user",
+          "label": "Ops Engineer",
+          "sub": "hardens script",
+          "x": 140,
+          "y": 265
+        },
+        {
+          "id": "script",
+          "kind": "server",
+          "label": "Hardened Script",
+          "sub": "set -euo pipefail",
+          "x": 410,
+          "y": 225,
+          "progress": {
+            "label": "script safety check",
+            "value": 35
+          }
+        },
+        {
+          "id": "guard",
+          "kind": "firewall",
+          "label": "Argument Arrays",
+          "sub": "no shell string eval",
+          "x": 650,
+          "y": 225
+        }
+      ],
+      "edges": [
+        {
+          "from": "dev",
+          "to": "script"
+        },
+        {
+          "from": "script",
+          "to": "guard"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "dev",
+          "to": "script",
+          "pill": "\"$var\" + noclobber",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "script",
+          "value": 100,
+          "label": "script safety check"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 0,
+          "value": "10"
+        },
+        {
+          "at": 2.0,
+          "action": "metric",
+          "index": 2,
+          "value": "ON"
+        },
+        {
+          "at": 1.5,
+          "action": "code",
+          "header": "SAFE SCRIPTING HABITS",
+          "tone": "defence",
+          "text": "set -euo pipefail       # fail fast on pipeline errors\nset -o noclobber        # stop > overwriting existing files\ngrep -F -- \"$term\" \"$file\"  # double-quote + '--' end-of-flags",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:06:10",
+          "source": "system",
+          "severity": "info",
+          "message": "Updated wrapper to pass argument arrays directly without invoking /bin/sh"
+        },
+        {
+          "at": 2.1,
+          "timestamp": "12:06:12",
+          "source": "system",
+          "severity": "info",
+          "message": "Enabled set -euo pipefail and strict quoting across ops scripts"
+        }
+      ],
+      "narration": {
+        "en": "Prevent shell injection at the source: avoid passing untrusted input to a shell or eval at all, and instead invoke tools with separate argument arrays. Inside Bash scripts, always double-quote variables, use double-dash before filenames, enable set -euo pipefail, and use noclobber so redirection never clobbers important files."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Shell Execution to ATT&CK",
+      "metrics": [
+        {
+          "label": "TACTIC",
+          "value": "TA0002"
+        },
+        {
+          "label": "TECHNIQUE",
+          "value": "T1059"
+        },
+        {
+          "label": "COVERAGE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "shell",
+          "kind": "server",
+          "label": "Shell Interpreter",
+          "sub": "T1059 · Execution",
+          "x": 165,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "ATT&CK Rulebook",
+          "sub": "execve parent-child",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "SOC Analyst",
+          "sub": "investigates T1059",
+          "x": 655,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "shell",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "shell",
+          "to": "siem",
+          "pill": "T1059 Execution",
+          "tone": "teal",
+          "duration": 2.0
+        },
+        {
+          "at": 2.1,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "shell-spawn playbook",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "DETECTION ENGINEERING",
+          "tone": "defence",
+          "text": "T1059: Monitor web/app services spawning sh or bash\nControl: Parameterised exec calls + strict quoting",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "12:07:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Mapped auditd unexpected-shell rule to MITRE ATT&CK T1059 (Execution)"
+        }
+      ],
+      "narration": {
+        "en": "Abusing a Unix shell or script interpreter to run unauthorised commands maps to MITRE ATT&CK T1059, Command and Scripting Interpreter. Combining parameterised execution with auditd execve rules closes the gap."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Clean Streams, Safe Scripts",
+      "metrics": [
+        {
+          "label": "STREAMS",
+          "value": "0 / 1 / 2"
+        },
+        {
+          "label": "TECHNIQUE",
+          "value": "T1059"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "streams",
+          "kind": "laptop",
+          "label": "Standard Streams",
+          "sub": "stdin, stdout, stderr",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "pipes",
+          "kind": "server",
+          "label": "Pipes & Redirects",
+          "sub": "|  >  >>  2>  2>&1",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "safe",
+          "kind": "siem",
+          "label": "Safe Scripting",
+          "sub": "quoting + execve audit",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "streams",
+          "to": "pipes"
+        },
+        {
+          "from": "pipes",
+          "to": "safe"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "streams",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "pipes",
+          "duration": 1.8
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "safe",
+          "duration": 2.2
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. stdin=0, stdout=1, stderr=2 keep data & errors apart\n2. Pipes (|) chain commands; >, >>, 2> redirect streams\n3. Quote variables, avoid eval & watch unexpected shells",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "12:08:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ready for knowledge check"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: Linux commands communicate through stdin (0), stdout (1), and stderr (2), linked together by pipes and redirection operators. Keep scripts resilient with strict quoting, pipefail, and parameterised calls instead of building shell strings from untrusted input."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which file descriptor represents standard error (stderr) in Linux shell redirection?",
+      "options": ["0", "1", "2", "3"],
+      "answer": 2,
+      "why": "Linux reserves file descriptor 0 for stdin, 1 for stdout, and 2 for stderr, which is why redirecting errors uses 2>."
+    },
+    {
+      "q": "What does the pipeline syntax cmd1 2>&1 | cmd2 accomplish?",
+      "options": [
+        "It deletes stderr silently before running cmd1",
+        "It redirects stderr (FD 2) into stdout (FD 1) so both normal output and error messages flow through the pipe to cmd2",
+        "It runs cmd2 before cmd1 starts",
+        "It appends output to a file named 1"
+      ],
+      "answer": 1,
+      "why": "By default a pipe only forwards stdout (1). Redirecting 2>&1 merges stderr into stdout so cmd2 receives both streams."
+    },
+    {
+      "q": "Which practice best prevents command injection when an application needs to pass a user-supplied filename to a Linux utility?",
+      "options": [
+        "Concatenate the filename into a string and pass it to eval",
+        "Invoke the utility directly with an argument array without spawning a shell, and validate/quote inputs strictly",
+        "Disable auditd logging so errors are hidden",
+        "Use > instead of >> when writing output"
+      ],
+      "answer": 1,
+      "why": "Passing arguments as an array directly to exec avoids shell metacharacter interpretation altogether."
+    },
+    {
+      "q": "Which MITRE ATT&CK technique covers adversaries abusing Unix shells or script interpreters to execute unauthorised commands?",
+      "options": [
+        "T1059 — Command and Scripting Interpreter",
+        "T1046 — Network Service Discovery",
+        "T1552 — Unsecured Credentials",
+        "T1195 — Supply Chain Compromise"
+      ],
+      "answer": 0,
+      "why": "MITRE ATT&CK T1059 covers execution via command-line shells and scripting interpreters such as Bash."
+    }
+  ],
+  "glossary": [
+    "stdin",
+    "stdout",
+    "stderr",
+    "Pipe",
+    "Redirection",
+    "Command Injection",
+    "auditd",
+    "MITRE ATT&CK"
+  ],
+  "references": [
+    "https://man7.org/linux/man-pages/man1/bash.1.html",
+    "https://www.tldp.org/LDP/abs/html/io-redirection.html",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "sources": [
+    "https://man7.org/linux/man-pages/man1/bash.1.html",
+    "https://www.tldp.org/LDP/abs/html/io-redirection.html",
+    "https://attack.mitre.org/techniques/T1059/"
+  ]
+}

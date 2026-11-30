@@ -1,0 +1,1115 @@
+{
+  "id": "ir-ransomware-response",
+  "route": "incident-response/ransomware-response",
+  "module": "incident-response",
+  "title": "Incident Response: Ransomware Response",
+  "description": "Contain simulated ransomware rapidly by cutting SMB lateral paths, preserving RAM clues instead of hastily rebooting, and verifying immutable offline backups.",
+  "level": "intermediate",
+  "scenario": "Orbit Bank file share subnet 10.10.30.0/24 and immutable backup vault 10.10.95.20 during simulated encryption alert",
+  "estimatedMinutes": 8,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1486",
+      "techniqueName": "Data Encrypted for Impact",
+      "url": "https://attack.mitre.org/techniques/T1486/"
+    },
+    {
+      "tactic": "Impact",
+      "techniqueId": "T1490",
+      "techniqueName": "Inhibit System Recovery",
+      "url": "https://attack.mitre.org/techniques/T1490/"
+    },
+    {
+      "tactic": "Lateral Movement",
+      "techniqueId": "T1021",
+      "techniqueName": "Remote Services",
+      "url": "https://attack.mitre.org/techniques/T1021/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Sudden File-Rename Burst on Finance Share",
+      "metrics": [
+        {
+          "label": "FILES TOUCHED",
+          "value": "420/MIN"
+        },
+        {
+          "label": "SHARE STATUS",
+          "value": "EXPOSED"
+        },
+        {
+          "label": "BACKUPS",
+          "value": "CHECK NOW"
+        }
+      ],
+      "zones": [
+        {
+          "id": "rw-zone",
+          "label": "Orbit Bank Lab · 10.10.20.0/24 & 10.10.30.0/24",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws19",
+          "kind": "laptop",
+          "label": "Finance Host 19",
+          "sub": "10.10.20.19",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "files",
+          "kind": "server",
+          "label": "Finance Share",
+          "sub": "files.orbitbank.internal",
+          "x": 400,
+          "y": 205
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "EDR & SIEM",
+          "sub": "canary tripwire",
+          "x": 400,
+          "y": 325
+        },
+        {
+          "id": "backup",
+          "kind": "database",
+          "label": "Immutable Vault",
+          "sub": "10.10.95.20 (air-gap)",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws19",
+          "to": "files"
+        },
+        {
+          "from": "ws19",
+          "to": "siem",
+          "dashed": true
+        },
+        {
+          "from": "files",
+          "to": "backup",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws19",
+          "to": "files",
+          "pill": "rapid SMB renames",
+          "tone": "threat",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "ws19",
+          "to": "siem",
+          "pill": "canary modified",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "siem"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "03:05 UTC TRIAGE ALERT",
+          "text": "Alert: High-speed file rename + ransom note write\nSource: ws-19 (10.10.20.19) -> files.orbitbank.internal",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "03:05:02",
+          "source": "siem",
+          "severity": "critical",
+          "message": "High-entropy file write burst and canary file rename on 10.10.20.19"
+        }
+      ],
+      "narration": {
+        "en": "At 03:05 UTC, Orbit Bank's EDR flags hundreds of rapid file modifications from Finance Host 19 hitting the shared server. During a ransomware event, every minute of delay spreads encryption across shares—yet panicking and rebooting blindly can make recovery much harder."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "Why Hasty Reboots Hurt Ransomware Triage",
+      "metrics": [
+        {
+          "label": "RAM STATE",
+          "value": "CRITICAL"
+        },
+        {
+          "label": "SMB RISK",
+          "value": "HIGH"
+        },
+        {
+          "label": "RECOVERY",
+          "value": "PROTECT"
+        }
+      ],
+      "zones": [
+        {
+          "id": "reboot-vs-iso",
+          "label": "Compare: Hasty Power-Off vs Controlled Isolation",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "bad",
+          "kind": "laptop",
+          "label": "Hasty Reboot",
+          "sub": "wipes RAM + triggers persistence",
+          "x": 155,
+          "y": 200,
+          "tone": "threat"
+        },
+        {
+          "id": "good",
+          "kind": "firewall",
+          "label": "Network Isolation",
+          "sub": "cuts SMB/RDP, keeps RAM",
+          "x": 155,
+          "y": 325,
+          "tone": "green"
+        },
+        {
+          "id": "triage",
+          "kind": "siem",
+          "label": "Live Triage",
+          "sub": "process + C2 + keys",
+          "x": 415,
+          "y": 255
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Backup Verification",
+          "sub": "confirm offline & clean",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "bad",
+          "to": "triage",
+          "dashed": true
+        },
+        {
+          "from": "good",
+          "to": "triage"
+        },
+        {
+          "from": "triage",
+          "to": "vault"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "good",
+          "to": "triage",
+          "pill": "SMB cut, RAM preserved",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "triage",
+          "to": "vault",
+          "pill": "confirm clean snapshot",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "AVOID HASTY REBOOTS",
+          "text": "Isolate network (EDR / switch port / firewall) FIRST.\nRebooting clears RAM clues and can re-trigger boot/disk lockers.",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "03:06:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Playbook guidance: isolate network/SMB first; retain powered state for RAM triage"
+        }
+      ],
+      "narration": {
+        "en": "Instead of hitting the power button right away, disconnect the infected host from the network via EDR isolation or switch port disable. Keeping RAM alive preserves running process clues and possible memory artifacts while instantly stopping network encryption."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Stopping Lateral Spread & Guarding Backups",
+      "metrics": [
+        {
+          "label": "SMB 445",
+          "value": "BLOCKED"
+        },
+        {
+          "label": "ADMIN CREDS",
+          "value": "REVOKED"
+        },
+        {
+          "label": "IMMUTABLE",
+          "value": "INTACT"
+        }
+      ],
+      "zones": [
+        {
+          "id": "contain-paths",
+          "label": "Ransomware Containment Priorities",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws19",
+          "kind": "laptop",
+          "label": "Host 19",
+          "sub": "isolated via EDR",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Lateral Firewall",
+          "sub": "cuts SMB 445 & RDP 3389",
+          "x": 395,
+          "y": 205
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Identity Control",
+          "sub": "disables lateral accounts",
+          "x": 395,
+          "y": 325
+        },
+        {
+          "id": "backup",
+          "kind": "database",
+          "label": "Immutable Backup",
+          "sub": "10.10.95.20 locked",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws19",
+          "to": "fw"
+        },
+        {
+          "from": "ws19",
+          "to": "idp"
+        },
+        {
+          "from": "fw",
+          "to": "backup",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "block",
+          "target": "fw",
+          "pill": "SMB 445 / RDP cut"
+        },
+        {
+          "at": 1.2,
+          "action": "flow",
+          "from": "ws19",
+          "to": "idp",
+          "pill": "suspend compromised account",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 2.8,
+          "action": "highlight",
+          "target": "backup",
+          "tone": "green",
+          "duration": 2.0
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PRIORITY CONTAINMENT",
+          "text": "1. Isolate suspect hosts & terminate SMB shares\n2. Disable compromised admin/service accounts\n3. Verify offline/immutable backup isolation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "03:07:10",
+          "source": "firewall",
+          "severity": "info",
+          "message": "Emergency ACL applied: blocked SMB TCP 445 and RDP TCP 3389 across branch VLAN"
+        }
+      ],
+      "narration": {
+        "en": "Ransomware relies on lateral paths like SMB file shares, RDP, and stolen admin accounts to jump from one machine to the whole fleet. Responders sever those paths immediately, suspend compromised accounts, and verify that backup vaults cannot be reached or wiped."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "Share Encryption & Backup Inhibit Attempts",
+      "metrics": [
+        {
+          "label": "SHARES HIT",
+          "value": "1"
+        },
+        {
+          "label": "BACKUP PROBE",
+          "value": "ACTIVE"
+        },
+        {
+          "label": "ALERTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "rw-target",
+          "label": "Target Network · 10.10.30.0/24 & 10.10.95.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "ws19",
+          "kind": "laptop",
+          "label": "Infected Host 19",
+          "sub": "10.10.20.19",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "files",
+          "kind": "server",
+          "label": "Finance Share",
+          "sub": "10.10.30.18",
+          "x": 385,
+          "y": 200
+        },
+        {
+          "id": "backup",
+          "kind": "database",
+          "label": "Immutable Vault",
+          "sub": "10.10.95.20",
+          "x": 645,
+          "y": 200
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC EDR & SIEM",
+          "sub": "auto-isolate gate",
+          "x": 510,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "ws19",
+          "to": "files"
+        },
+        {
+          "from": "files",
+          "to": "backup",
+          "dashed": true
+        },
+        {
+          "from": "ws19",
+          "to": "siem",
+          "dashed": true,
+          "label": "EDR telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "ws19",
+          "to": "files",
+          "pill": "SMB encrypt burst (T1486)",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "files",
+          "to": "backup",
+          "pill": "probe recovery (T1490)",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "BLOCKED",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "RANSOMWARE GOALS",
+          "tone": "alert",
+          "text": "1. Encrypt shares via SMB (T1486 + T1021)\n2. Delete shadow copies / probe backups (T1490)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.4,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.6,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "ws19",
+          "to": "siem",
+          "pill": "shadow-copy & canary alert",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "5",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "DEFENDER ISOLATION",
+          "tone": "alert",
+          "text": "Canary & recovery-inhibit alerts fired!\nAction: Cut SMB + verify 10.10.95.20 offline lock",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.4,
+          "timestamp": "03:05:10",
+          "source": "ids",
+          "severity": "alert",
+          "message": "Anomalous SMB write spike from 10.10.20.19 to 10.10.30.18"
+        },
+        {
+          "at": 1.8,
+          "timestamp": "03:05:14",
+          "source": "siem",
+          "severity": "critical",
+          "message": "Local snapshot deletion command blocked; immutable vault isolated on 10.10.95.20",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "In Threat View, ransomware encrypts shared folders over SMB while also trying to wipe shadow copies and reach backups so victims cannot recover. Flip to Defender View to see EDR canary and recovery-inhibit alerts fire, prompting immediate SMB cutoff and backup verification."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Finding Patient Zero & Verifying Clean Backups",
+      "metrics": [
+        {
+          "label": "PATIENT ZERO",
+          "value": "FOUND"
+        },
+        {
+          "label": "BACKUP DATE",
+          "value": "CLEAN"
+        },
+        {
+          "label": "ALERTS",
+          "value": "5"
+        }
+      ],
+      "zones": [
+        {
+          "id": "triage-rw",
+          "label": "Pre-Restore Triage & Verification",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SIEM Timeline",
+          "sub": "traces Patient Zero",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "ws19",
+          "kind": "laptop",
+          "label": "Patient Zero (19)",
+          "sub": "entry vector found",
+          "x": 395,
+          "y": 200
+        },
+        {
+          "id": "backup",
+          "kind": "database",
+          "label": "Immutable Vault",
+          "sub": "pre-dwell snapshot",
+          "x": 395,
+          "y": 325
+        },
+        {
+          "id": "ir",
+          "kind": "user",
+          "label": "Recovery Lead",
+          "sub": "clears clean restore",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "siem",
+          "to": "ws19"
+        },
+        {
+          "from": "siem",
+          "to": "backup",
+          "dashed": true
+        },
+        {
+          "from": "ws19",
+          "to": "ir"
+        },
+        {
+          "from": "backup",
+          "to": "ir"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "siem",
+          "to": "ws19",
+          "pill": "dwell time = 3 days",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "backup",
+          "to": "ir",
+          "pill": "4-day-old clean snapshot",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "PRE-RESTORE CHECK",
+          "tone": "alert",
+          "text": "1. Find initial entry & dwell time (3 days)\n2. Pick backup BEFORE initial compromise\n3. Scan backup snapshot before production restore",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "03:45:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Initial entry traced back 3 days; selecting Day -4 immutable snapshot for validation"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "04:05:18",
+          "source": "system",
+          "severity": "info",
+          "message": "Backup integrity and malware scan passed inside isolated recovery sandbox"
+        }
+      ],
+      "narration": {
+        "en": "Before restoring anything, defenders trace back to Patient Zero and measure dwell time. If the attacker lurked for three days, yesterday's backup could still hold persistence. Orbit Bank picks an earlier immutable snapshot and tests it in a clean recovery zone first."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "3-2-1-1-0 Backups, Segmentation & Clean Restore",
+      "metrics": [
+        {
+          "label": "BACKUP RULE",
+          "value": "3-2-1-1-0"
+        },
+        {
+          "label": "SMB SCOPE",
+          "value": "SEGMENTED"
+        },
+        {
+          "label": "RECOVERY",
+          "value": "VERIFIED"
+        }
+      ],
+      "zones": [
+        {
+          "id": "rw-defence",
+          "label": "Ransomware Resilience Architecture",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "fw",
+          "kind": "firewall",
+          "label": "Micro-Segmented VLANs",
+          "sub": "least-privilege SMB/RDP",
+          "x": 150,
+          "y": 255
+        },
+        {
+          "id": "backup",
+          "kind": "database",
+          "label": "Immutable Offline Copy",
+          "sub": "3-2-1-1-0 verified",
+          "x": 405,
+          "y": 255,
+          "progress": {
+            "label": "resilience readiness",
+            "value": 45
+          }
+        },
+        {
+          "id": "files",
+          "kind": "server",
+          "label": "Hardened Share",
+          "sub": "restored cleanly",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "fw",
+          "to": "backup"
+        },
+        {
+          "from": "backup",
+          "to": "files"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "block",
+          "target": "fw",
+          "pill": "workstation-to-workstation SMB blocked"
+        },
+        {
+          "at": 1.6,
+          "action": "progress",
+          "target": "backup",
+          "value": 100,
+          "label": "resilience readiness"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "backup",
+          "to": "files",
+          "pill": "clean restore verified",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "3-2-1-1-0 BACKUP RULE",
+          "tone": "defence",
+          "text": "3 copies | 2 media types | 1 offsite\n1 immutable or air-gapped offline copy\n0 restore errors verified by regular drills",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "06:15:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Finance Share restored cleanly from immutable snapshot after entry path patched"
+        }
+      ],
+      "narration": {
+        "en": "Long-term ransomware defence rests on segmentation and resilient backups. Block peer-to-peer SMB and admin shares between workstations, protect privileged credentials with MFA, and enforce the 3-2-1-1-0 rule so one immutable, offline, regularly tested backup always survives."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Ransomware Impact & Lateral Paths",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "RESILIENCE",
+          "value": "HIGH"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1486",
+          "techniqueName": "Data Encrypted for Impact",
+          "url": "https://attack.mitre.org/techniques/T1486/"
+        },
+        {
+          "tactic": "Impact",
+          "techniqueId": "T1490",
+          "techniqueName": "Inhibit System Recovery",
+          "url": "https://attack.mitre.org/techniques/T1490/"
+        },
+        {
+          "tactic": "Lateral Movement",
+          "techniqueId": "T1021",
+          "techniqueName": "Remote Services",
+          "url": "https://attack.mitre.org/techniques/T1021/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "rw",
+          "kind": "attacker",
+          "label": "T1486 / T1490 / T1021",
+          "sub": "encrypt + wipe backups + SMB",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Canary & EDR Alerts",
+          "sub": "early kill-switch",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "vault",
+          "kind": "database",
+          "label": "Immutable Recovery",
+          "sub": "defeats T1490",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "rw",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "vault",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "rw",
+          "to": "siem",
+          "pill": "T1486 / T1490 / T1021",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "vault",
+          "pill": "isolate + offline restore",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK RANSOMWARE MAP",
+          "tone": "defence",
+          "text": "T1021 Remote Services -> block peer SMB/RDP\nT1490 Inhibit Recovery -> immutable/offline vault\nT1486 Impact Encryption -> canary & EDR isolation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "06:20:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Ransomware playbook aligned to MITRE ATT&CK T1486, T1490, and T1021"
+        }
+      ],
+      "narration": {
+        "en": "MITRE ATT&CK highlights the three chokepoints of ransomware. Stop T1021 lateral services with segmentation, defeat T1490 recovery inhibition with separate immutable backups, and catch T1486 encryption bursts early with EDR behavioral alerts."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Contain Fast, Protect Backups, Restore Cleanly",
+      "metrics": [
+        {
+          "label": "SMB/RDP",
+          "value": "CUT FIRST"
+        },
+        {
+          "label": "REBOOT",
+          "value": "WAIT TRIAGE"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "cut",
+          "kind": "firewall",
+          "label": "1. Cut Lateral Paths",
+          "sub": "EDR + SMB/RDP isolate",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "triage",
+          "kind": "siem",
+          "label": "2. Preserve & Scope",
+          "sub": "keep RAM, find dwell time",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "restore",
+          "kind": "database",
+          "label": "3. Clean Restore",
+          "sub": "immutable 3-2-1-1-0",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "cut",
+          "to": "triage"
+        },
+        {
+          "from": "triage",
+          "to": "restore"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "cut",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "triage",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "restore",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Isolate network/SMB paths instead of hasty reboots\n2. Verify immutable offline backups predate dwell time\n3. Eradicate initial access before restoring data",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "06:25:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: Ransomware containment and clean recovery verified"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: when ransomware strikes, isolate the network and sever SMB and RDP paths right away rather than hastily rebooting. Preserve RAM clues for Patient Zero triage, verify clean immutable backups that predate dwell time, and eradicate the entry path before restoring."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Why should Orbit Bank responders isolate an infected workstation from the network before rebooting it during a ransomware event?",
+      "options": [
+        "Rebooting clears volatile RAM artifacts and can re-trigger boot/persistence stages, whereas network isolation stops spread while preserving memory",
+        "Rebooting automatically decrypts shared folders",
+        "Network isolation disables all immutable backups",
+        "SMB traffic only runs while a computer is powered off"
+      ],
+      "answer": 0,
+      "why": "Disconnecting the host stops lateral encryption immediately while preserving volatile memory and process state for triage."
+    },
+    {
+      "q": "Why do ransomware attacks frequently target shadow copies and backup servers (MITRE ATT&CK T1490)?",
+      "options": [
+        "To improve server disk fragmentation",
+        "To eliminate clean recovery options and pressure the victim into paying",
+        "To install OS security patches faster",
+        "To enable NTP time synchronisation"
+      ],
+      "answer": 1,
+      "why": "Inhibiting system recovery removes the victim's ability to restore clean data independently."
+    },
+    {
+      "q": "What does the extra '1' and '0' stand for in the 3-2-1-1-0 backup strategy?",
+      "options": [
+        "1 public FTP server and 0 encryption",
+        "1 immutable or offline air-gapped copy and 0 verified restore errors during testing",
+        "1 domain admin password shared by 0 teams",
+        "1 daily reboot and 0 SIEM logs"
+      ],
+      "answer": 1,
+      "why": "An immutable or offline copy resists remote deletion/encryption, and restore tests confirm zero errors before a real crisis."
+    },
+    {
+      "q": "Before restoring encrypted shares from backup, what must responders confirm first?",
+      "options": [
+        "That the selected backup predates attacker dwell time and the initial entry vector has been eradicated",
+        "That SMB TCP 445 is opened between all employee laptops",
+        "That all SIEM logs from the incident week are deleted",
+        "That every user keeps the same password"
+      ],
+      "answer": 0,
+      "why": "Restoring an infected backup or restoring into an unpatched, uncleaned environment allows immediate re-encryption."
+    }
+  ],
+  "glossary": [
+    "Ransomware",
+    "Immutable Backup",
+    "Shadow Copy",
+    "Host Isolation",
+    "Lateral Movement",
+    "Containment",
+    "Availability",
+    "Network Segmentation"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://attack.mitre.org/techniques/T1486/",
+    "https://attack.mitre.org/techniques/T1490/",
+    "https://attack.mitre.org/techniques/T1021/",
+    "https://www.sans.org/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://attack.mitre.org/techniques/T1486/",
+    "https://attack.mitre.org/techniques/T1490/",
+    "https://attack.mitre.org/techniques/T1021/",
+    "https://www.sans.org/"
+  ]
+}

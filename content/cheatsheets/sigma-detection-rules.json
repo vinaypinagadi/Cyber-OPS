@@ -1,0 +1,80 @@
+{
+  "id": "sigma-detection-rules",
+  "title": "Sigma Detection Engineering Cheat Sheet",
+  "module": "soc",
+  "tags": ["soc", "sigma", "detection"],
+  "summary": "Sigma provides a vendor-neutral YAML rule format to describe log-based detections once and convert them into SIEM-specific queries via sigma-cli.",
+  "whenToUse": "Use when authoring portable detection rules for SOC pipelines, tuning selection/filter noise, or compiling YAML rules into Splunk, Elastic, or Microsoft Sentinel queries.",
+  "labWarning": "Validate and test converted Sigma rules against synthetic lab telemetry or replay logs in your own SIEM sandbox before deploying alerting rules to production.",
+  "groups": [
+    {
+      "name": "Sigma rule YAML anatomy",
+      "commands": [
+        {
+          "cmd": "cat rules/lab_unexpected_service_install.yml",
+          "explain": "Core top-level Sigma fields: title, id (UUID), status, logsource (category/product), detection (selections, filters, condition), falsepositives, and level.",
+          "output": "title: Unexpected Linux Service Unit Creation\nid: 7c3e2b10-9a41-4c2a-9c6b-000000000101\nstatus: experimental\nlogsource:\n  category: process_creation\n  product: linux\ndetection:\n  selection:\n    Image|endswith: '/systemctl'\n    CommandLine|contains: 'enable'\n  filter_maint:\n    User: 'root'\n    ParentImage|endswith: '/apt'\n  condition: selection and not filter_maint\nfalsepositives:\n  - Authorized configuration management tools\nlevel: medium",
+          "defenderSees": "Once converted and deployed, the SIEM alerts when matching process telemetry lacks an approved maintenance parent."
+        }
+      ]
+    },
+    {
+      "name": "Selection, filters & modifiers",
+      "commands": [
+        {
+          "cmd": "rg -n \"\\|(contains|startswith|endswith|all|re)\" rules/*.yml",
+          "explain": "Audit Sigma value modifiers: |endswith matches file paths reliably, |all requires every list item to match, and |re applies regex sparingly.",
+          "output": "rules/lab_unexpected_service_install.yml:9:    Image|endswith: '/systemctl'\nrules/lab_unexpected_service_install.yml:10:    CommandLine|contains: 'enable'",
+          "defenderSees": "Overly broad |contains substrings without |endswith or parent filters generate noisy Tier-1 false positives."
+        },
+        {
+          "cmd": "rg -n \"condition:\" rules/*.yml",
+          "explain": "Review boolean logic combining selections and exclusion filters (such as 'selection and not 1 of filter_*') to separate benign admin tasks from anomalies.",
+          "output": "rules/lab_unexpected_service_install.yml:14:  condition: selection and not filter_maint",
+          "defenderSees": "Clear filter blocks keep detection coverage intact while suppressing known software deployment pipelines."
+        }
+      ]
+    },
+    {
+      "name": "Validating & converting with sigma-cli",
+      "commands": [
+        {
+          "cmd": "sigma check rules/lab_unexpected_service_install.yml",
+          "explain": "Lint the Sigma YAML rule for schema errors, missing required metadata, or invalid field modifiers before converting.",
+          "output": "Checking Sigma rules...\n1 rules checked: 0 issues found",
+          "defenderSees": "CI/CD detection-as-code pipelines block malformed rules from reaching the production SIEM."
+        },
+        {
+          "cmd": "sigma list targets",
+          "explain": "List installed backend targets and processing pipelines (such as splunk, lucene, or microsoft365defender) supported by your sigma-cli environment.",
+          "defenderSees": "Detection engineers verify matching logsource pipelines (e.g., Sysmon vs native OS logs) before translation."
+        },
+        {
+          "cmd": "sigma convert -t splunk -p sysmon rules/lab_audit_rule.yml",
+          "explain": "Compile a portable Sigma YAML rule into a backend SIEM query using the appropriate field-mapping pipeline.",
+          "output": "Image=\"*\\\\cmd.exe\" CommandLine=\"*whoami*\" NOT ParentImage=\"*\\\\monitoring-agent.exe\"",
+          "defenderSees": "Compiled queries run inside the SIEM search engine; analysts review output fields and alert severity thresholds."
+        }
+      ]
+    }
+  ],
+  "commonMistakes": [
+    "Omitting the processing pipeline (-p) during sigma convert, leaving field names unmapped for your SIEM schema",
+    "Using fragile full paths or hardcoded drive letters instead of |endswith and case-aware modifiers",
+    "Deploying rules straight to high-severity paging without documenting expected falsepositives and tuning filters",
+    "Reusing duplicate rule UUIDs when copying an existing Sigma YAML template"
+  ],
+  "defence": [
+    "Manage Sigma rules in Git with automated 'sigma check' CI validation and peer review (detection-as-code)",
+    "Document realistic falsepositives and baseline admin exclusions in separate filter blocks so rules stay maintainable",
+    "Promote new detections through experimental -> test -> stable stages after measuring alert volume in your lab SIEM",
+    "Pair logsource definitions with verified telemetry ingestion checks so silent log drops do not blind detections"
+  ],
+  "relatedLessons": ["soc-detection-rules-sigma"],
+  "sources": [
+    "https://sigmahq.io/docs/",
+    "https://github.com/SigmaHQ/sigma",
+    "https://github.com/SigmaHQ/sigma-cli"
+  ],
+  "lastReviewed": "2026-11-30"
+}

@@ -1,0 +1,1141 @@
+{
+  "id": "ir-playbooks",
+  "route": "incident-response/playbooks",
+  "module": "incident-response",
+  "title": "Incident Response: Building IR Playbooks",
+  "description": "Design standardised Orbit Bank IR playbooks for phishing, credential compromise, and malware triage with clear decision trees and escalation paths.",
+  "level": "beginner",
+  "scenario": "Orbit Bank SOC triaging phishing, credential abuse, and endpoint malware alerts in 10.10.20.0/24",
+  "estimatedMinutes": 7,
+  "authorisedNotice": false,
+  "supportsViewToggle": true,
+  "author": "CyberOPS Curriculum Team",
+  "lastUpdated": "2026-11-29",
+  "lastReviewed": "2026-11-29",
+  "mitre": [
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1566",
+      "techniqueName": "Phishing",
+      "url": "https://attack.mitre.org/techniques/T1566/"
+    },
+    {
+      "tactic": "Initial Access",
+      "techniqueId": "T1078",
+      "techniqueName": "Valid Accounts",
+      "url": "https://attack.mitre.org/techniques/T1078/"
+    },
+    {
+      "tactic": "Execution",
+      "techniqueId": "T1059",
+      "techniqueName": "Command and Scripting Interpreter",
+      "url": "https://attack.mitre.org/techniques/T1059/"
+    }
+  ],
+  "scenes": [
+    {
+      "type": "concept",
+      "stageLabel": "1 · Scenario",
+      "title": "Three Different Alerts, One Busy Morning",
+      "metrics": [
+        {
+          "label": "OPEN ALERTS",
+          "value": "3"
+        },
+        {
+          "label": "PLAYBOOKS",
+          "value": "MISSING"
+        },
+        {
+          "label": "ESCALATION",
+          "value": "UNCLEAR"
+        }
+      ],
+      "zones": [
+        {
+          "id": "soc-desk",
+          "label": "Orbit Bank SOC · Ad-Hoc Triage Risk",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "blue"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "mail",
+          "kind": "server",
+          "label": "Phishing Report",
+          "sub": "mail.orbitbank.internal",
+          "x": 150,
+          "y": 195
+        },
+        {
+          "id": "idp",
+          "kind": "server",
+          "label": "Credential Alert",
+          "sub": "impossible travel",
+          "x": 150,
+          "y": 325
+        },
+        {
+          "id": "edr",
+          "kind": "laptop",
+          "label": "Malware Alert",
+          "sub": "ws-22.orbitbank.internal",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "On-Call Analyst",
+          "sub": "improvising steps",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "mail",
+          "to": "edr",
+          "dashed": true
+        },
+        {
+          "from": "idp",
+          "to": "edr",
+          "dashed": true
+        },
+        {
+          "from": "edr",
+          "to": "soc"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "mail",
+          "to": "soc",
+          "pill": "reported phish",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "flow",
+          "from": "idp",
+          "to": "soc",
+          "pill": "unusual login",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 2.4,
+          "action": "alert",
+          "target": "soc"
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "WHY PLAYBOOKS MATTER",
+          "text": "Alert 1: Phishing link -> check mail headers\nAlert 2: Credential misuse -> check sessions\nAlert 3: Endpoint script -> check process tree",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "08:30:02",
+          "source": "siem",
+          "severity": "warn",
+          "message": "3 distinct incident types queued without standardised runbooks"
+        }
+      ],
+      "narration": {
+        "en": "Orbit Bank's SOC starts Monday with three simultaneous alerts: a reported phishing email, a suspicious login, and a script warning on a branch laptop. Without standard playbooks, analysts improvise under stress and miss critical checks. Playbooks turn repeatable expertise into clear checklists."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "2 · Core Concept",
+      "title": "What Every Good IR Playbook Contains",
+      "metrics": [
+        {
+          "label": "SECTIONS",
+          "value": "5 CORE"
+        },
+        {
+          "label": "DECISIONS",
+          "value": "EXPLICIT"
+        },
+        {
+          "label": "OWNERSHIP",
+          "value": "RACI"
+        }
+      ],
+      "zones": [
+        {
+          "id": "pb-structure",
+          "label": "Standard IR Runbook Building Blocks",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "beige"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "trigger",
+          "kind": "siem",
+          "label": "1. Trigger & Scope",
+          "sub": "alert criteria + SLA",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "triage",
+          "kind": "database",
+          "label": "2. Enrich & Decide",
+          "sub": "false positive vs incident",
+          "x": 385,
+          "y": 200
+        },
+        {
+          "id": "contain",
+          "kind": "firewall",
+          "label": "3. Contain & Recover",
+          "sub": "authorised actions",
+          "x": 385,
+          "y": 325
+        },
+        {
+          "id": "escalate",
+          "kind": "user",
+          "label": "4. Escalation Path",
+          "sub": "Tier-2 / Legal / Lead",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "trigger",
+          "to": "triage"
+        },
+        {
+          "from": "triage",
+          "to": "contain"
+        },
+        {
+          "from": "triage",
+          "to": "escalate",
+          "dashed": true
+        },
+        {
+          "from": "contain",
+          "to": "escalate"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "trigger",
+          "to": "triage",
+          "pill": "enrich IOCs",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "triage",
+          "to": "contain",
+          "pill": "confirmed -> act",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "flow",
+          "from": "contain",
+          "to": "escalate",
+          "pill": "Sev-1/2 page",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "PLAYBOOK TEMPLATE",
+          "text": "Trigger -> Triage Steps -> Decision Branch\nContainment Authority -> Escalation Matrix",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.8,
+          "timestamp": "08:31:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Playbook schema requires explicit decision branches and escalation SLAs"
+        }
+      ],
+      "narration": {
+        "en": "Every effective IR playbook shares four building blocks: clear trigger conditions, enrichment checks to verify false positives, pre-approved containment steps, and an escalation matrix showing exactly when to wake Tier-2 responders, Legal, or executive leadership."
+      }
+    },
+    {
+      "type": "concept",
+      "stageLabel": "3 · How It Works",
+      "title": "Three Core Playbooks in Action",
+      "metrics": [
+        {
+          "label": "PHISHING",
+          "value": "RUNBOOK A"
+        },
+        {
+          "label": "IDENTITY",
+          "value": "RUNBOOK B"
+        },
+        {
+          "label": "MALWARE",
+          "value": "RUNBOOK C"
+        }
+      ],
+      "zones": [
+        {
+          "id": "runbooks-zone",
+          "label": "Scenario-Specific Response Paths",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "green"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "phish",
+          "kind": "server",
+          "label": "Phishing Playbook",
+          "sub": "headers + purge + hunt",
+          "x": 155,
+          "y": 195
+        },
+        {
+          "id": "cred",
+          "kind": "user",
+          "label": "Credential Playbook",
+          "sub": "revoke + reset + audit",
+          "x": 155,
+          "y": 325
+        },
+        {
+          "id": "mal",
+          "kind": "laptop",
+          "label": "Malware Playbook",
+          "sub": "process tree + isolate",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Shared Case Log",
+          "sub": "links related hits",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "phish",
+          "to": "mal",
+          "dashed": true
+        },
+        {
+          "from": "cred",
+          "to": "mal",
+          "dashed": true
+        },
+        {
+          "from": "mal",
+          "to": "siem"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "phish",
+          "to": "siem",
+          "pill": "purge 12 mailboxes",
+          "tone": "blue",
+          "duration": 1.8
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "cred",
+          "to": "siem",
+          "pill": "revoke tokens",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 3.0,
+          "action": "flow",
+          "from": "mal",
+          "to": "siem",
+          "pill": "EDR isolate",
+          "tone": "green",
+          "duration": 1.6
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "CORE CHECKLISTS",
+          "text": "Phish: Check SPF/DKIM/URLs -> search recipients\nCreds: Revoke refresh tokens -> inspect MFA changes\nMalware: Check parent process -> isolate host",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "08:32:10",
+          "source": "siem",
+          "severity": "info",
+          "message": "Playbooks linked: phishing recipients automatically cross-checked against IdP sign-ins"
+        }
+      ],
+      "narration": {
+        "en": "Different incidents demand tailored steps. The phishing playbook inspects headers and purges copies across all inboxes; the credential playbook revokes tokens and checks MFA changes; and the malware playbook inspects the process tree before isolating the device."
+      }
+    },
+    {
+      "type": "attack",
+      "stageLabel": "4 · Threat / Tester View",
+      "title": "When a Phish Triggers Account and Host Alerts",
+      "metrics": [
+        {
+          "label": "PHISH CLICKS",
+          "value": "1"
+        },
+        {
+          "label": "LOGINS",
+          "value": "1"
+        },
+        {
+          "label": "ESCALATIONS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "orbit-env",
+          "label": "Orbit Bank Environment · 10.10.20.0/24",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sender",
+          "kind": "attacker",
+          "label": "External Sender",
+          "sub": "phish-sim.lab",
+          "x": 135,
+          "y": 255
+        },
+        {
+          "id": "mailgw",
+          "kind": "server",
+          "label": "Mail Gateway",
+          "sub": "mail.orbitbank.internal",
+          "x": 365,
+          "y": 200
+        },
+        {
+          "id": "ws22",
+          "kind": "laptop",
+          "label": "Staff Laptop 22",
+          "sub": "10.10.20.22",
+          "x": 645,
+          "y": 200
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "SOC Playbook Engine",
+          "sub": "routes escalations",
+          "x": 505,
+          "y": 330,
+          "hiddenInitially": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "sender",
+          "to": "mailgw"
+        },
+        {
+          "from": "mailgw",
+          "to": "ws22"
+        },
+        {
+          "from": "ws22",
+          "to": "siem",
+          "dashed": true,
+          "label": "EDR + mail telemetry"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "sender",
+          "to": "mailgw",
+          "pill": "lure email",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "both"
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "mailgw",
+          "to": "ws22",
+          "pill": "script + login",
+          "tone": "threat",
+          "duration": 1.6,
+          "view": "attacker"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 1,
+          "value": "2",
+          "view": "attacker"
+        },
+        {
+          "at": 1.8,
+          "action": "code",
+          "header": "CHAINED IMPACT",
+          "tone": "alert",
+          "text": "1. Lure bypasses inbox filter (T1566)\n2. Script spawns & replays session (T1059 + T1078)",
+          "x": 40,
+          "y": 14,
+          "view": "attacker"
+        },
+        {
+          "at": 1.5,
+          "action": "show",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.7,
+          "action": "alert",
+          "target": "siem",
+          "view": "defender"
+        },
+        {
+          "at": 1.9,
+          "action": "flow",
+          "from": "ws22",
+          "to": "siem",
+          "pill": "triggers Runbook C+B",
+          "tone": "threat",
+          "duration": 1.8,
+          "view": "defender"
+        },
+        {
+          "at": 3.0,
+          "action": "metric",
+          "index": 2,
+          "value": "1",
+          "view": "defender"
+        },
+        {
+          "at": 2.0,
+          "action": "code",
+          "header": "PLAYBOOK HANDOFF",
+          "tone": "alert",
+          "text": "Phish + Script + Login detected on 10.10.20.22\nDecision: Escalate immediately to Tier-2 IR",
+          "x": 40,
+          "y": 14,
+          "view": "defender"
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "08:35:04",
+          "source": "web",
+          "severity": "warn",
+          "message": "Simulated phish URL opened from ws-22.orbitbank.internal"
+        },
+        {
+          "at": 1.9,
+          "timestamp": "08:35:11",
+          "source": "siem",
+          "severity": "alert",
+          "message": "Playbook escalation rule matched: multi-stage email + script + login",
+          "view": "defender"
+        }
+      ],
+      "narration": {
+        "en": "Real incidents rarely stay inside one neat category. In Threat View, a single phishing lure leads to both an unusual script launch and a suspicious login. Switch to Defender View to see the SOC playbook chain spot the overlap and trigger a Tier-2 escalation."
+      }
+    },
+    {
+      "type": "detect",
+      "stageLabel": "5 · Defender View",
+      "title": "Executing Decision Trees & Escalation Paths",
+      "metrics": [
+        {
+          "label": "TRIAGE TIME",
+          "value": "4 MIN"
+        },
+        {
+          "label": "ESCALATION",
+          "value": "TIER-2"
+        },
+        {
+          "label": "ALERTS",
+          "value": "3"
+        }
+      ],
+      "zones": [
+        {
+          "id": "triage-flow",
+          "label": "Orbit Bank Escalation & Decision Path",
+          "x": 298,
+          "y": 115,
+          "width": 452,
+          "height": 305,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "tier1",
+          "kind": "user",
+          "label": "Tier-1 Analyst",
+          "sub": "runs checklist",
+          "x": 145,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Decision Gate",
+          "sub": "confirmed compromise?",
+          "x": 385,
+          "y": 255
+        },
+        {
+          "id": "tier2",
+          "kind": "user",
+          "label": "Tier-2 IR Lead",
+          "sub": "takes command",
+          "x": 645,
+          "y": 195
+        },
+        {
+          "id": "legal",
+          "kind": "server",
+          "label": "Comms & Legal",
+          "sub": "if customer data hit",
+          "x": 645,
+          "y": 325
+        }
+      ],
+      "edges": [
+        {
+          "from": "tier1",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "tier2"
+        },
+        {
+          "from": "siem",
+          "to": "legal",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "tier1",
+          "to": "siem",
+          "pill": "all 3 checks TRUE",
+          "tone": "blue",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "flow",
+          "from": "siem",
+          "to": "tier2",
+          "pill": "page within 10m",
+          "tone": "threat",
+          "duration": 1.6
+        },
+        {
+          "at": 2.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "legal",
+          "pill": "notify if PII risk",
+          "tone": "beige",
+          "duration": 1.6
+        },
+        {
+          "at": 1.4,
+          "action": "code",
+          "header": "ESCALATION CRITERIA",
+          "tone": "alert",
+          "text": "IF executive account OR script execution OR data access:\n  -> Isolate host + page Tier-2 within 10 mins",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.6,
+          "timestamp": "08:37:00",
+          "source": "siem",
+          "severity": "warn",
+          "message": "Tier-1 completed Phishing & Credential enrichment in 4 minutes"
+        },
+        {
+          "at": 2.2,
+          "timestamp": "08:38:15",
+          "source": "system",
+          "severity": "critical",
+          "message": "Escalated to Tier-2 Incident Lead per Playbook Section B-4"
+        }
+      ],
+      "narration": {
+        "en": "Clear escalation rules remove guesswork. Because the playbook defines exact conditions—such as confirmed script execution or privileged account risk—the Tier-1 analyst immediately isolates the laptop and pages Tier-2 within ten minutes instead of debating next steps."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "6 · Prevention & Hardening",
+      "title": "Keeping Playbooks Fresh With Tabletop Drills",
+      "metrics": [
+        {
+          "label": "DRILL CADENCE",
+          "value": "QUARTERLY"
+        },
+        {
+          "label": "OUT-OF-BAND",
+          "value": "READY"
+        },
+        {
+          "label": "STALE CONTACTS",
+          "value": "0"
+        }
+      ],
+      "zones": [
+        {
+          "id": "hardening",
+          "label": "Playbook Governance & Readiness",
+          "x": 45,
+          "y": 128,
+          "width": 705,
+          "height": 292,
+          "tone": "teal"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "team",
+          "kind": "user",
+          "label": "IR + IT + Legal",
+          "sub": "tabletop rehearsal",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "repo",
+          "kind": "server",
+          "label": "Playbook Repo",
+          "sub": "versioned + offline PDF",
+          "x": 405,
+          "y": 255,
+          "progress": {
+            "label": "playbook coverage",
+            "value": 55
+          }
+        },
+        {
+          "id": "oob",
+          "kind": "cloud",
+          "label": "Out-of-Band Comms",
+          "sub": "survives mail outage",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "team",
+          "to": "repo"
+        },
+        {
+          "from": "repo",
+          "to": "oob",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "team",
+          "to": "repo",
+          "pill": "update contacts & queries",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "progress",
+          "target": "repo",
+          "value": 95,
+          "label": "playbook coverage"
+        },
+        {
+          "at": 2.4,
+          "action": "flow",
+          "from": "repo",
+          "to": "oob",
+          "pill": "offline copy synced",
+          "tone": "teal",
+          "duration": 1.6
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "HARDENING PLAYBOOKS",
+          "tone": "defence",
+          "text": "1. Run quarterly tabletop exercises\n2. Store offline copies outside primary corporate email\n3. Update SIEM queries whenever schemas change",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:00:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Q4 tabletop drill updated phishing & credential escalation contacts"
+        }
+      ],
+      "narration": {
+        "en": "A playbook sitting untouched in a wiki goes stale fast. Orbit Bank tests runbooks every quarter with tabletop exercises, verifies phone trees, and keeps offline copies in an out-of-band channel so teams can still coordinate if corporate email goes down."
+      }
+    },
+    {
+      "type": "defence",
+      "stageLabel": "7 · MITRE ATT&CK Mapping",
+      "title": "Mapping Playbooks to ATT&CK Techniques",
+      "metrics": [
+        {
+          "label": "TACTICS",
+          "value": "2"
+        },
+        {
+          "label": "TECHNIQUES",
+          "value": "3"
+        },
+        {
+          "label": "PLAYBOOKS",
+          "value": "MAPPED"
+        }
+      ],
+      "mitre": [
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1566",
+          "techniqueName": "Phishing",
+          "url": "https://attack.mitre.org/techniques/T1566/"
+        },
+        {
+          "tactic": "Initial Access",
+          "techniqueId": "T1078",
+          "techniqueName": "Valid Accounts",
+          "url": "https://attack.mitre.org/techniques/T1078/"
+        },
+        {
+          "tactic": "Execution",
+          "techniqueId": "T1059",
+          "techniqueName": "Command and Scripting Interpreter",
+          "url": "https://attack.mitre.org/techniques/T1059/"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "att",
+          "kind": "attacker",
+          "label": "T1566 / T1078 / T1059",
+          "sub": "observed behaviours",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "siem",
+          "kind": "siem",
+          "label": "Playbook Matrix",
+          "sub": "maps alert to runbook",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "soc",
+          "kind": "user",
+          "label": "IR Responder",
+          "sub": "executes steps",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "att",
+          "to": "siem"
+        },
+        {
+          "from": "siem",
+          "to": "soc",
+          "dashed": true
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "flow",
+          "from": "att",
+          "to": "siem",
+          "pill": "T1566 / T1078 / T1059",
+          "tone": "teal",
+          "duration": 1.8
+        },
+        {
+          "at": 1.8,
+          "action": "flow",
+          "from": "siem",
+          "to": "soc",
+          "pill": "linked runbooks",
+          "tone": "green",
+          "duration": 1.8
+        },
+        {
+          "at": 1.2,
+          "action": "code",
+          "header": "ATT&CK RUNBOOK MAP",
+          "tone": "defence",
+          "text": "T1566 Phishing -> Mail header & purge runbook\nT1078 Valid Accounts -> Session revoke & MFA reset\nT1059 Script Exec -> EDR tree & host isolation",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 1.0,
+          "timestamp": "09:05:00",
+          "source": "siem",
+          "severity": "info",
+          "message": "Playbook library indexed against MITRE ATT&CK T1566, T1078, and T1059"
+        }
+      ],
+      "narration": {
+        "en": "Indexing playbooks by MITRE ATT&CK keeps your library organized by attacker behaviour rather than tool brand. T1566 triggers the phishing runbook, T1078 triggers credential containment, and T1059 triggers malware process triage."
+      }
+    },
+    {
+      "type": "recap",
+      "stageLabel": "8 · Recap",
+      "title": "Recap: Playbooks Turn Stress Into Muscle Memory",
+      "metrics": [
+        {
+          "label": "RUNBOOKS",
+          "value": "3 CORE"
+        },
+        {
+          "label": "ESCALATION",
+          "value": "DEFINED"
+        },
+        {
+          "label": "LAB STATUS",
+          "value": "SAFE"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "std",
+          "kind": "siem",
+          "label": "1. Standardise",
+          "sub": "trigger + checks",
+          "x": 155,
+          "y": 255
+        },
+        {
+          "id": "esc",
+          "kind": "user",
+          "label": "2. Escalate",
+          "sub": "clear thresholds",
+          "x": 405,
+          "y": 255
+        },
+        {
+          "id": "drill",
+          "kind": "server",
+          "label": "3. Test & Update",
+          "sub": "tabletop drills",
+          "x": 645,
+          "y": 255
+        }
+      ],
+      "edges": [
+        {
+          "from": "std",
+          "to": "esc"
+        },
+        {
+          "from": "esc",
+          "to": "drill"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 0,
+          "action": "highlight",
+          "target": "std",
+          "duration": 1.6
+        },
+        {
+          "at": 1.6,
+          "action": "highlight",
+          "target": "esc",
+          "duration": 1.6
+        },
+        {
+          "at": 3.2,
+          "action": "highlight",
+          "target": "drill",
+          "duration": 2.0
+        },
+        {
+          "at": 1.0,
+          "action": "code",
+          "header": "KEY TAKEAWAYS",
+          "tone": "defence",
+          "text": "1. Build tailored runbooks for phish, creds & malware\n2. Define clear escalation triggers & human gates\n3. Rehearse with tabletops & keep offline copies",
+          "x": 40,
+          "y": 14
+        }
+      ],
+      "logs": [
+        {
+          "at": 0.5,
+          "timestamp": "09:10:00",
+          "source": "system",
+          "severity": "info",
+          "message": "Lesson complete: IR playbooks and escalation paths reviewed"
+        }
+      ],
+      "narration": {
+        "en": "To wrap up: strong IR playbooks cover common threats like phishing, credential abuse, and malware with crisp decision checks and unambiguous escalation paths. Rehearse them regularly in tabletop exercises and keep an offline copy ready."
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "Which action belongs in Orbit Bank's credential compromise playbook immediately after confirming an unauthorised login?",
+      "options": [
+        "Rebooting the mail gateway silently without logging",
+        "Revoking active sessions/refresh tokens, resetting credentials, and auditing recent MFA changes",
+        "Deleting SIEM authentication logs",
+        "Waiting 48 hours to see if the user notices"
+      ],
+      "answer": 1,
+      "why": "Attackers often retain access through active tokens or newly enrolled MFA devices unless sessions are revoked and MFA changes are audited."
+    },
+    {
+      "q": "Why should every IR playbook define an explicit escalation path and threshold?",
+      "options": [
+        "So Tier-1 analysts never need to collect enrichment evidence",
+        "So responders know exactly when and whom to page when severity, privilege, or data risk increases",
+        "So corporate email can be disabled for all employees",
+        "So EDR agents stop sending process telemetry"
+      ],
+      "answer": 1,
+      "why": "Explicit escalation thresholds eliminate delays and confusion when an alert crosses from routine triage into a multi-team incident."
+    },
+    {
+      "q": "Why should teams keep offline or out-of-band copies of critical IR playbooks and contact trees?",
+      "options": [
+        "Because PDF files run automated firewall blocks",
+        "Because an incident affecting corporate identity or email could lock responders out of the internal wiki",
+        "Because SIEM tools cannot store JSON data",
+        "Because NIST requires paper-only logs"
+      ],
+      "answer": 1,
+      "why": "If single sign-on, email, or file shares are degraded during an incident, out-of-band copies keep response teams coordinated."
+    },
+    {
+      "q": "What is the main benefit of mapping playbooks to MITRE ATT&CK techniques like T1566, T1078, and T1059?",
+      "options": [
+        "It replaces the need for tabletop exercises",
+        "It organises response procedures around observable attacker behaviours across tools and alerts",
+        "It guarantees zero phishing emails ever reach an inbox",
+        "It hides alerts from Tier-2 responders"
+      ],
+      "answer": 1,
+      "why": "Mapping to ATT&CK links detections directly to consistent response steps regardless of which vendor alert fired."
+    }
+  ],
+  "glossary": [
+    "Playbook",
+    "Phishing",
+    "Alert Triage",
+    "Human-in-the-Loop",
+    "Host Isolation",
+    "EDR",
+    "SIEM",
+    "Escalation Path",
+    "Tabletop Exercise"
+  ],
+  "references": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://www.sans.org/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ],
+  "sources": [
+    "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+    "https://www.sans.org/",
+    "https://attack.mitre.org/techniques/T1566/",
+    "https://attack.mitre.org/techniques/T1078/",
+    "https://attack.mitre.org/techniques/T1059/"
+  ]
+}
